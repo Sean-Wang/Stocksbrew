@@ -214,6 +214,51 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-13 07:00 UTC: daily health check
+- Ops health: 288 runs from 07:00 Dec 12 to 07:00 Dec 13, 280 ok, 7 warn, 1 red, no alert lines. Red: memory
+  pressure 54.3% for one minute at 09:20 (swap 0.6 GB). sar: page cache fell 3.9 -> 2.5 GB between 09:10 and 09:20,
+  then 6.5 MB/s of page-ins until 09:30, while used memory stayed flat at ~2.2 GB and MemAvailable never went under
+  4.8 GB. No unit peaked over 0.53 GB (agentdata-hourly; trace-analytics-snapshot 384 MB), no slow page in that window.
+  One-off, cause not pinned (nothing of ours grew). Warns: Web 3001 2.7 s at 07:05 (me, yesterday's profiling), p95
+  2.5-2.9 s at 07:20 and 10:40-10:50, p95 3.4-3.6 s at 15:25-15:30.
+- Web: 37ffe14c since yesterday's 07:17 deploy, 0 restarts, no OOM, ~650 MB RSS each. needrestart had nothing to
+  restart this morning (apt-daily-upgrade 06:48, 7.6 s). Box: memory pressure 0.00, 4.2 GB available, swap 0.8 GB,
+  load 0.8-1.9, root 62% (28 GB free), sdb 60%, up 108 days, nothing over 0.65 GB. Failed units: only dnsmasq (not
+  ours). needrestart interpscan still 0. All tikrr timers ran (market jobs idle since Friday, as scheduled), no failed
+  tikrr service in 24 h, backup Dec 12 08:30 ok (840 MB zstd, quick_check ok, next 08:30).
+- Traffic: 32.9k requests (37.8k yesterday; a Saturday), 23 slow (0.07%), 0 x 5xx, 1,706 x 403, 714 x 429, 109 client
+  give-ups. Peaks: 11:00 4.0k (the US X11 Chrome group again, 2.0k, mostly beacons and session), 04:00 2.0k (the
+  .git/.env scanner from NL, 1.1k, mostly 429/301/404), 00:00 2.0k (ShapBot, 1.1k stock pages). Top crawlers:
+  KeenableBot 3.6k, meta-webindexer 2.9k, meta-externalagent 1.4k, ShapBot 1.3k, Perplexity 0.8k, LinkupBot 0.7k,
+  OAI-SearchBot 0.6k. 9 of the slow ones are one burst at 19:11 from CN with a Mac OS 11 Chrome UA (323 requests in
+  that hour, ~14 stock pages at once at 5-8 s each); one burst, left alone. One screener Show all at 13.5 s (11:12, SG);
+  it is 1.5-1.8 s now on both instances, nothing logged, so likely the client's side. No new endless URL shape.
+- App errors: 3 time-boxes (~390 the day before; no job slots on a Saturday), 4 serve read timeouts, 2 aborted
+  renders, 5 memo-guard drops. LocalDB: no errors, p50 57 ms / p95 531 ms over 50k queries. Slowest read by far: the
+  wire's tone labels (tm_agent_news_tone, published_at >= since, limit 6000): 997 reads, p50 642 ms, p95 1.1 s, max
+  3.3 s.
+- Found: every range filter on published_at scanned the whole collection. LocalDB compiled `>=` as `(present) AND
+  value >= ?`; SQLite splits that AND, so the present check no longer matches the second expression column of
+  documents_parent_published_order (Dec 11) and the plan walked documents_parent_path, parsing all ~58k docs. Fixed:
+  range filters write the present check as `(present) = 1` (it is 0 or 1, never NULL, so the same rows) and the index
+  serves the range; ORDER BY leaves out the present term for a field that has a range filter (it is pinned to 1), so
+  a range plus newest-first still walks the index with no sort. Plan tests for all four operators, missing/null
+  published_at, and range + order (desc, asc, limit_to_last); they fail on the old code. Measured read-only on prod,
+  old vs new SQL, best of 3, same rows in the same order: tone labels 327 -> 35 ms, news-tone job source read 417 ->
+  38 ms, stock timeline (array-contains + 21 d + newest first, limit 600) 225-238 -> 80-87 ms, agent-events (10
+  tickers, 7-30 d) 542-1015 -> 177-617 ms, mail news (10 tickers) 252-523 -> 77-157 ms, retag 14 d 184 -> 175 ms,
+  newest 50 since 30 d 0 -> 0 ms. Only a wide range with a small limit and no order gets slower (it used to stop early
+  in path order); no caller reads that way (news-tone uses 48 h). Quality pass (subagent): the `= 1` form is
+  equivalent for every value it tried (missing, null, numbers, tagged dates, arrays, objects, NULL data_json); it
+  found that the first version (`= 1` only) made range + orderBy + small limit sort the whole range (1 -> 222 ms on
+  prod, no caller today), which the ORDER BY change above fixes; also taken: comment names the index and its column.
+  Backend tests on the box (copy in /tmp, VPS venv): 1,683 passed, 2 failed, and both fail the same without this
+  change (they read the box's real backup file and schedule). /opt/tikrr pulled. Live at the next tikrr-localdb
+  restart: it is healthy, so I did not restart it. No web change, no deploy.
+- Open for the owner: restart tikrr-localdb when convenient to take the fix live (a few seconds of failed reads; or
+  leave it for the next reboot). Same as before: the xrdp flood (3.0M of 3.16M journal lines in 24 h; block 45.88.138.5
+  or close 3389), a separate webhook for any other Dodo product, reboot for the new kernel.
+
 ### 2026-12-12 07:00 UTC: daily health check
 - Ops health: 284 runs from 07:00 Dec 11 to 07:00 Dec 12, 280 ok, 3 warn, 1 red, no alert lines. Red: memory
   pressure 23.5% at 21:30 (5.2% warn at 21:35, then clear), at the end of the post-close stack: postclose 1.4 GB and
