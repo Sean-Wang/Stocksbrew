@@ -104,6 +104,58 @@ class LocalDBQueryTest(unittest.TestCase):
         newest = self.client.collection("tm_news_runs/US__core/articles").order_by("published_at", "DESCENDING").limit(3)
         self.assertEqual([doc.id for doc in newest.stream()], ["new", "mid", "old"])
 
+    def test_published_range_is_served_by_index_not_a_scan(self) -> None:
+        # The wire reads tone labels with published_at >= since (~6k of ~58k docs) every
+        # few minutes; without the index each read parsed every doc (0.3-3 s).
+        self._seed_articles()
+        articles = self.client.collection("tm_news_runs/US__core/articles")
+        articles.document("bare").set({"title": "no date"})
+        articles.document("nulled").set({"title": "null date", "published_at": None})
+        for op in ("<", "<=", ">", ">="):
+            compiled = compile_query(QuerySpec(
+                collection_path="tm_news_runs/US__core/articles",
+                filters=[("published_at", op, "2024-06-01T00:00:00Z")],
+                limit_count=10,
+                selected=["title"],
+            ))
+            connection = sqlite3.connect(self.db_path)
+            try:
+                plan = " ; ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + compiled.sql, compiled.params))
+            finally:
+                connection.close()
+            self.assertIn("documents_parent_published_order", plan)
+
+        def ids(op: str) -> list[str]:
+            return sorted(doc.id for doc in articles.where("published_at", op, "2024-06-01T00:00:00Z").stream())
+
+        self.assertEqual(ids(">="), ["mid", "new"])
+        self.assertEqual(ids(">"), ["new"])
+        self.assertEqual(ids("<="), ["mid", "old"])
+        self.assertEqual(ids("<"), ["old"])
+        # Range plus newest-first on the same field: walk the index in order, no temp sort.
+        for direction, to_last in (("DESCENDING", False), ("ASCENDING", False), ("ASCENDING", True)):
+            compiled = compile_query(QuerySpec(
+                collection_path="tm_news_runs/US__core/articles",
+                filters=[("published_at", ">=", "2024-01-01T00:00:00Z")],
+                orders=[("published_at", direction)],
+                limit_count=2,
+                selected=["title"],
+                limit_to_last=to_last,
+            ))
+            connection = sqlite3.connect(self.db_path)
+            try:
+                plan = " ; ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + compiled.sql, compiled.params))
+            finally:
+                connection.close()
+            self.assertIn("documents_parent_published_order", plan)
+            self.assertNotIn("TEMP B-TREE", plan)
+
+        ranged = articles.where("published_at", ">=", "2024-01-01T00:00:00Z").order_by("published_at", "DESCENDING")
+        self.assertEqual([doc.id for doc in ranged.limit(2).stream()], ["new", "mid"])
+        self.assertEqual([doc.id for doc in ranged.limit_to_last(2).stream()], ["mid", "old"])
+        oldest = articles.where("published_at", ">", "2024-01-01T00:00:00Z").order_by("published_at", "ASCENDING").limit(1)
+        self.assertEqual([doc.id for doc in oldest.stream()], ["mid"])
+
     def test_array_contains_aliases_and_any(self) -> None:
         self._seed_articles()
         hyphen = list(

@@ -207,12 +207,17 @@ def compile_query(spec: QuerySpec) -> CompiledQuery:
         where_parts.append("parent_collection = ?")
         params.append(collection_path)
 
+    # Fields whose range filter pins the present check to 1: sorting by it again would
+    # stop SQLite from walking the order index in order (it falls back to a temp sort).
+    ranged: set[str] = set()
     for field_path, operator, expected in spec.filters:
         if not isinstance(field_path, str):
             raise ValueError("where requires field, operator, and value")
         clause, extra = _filter_sql(field_path, operator, expected)
         where_parts.append(clause)
         params.extend(extra)
+        if field_path != "__name__" and normalize_operator(operator) in {"<", "<=", ">", ">="}:
+            ranged.add(field_path)
 
     selected = list(spec.selected) if spec.selected is not None else None
     if selected is not None:
@@ -233,11 +238,11 @@ def compile_query(spec: QuerySpec) -> CompiledQuery:
                 (field_path, "ASCENDING" if descending_order(direction) else "DESCENDING")
                 for field_path, direction in orders
             ]
-            order_sql = _order_sql(orders)
+            order_sql = _order_sql(orders, ranged)
         else:
             order_sql = "path DESC"
     else:
-        order_sql = _order_sql(orders)
+        order_sql = _order_sql(orders, ranged)
 
     sql = f"SELECT {select_sql} FROM documents WHERE " + " AND ".join(where_parts)
     if order_sql:
@@ -288,7 +293,11 @@ def _filter_sql(field_path: str, operator: str, expected: Any) -> tuple[str, lis
     if op in {"<", "<=", ">", ">="}:
         unwrap = _unwrap_sql(field_path)
         present = _present_sql(field_path)
-        return f"{present} AND {unwrap} {op} ?", [_bind_scalar(expected)]
+        # "= 1" keeps the present check one expression (it is 0 or 1, never NULL), so it
+        # matches the column after parent_collection in an order index (order_index_columns,
+        # e.g. documents_parent_published_order) and SQLite serves the range from that index
+        # instead of parsing every doc in the collection.
+        return f"{present} = 1 AND {unwrap} {op} ?", [_bind_scalar(expected)]
     raise ValueError(f"unsupported query operator: {operator}")
 
 
@@ -378,7 +387,7 @@ def order_index_columns(field_path: str) -> str:
     return f"{_present_sql(field_path)}, {_unwrap_sql(field_path)}"
 
 
-def _order_sql(orders: list[tuple[str, str]]) -> str:
+def _order_sql(orders: list[tuple[str, str]], ranged: set[str] | frozenset[str] = frozenset()) -> str:
     if not orders:
         return ""
     parts: list[str] = []
@@ -390,10 +399,9 @@ def _order_sql(orders: list[tuple[str, str]]) -> str:
         if field_path == "__name__":
             parts.append(f"document_id {suffix}")
             continue
-        present = _present_sql(field_path)
-        unwrap = _unwrap_sql(field_path)
-        parts.append(f"{present} {suffix}")
-        parts.append(f"{unwrap} {suffix}")
+        if field_path not in ranged:
+            parts.append(f"{_present_sql(field_path)} {suffix}")
+        parts.append(f"{_unwrap_sql(field_path)} {suffix}")
     return ", ".join(parts)
 
 
