@@ -214,6 +214,31 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-14 07:00 UTC: daily health check
+- Ops health: 281 runs logged from 07:00 Dec 13 to 07:00 Dec 14, 278 ok, 2 warn, 1 red, no alert lines. Red: 08:35 Dec 13,
+  memory pressure 33% for a minute with swap at 1.0 GB, during the LocalDB backup (08:30-08:37; sar: 50 MB/s of
+  page-ins, page cache pushed out, MemAvailable never under 4.2 GB). The only backup-window red in 8 days; left alone.
+  Warns: p95 2.6 s at 23:05-23:10, from one burst (22 earnings-calendar pages at 5-6 s from one Windows Chrome client
+  at 23:05, inside its per-address burst).
+- Web: 37ffe14c since the Dec 12 07:17 deploy, 0 restarts, no OOM, 577 / 723 MB. Box: memory pressure 0.00-0.02,
+  4.1 GB available, swap 0.9 GB, load 0.9-1.8, root 64% (27 GB free), sdb 61%, up 109 days, nothing over 0.67 GB.
+  Failed units: only dnsmasq (not ours). needrestart interpscan still 0, apt-daily-upgrade 06:08 in 16 s. All 45
+  tikrr timers ran, every tikrr service's last result success. Backup Dec 13 08:37 ok (841 MB zstd, quick_check ok).
+- Traffic: 43.4k requests (32.9k yesterday), 7 slow (0.02%), 0 x 5xx, 3,690 x 403, 1,453 x 429, 44 client give-ups.
+  Slow: the 23:05 burst above, one screener Show all (n=973) at 13.7 s (19:36, Android; 1.5-1.6 s on both instances
+  now, same as yesterday's), one portfolio memo at 7.3 s. Top crawlers: AhrefsSiteAudit 4.9k (3.1k refused, the
+  1.8k 200s are Varnish hits at p50 7 ms, nothing rendered), AwarioBot 4.0k (new on Dec 13: a brand-monitoring
+  crawler walking the sitemap, peaks 1.6k at 18:00; it reads as "other" and is already capped, p50 0.15 s / p95
+  0.77 s, so left alone), KeenableBot 3.4k, meta-webindexer 1.6k, LinkupBot 0.7k, Perplexity 0.7k, ShapBot 0.6k. No
+  new endless URL shape.
+- App errors: 1 serve read timeout, 1 aborted render, 3 time-boxes (landing agent, agent-watch x2), 7 memo-guard
+  drops. LocalDB: no errors; tm_agent_news p95 still 0.5-1.6 s per 5 minutes, since yesterday's range fix
+  (a6d6d069) is pulled but not live until tikrr-localdb restarts.
+- Fixed: nothing needed fixing. No code change, no deploy.
+- Open for the owner: restart tikrr-localdb when convenient to take the Dec 13 range fix live. Same as before: the
+  xrdp flood (2.9M journal lines in 24 h; block 45.88.138.5 or close 3389), a separate webhook for any other Dodo
+  product, reboot for the new kernel.
+
 ### 2026-12-13 07:00 UTC: daily health check
 - Ops health: 288 runs from 07:00 Dec 12 to 07:00 Dec 13, 280 ok, 7 warn, 1 red, no alert lines. Red: memory
   pressure 54.3% for one minute at 09:20 (swap 0.6 GB). sar: page cache fell 3.9 -> 2.5 GB between 09:10 and 09:20,
