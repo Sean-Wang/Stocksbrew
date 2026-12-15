@@ -34,6 +34,7 @@ from zoneinfo import ZoneInfo
 
 from backend.instrument_universe import list_instruments
 from backend.providers.yfinance_provider import fetch_premarket_quotes
+from backend.reddit_snapshot import load_reddit_snapshot
 from backend.storage import TraceMoneyStore
 
 
@@ -97,8 +98,7 @@ def _catalyst_tickers(store: TraceMoneyStore, market: str) -> list[str]:
 
     # Reddit buzz names.
     try:
-        doc = store.db.collection("reddit_snapshots").document(f"{market}__latest").get()
-        for row in (doc.to_dict() or {}).get("tickers", []) if doc.exists else []:
+        for row in (load_reddit_snapshot(store, market) or {}).get("tickers") or []:
             add((row or {}).get("ticker"))
     except Exception as exc:
         print(f"[warn] reddit candidates failed: {exc}")

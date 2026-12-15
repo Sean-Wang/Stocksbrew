@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 from backend.instrument_universe import list_instruments
 from backend.providers.yfinance_provider import fetch_weekly_quotes
+from backend.reddit_snapshot import load_reddit_snapshot
 from backend.storage import TraceMoneyStore
 from backend.weekly_intel import INDEX_INSTRUMENT_IDS, iso_week_dedupe_key, sector_summary_from_rows, week_label_ending
 
@@ -47,8 +48,7 @@ def _gather_candidate_tickers(store: TraceMoneyStore, market: str) -> tuple[set[
         print(f"[warn] anomaly candidates failed: {exc}")
 
     try:
-        doc = store.db.collection("reddit_snapshots").document(f"{market}__latest").get()
-        for row in (doc.to_dict() or {}).get("tickers", []) if doc.exists else []:
+        for row in (load_reddit_snapshot(store, market) or {}).get("tickers") or []:
             t = str((row or {}).get("ticker") or "").strip().upper()
             if t:
                 tickers.add(t)

@@ -48,7 +48,7 @@ import {
 import { getCurrentMarket } from "@/lib/market";
 import { presumedStockIdentity, samePresumedStock } from "@/lib/stock-page-identity";
 import { sectorSlugForIntel } from "@/lib/sector-slugs";
-import { getRedditContextForTicker, getRedditCues, resolveRedditContextForSymbol } from "@/lib/reddit-cues";
+import { getRedditContextForTicker, getRedditCues, isRedditFresh, resolveRedditContextForSymbol } from "@/lib/reddit-cues";
 import type { RedditTickerContext } from "@/lib/reddit-cues-shared";
 import { getNewsForTicker, getTimelineNews, type NewsArticle } from "@/lib/news";
 import { getSectorMedianPe } from "@/lib/seo/family-data";
@@ -433,6 +433,8 @@ export async function StockPageStream({ params }: Props) {
   ).catch(() => [] as TonedArticle[]);
   const redditPromise = servedPromise
     .then((served) => (served && served.reddit !== undefined ? served.reddit : getRedditContextForTicker(market, stock.ticker)))
+    // The served copy is only rebuilt when its source changes, so its age is checked here.
+    .then((context) => (isRedditFresh(context) ? context : null))
     .catch(() => null);
   const ownershipPromise = getStockOwnership(stock.ticker, market).catch((): StockOwnership => ({ funds: null, insiders: null }));
 

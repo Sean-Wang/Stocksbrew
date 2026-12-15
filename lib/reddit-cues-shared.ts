@@ -54,6 +54,8 @@ export type RedditSnapshot = {
 export type RedditTickerContext = {
   cue: RedditTicker;
   generated_at: string;
+  /** The newest post behind the scan, when the stored doc says (isRedditFresh goes by it). */
+  window_end?: string;
   /** Every post the scan read, across all tickers. Not this ticker's count: that is `ticker_post_count`. */
   scan_post_count: number;
   /** Posts in this scan that mention this ticker (the cue's `mention_count`, the figure Signals shows). */
@@ -63,6 +65,27 @@ export type RedditTickerContext = {
   /** Cross-cutting themes called out by the scan (whole-market). */
   notable_discussions: string[];
 };
+
+/**
+ * How old the newest post behind a scan may be before the scan is no longer shown. A Friday-evening scan still has to
+ * cover a long weekend. Reddit closed its public feeds on Nov 17, 2026 and the job keeps its last good scan when a
+ * fetch fails, so /signals said "89 posts, last 5 days" over the same posts for a month.
+ * Kept in step with backend/reddit_snapshot.py.
+ */
+export const REDDIT_MAX_AGE_HOURS = 96;
+
+/** Whether a scan (or one ticker's context from it) is recent enough to show: by its newest post when it says, else by
+ * when it was made. One with no readable time is not. */
+export function isRedditFresh(
+  scan: { generated_at?: unknown; window_end?: unknown } | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  const times = [scan?.window_end, scan?.generated_at]
+    .filter((value): value is string => typeof value === "string" && value !== "")
+    .map((value) => Date.parse(value))
+    .filter((at) => Number.isFinite(at));
+  return times.length > 0 && now - Math.min(...times) <= REDDIT_MAX_AGE_HOURS * 3_600_000;
+}
 
 const MENTION_ONLY_SUMMARY_RE = /^[A-Z0-9.-]+ mentioned in \d+ Reddit posts?\.?$/i;
 const CHATTER_ONLY_SUMMARY_RE = /^[A-Z0-9.-]+ is active in Reddit chatter\.?$/i;

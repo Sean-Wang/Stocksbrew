@@ -54,7 +54,7 @@ export default async function SignalsPage({ searchParams }: { searchParams?: Sea
       <PolicySection
         data={policy}
         filters={filters}
-        className="mt-5"
+        className={reddit.generatedAt ? "mt-5" : undefined}
         archive={archive.hidden > 0 ? { hidden: archive.hidden, days: archive.days ?? 7, plan: viewer.plan, trialEligible: viewer.trialEligible } : null}
       />
       {/* The page's one time, quiet, under its rows. */}

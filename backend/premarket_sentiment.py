@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from typing import Any, TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
+from backend.reddit_snapshot import load_reddit_snapshot
+
 if TYPE_CHECKING:
     from backend.storage import TraceMoneyStore
 
@@ -552,8 +554,7 @@ def build_opening_report(
     sessions = fetch_recent_sessions(SPX_INSTRUMENT, sessions=5)
     mover_snapshot = store.get_premarket_movers(market)
     premarket = summarize_premarket(mover_snapshot)
-    social_doc = store.db.collection("reddit_snapshots").document(f"{market}__latest").get()
-    social = summarize_social(social_doc.to_dict() if social_doc.exists else None)
+    social = summarize_social(load_reddit_snapshot(store, market))
     raw_context = store.get_premarket_context(market)
     context = raw_context if context_matches_movers(raw_context, mover_snapshot) else None
     news = summarize_news(context, premarket)

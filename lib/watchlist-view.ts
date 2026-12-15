@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminFirestore } from "@/lib/firebase-admin";
 import { batchGetRefs, getLatestPriceQuotes, getMarketMovers, getMarketSnapshot } from "@/lib/firestore";
 import { INVESTMENT_THEMES } from "@/lib/investment-themes";
+import { isRedditFresh } from "@/lib/reddit-cues-shared";
 import { plainRuleChange } from "@/lib/rule-copy";
 import { LLM_BRIEF_SOURCE, type BriefSource, isLlmBriefSource } from "@/lib/brief-source";
 import { llmApiKey, llmApiUrl, llmHeaders, llmModel } from "@/lib/server-llm";
@@ -1693,7 +1694,7 @@ async function gatherSuggestionCandidates(
 
   // 3. Reddit contributes the six most-mentioned names from the latest scan.
   for (const doc of redditDocs) {
-    if (!doc.exists) continue;
+    if (!doc.exists || !isRedditFresh(doc.data())) continue;
     const market = String(doc.id.split("__")[0] || "US").toUpperCase() as "US" | "IN";
     const raw = doc.data()?.tickers;
     const entries: Array<[string, Record<string, unknown>]> = [];

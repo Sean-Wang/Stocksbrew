@@ -114,6 +114,8 @@ def _write_ticker_read_models(store: TraceMoneyStore, market: str, payload: dict
                 "market": market_key,
                 "ticker": ticker,
                 "generated_at": payload.get("generated_at"),
+                # The newest post behind the scan: what readers judge its age by (backend/reddit_snapshot.py).
+                "window_end": payload.get("window_end"),
                 "post_count": payload.get("post_count") or 0,
                 "cue": row,
                 "top_posts": ticker_posts,

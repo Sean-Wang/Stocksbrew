@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from backend.directive_v2 import build_directive_v2
+from backend.reddit_snapshot import load_reddit_snapshot
 from backend.storage import TraceMoneyStore
 
 TOP_ROW_COUNT = 10
@@ -183,9 +184,7 @@ def collect_candidate_instrument_ids(
     anomalies_payload = anomalies_doc.to_dict() if anomalies_doc.exists else None
     anomaly_by_ticker = _anomaly_map(anomalies_payload if isinstance(anomalies_payload, dict) else None)
 
-    reddit_doc = store.db.collection("reddit_snapshots").document(f"{market_key}__latest").get()
-    reddit_payload = reddit_doc.to_dict() if reddit_doc.exists else None
-    reddit_by_ticker = _reddit_map(reddit_payload if isinstance(reddit_payload, dict) else None)
+    reddit_by_ticker = _reddit_map(load_reddit_snapshot(store, market_key))
 
     for ticker in anomaly_by_ticker:
         ids.add(f"{market_key}_{ticker}")

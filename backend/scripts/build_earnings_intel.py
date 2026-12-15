@@ -25,6 +25,7 @@ from backend.llm_client import (
 )
 from backend.instrument_universe import list_instruments
 from backend.stock_page_view import merge_stock_view_sections
+from backend.reddit_snapshot import load_reddit_snapshot
 from backend.storage import TraceMoneyStore
 
 
@@ -440,10 +441,9 @@ def _reaction_metrics(history: list[dict[str, Any]], event_date: str | None) -> 
 
 
 def _reddit_context(store: TraceMoneyStore, market: str, ticker: str) -> dict[str, Any]:
-    doc = store.db.collection("reddit_snapshots").document(f"{market}__latest").get()
-    if not doc.exists:
+    data = load_reddit_snapshot(store, market)
+    if data is None:
         return {}
-    data = doc.to_dict() or {}
     tickers = data.get("tickers")
     ticker_up = ticker.upper()
     if isinstance(tickers, dict):

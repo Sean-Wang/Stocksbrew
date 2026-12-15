@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { adminFirestore } from "@/lib/firebase-admin";
-import { tickerPostCount } from "@/lib/reddit-cues-shared";
+import { isRedditFresh, tickerPostCount } from "@/lib/reddit-cues-shared";
 import type {
   RedditSnapshot,
   RedditTicker,
@@ -17,6 +17,7 @@ export type {
 export {
   getRedditTickerContext,
   hasRedditBrief,
+  isRedditFresh,
   resolveRedditContextForSymbol,
   tickerPostCount,
 } from "@/lib/reddit-cues-shared";
@@ -190,16 +191,23 @@ async function getRedditCuesUncached(
   return normalizeSnapshot(payload as Record<string, unknown>, market);
 }
 
-export const getRedditCues = unstable_cache(
+const cachedRedditCues = unstable_cache(
   getRedditCuesUncached,
   ["reddit-cues"],
   { revalidate: 300 },
 );
 
+/** The latest scan, or null when there is none recent enough to show (isRedditFresh). */
+export async function getRedditCues(market: "US" | "IN" = "US"): Promise<RedditSnapshot | null> {
+  const snapshot = await cachedRedditCues(market);
+  return isRedditFresh(snapshot) ? snapshot : null;
+}
+
 export type RedditTickerContextDoc = {
   market?: string;
   ticker?: string;
   generated_at?: string;
+  window_end?: string;
   post_count?: number;
   cue?: Record<string, unknown>;
   top_posts?: unknown[];
@@ -227,6 +235,7 @@ export function redditContextFromDoc(data: RedditTickerContextDoc, upper: string
   return {
     cue,
     generated_at: typeof data.generated_at === "string" ? data.generated_at : "",
+    window_end: typeof data.window_end === "string" ? data.window_end : undefined,
     // The stored doc's `post_count` is the whole scan's (backend/scripts/build_reddit_buzz.py), not this ticker's.
     scan_post_count: typeof data.post_count === "number" ? data.post_count : 0,
     ticker_post_count: tickerPostCount(cue),
@@ -241,9 +250,15 @@ export function redditContextFromDoc(data: RedditTickerContextDoc, upper: string
   };
 }
 
-export const getRedditContextForTicker = unstable_cache(
+const cachedRedditContextForTicker = unstable_cache(
   getRedditContextForTickerUncached,
   // v2: the cached shape split `post_count` into `scan_post_count` and `ticker_post_count`.
   ["reddit-context-for-ticker-v2"],
   { revalidate: 300 },
 );
+
+/** One ticker's context from the latest scan, or null when that scan is too old to show (isRedditFresh). */
+export async function getRedditContextForTicker(market: "US" | "IN" = "US", ticker: string): Promise<RedditTickerContext | null> {
+  const context = await cachedRedditContextForTicker(market, ticker);
+  return isRedditFresh(context) ? context : null;
+}

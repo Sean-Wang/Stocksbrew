@@ -42,6 +42,7 @@ from backend.llm_client import (
 from backend.landing_metrics import _extract_series, _to_float, build_stock_technical_doc
 from backend.models import Article
 from backend.providers.options_scrape import fetch_alphaquery_options_digest
+from backend.reddit_snapshot import load_reddit_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -3404,10 +3405,9 @@ def _load_reddit_by_ticker(store: Any, market: str) -> dict[str, dict[str, Any]]
     compact per-ticker payload (sentiment / context / mentions / catalysts) so
     the brief can fold in retail chatter without re-reading Firestore per stock.
     """
-    doc = store.db.collection("reddit_snapshots").document(f"{market}__latest").get()
-    if not doc.exists:
+    data = load_reddit_snapshot(store, market)
+    if data is None:
         return {}
-    data = doc.to_dict() or {}
     tickers = data.get("tickers")
     out: dict[str, dict[str, Any]] = {}
 

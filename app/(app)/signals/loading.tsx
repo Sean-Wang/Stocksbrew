@@ -1,12 +1,12 @@
 import { PageHeadGhost, PanelGhost, SkeletonFrame } from "@/components/oa/kit/skeleton";
 
-/** The page's shape, no tabs: head, the Reddit table, then the President's posts under it. */
+/** The page's shape, no tabs: head, then the President's posts (the Reddit table above them has had no scan to show
+ * since Reddit closed its feeds in November 2026). */
 export default function SignalsLoading() {
   return (
     <SkeletonFrame label="Loading signals">
       <PageHeadGhost lede={0} />
-      <PanelGhost rows={8} lines={2} className="mb-5" />
-      <PanelGhost rows={6} />
+      <PanelGhost rows={8} lines={2} />
     </SkeletonFrame>
   );
 }

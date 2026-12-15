@@ -20,6 +20,7 @@ from backend.scripts.process_stock_requests import (
     _resolve_request_with_llm_fallback as _resolve_with_llm_fallback,
     _upsert_instrument as _upsert_resolved_instrument,
 )
+from backend.reddit_snapshot import load_reddit_snapshot
 from backend.storage import TraceMoneyStore
 
 
@@ -266,12 +267,11 @@ def main() -> None:
     if not universe:
         raise ValueError(f"No active universe for {market}")
 
-    snap_doc = store.db.collection("reddit_snapshots").document(f"{market}__latest").get()
-    if not snap_doc.exists:
-        print({"stage": "noop", "reason": "missing_reddit_snapshot", "market": market})
+    payload = load_reddit_snapshot(store, market)
+    if payload is None:
+        print({"stage": "noop", "reason": "no_recent_reddit_snapshot", "market": market})
         return
 
-    payload = snap_doc.to_dict() or {}
     ticker_rows = _extract_tickers(payload, min_mentions=max(1, args.min_mentions))
     if not ticker_rows:
         print({"stage": "noop", "reason": "no_eligible_tickers", "market": market})

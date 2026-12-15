@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from backend.reddit_snapshot import is_reddit_fresh, load_reddit_snapshot
 from backend.storage import TraceMoneyStore
 from backend.llm_client import LLM_BRIEF_SOURCE
 from backend.stock_intelligence import generate_portfolio_brief
@@ -1325,10 +1326,9 @@ def _load_reddit_buzz_by_market(store: TraceMoneyStore, markets: list[str]) -> d
     by_market: dict[str, dict[str, dict[str, Any]]] = {}
     for market in markets:
         market_key = str(market).upper()
-        snap = store.db.collection("reddit_snapshots").document(f"{market_key}__latest").get()
-        if not snap.exists:
+        payload = load_reddit_snapshot(store, market_key)
+        if payload is None:
             continue
-        payload = snap.to_dict() or {}
         rows = payload.get("tickers") or []
         if isinstance(rows, dict):
             mapped: dict[str, dict[str, Any]] = {}
@@ -1455,8 +1455,9 @@ def _load_ticker_read_models(
             if snap.exists:
                 anomaly_docs[instrument_id] = snap.to_dict() or {}
         for instrument_id, snap in zip(row_ids, store.db.get_all(reddit_refs), strict=False):
-            if snap.exists:
-                reddit_docs[instrument_id] = snap.to_dict() or {}
+            context = snap.to_dict() if snap.exists else None
+            if context and is_reddit_fresh(context):
+                reddit_docs[instrument_id] = context
         for instrument_id, snap in zip(row_ids, store.db.get_all(earnings_refs), strict=False):
             if snap.exists:
                 earnings_docs[instrument_id] = snap.to_dict() or {}

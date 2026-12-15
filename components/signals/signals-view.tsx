@@ -306,6 +306,8 @@ export function showsRedditRow(name: Pick<RedditName, "ticker" | "stance" | "sta
 }
 
 export function RedditSection({ data }: { data: RedditData }) {
+  // No scan recent enough to show (lib/reddit-cues.ts): no section, rather than an empty card.
+  if (!data.generatedAt) return null;
   // A row says what people are saying, or it is left out (owner rule 3: mood and a highlight on every row).
   const movesToday = redditMovesToday(data.names);
   const names = rankReddit(data.names.filter((name) => showsRedditRow(name) && redditRowLine(name, movesToday) !== null));

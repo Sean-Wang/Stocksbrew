@@ -29,6 +29,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Any
 
+from backend.reddit_snapshot import load_reddit_snapshot
 from backend.scripts.promote_reddit_buzz_to_core import (
     _extract_tickers,
     _resolve_instrument_ids,
@@ -74,10 +75,9 @@ def _reddit_instrument_ids(
     min_confidence: float,
     llm_fallback: bool,
 ) -> list[str]:
-    doc = store.db.collection("reddit_snapshots").document(f"{market}__latest").get()
-    if not doc.exists:
+    payload = load_reddit_snapshot(store, market)
+    if payload is None:
         return []
-    payload = doc.to_dict() or {}
     ticker_rows = _extract_tickers(payload, min_mentions=max(1, min_mentions))
     if not ticker_rows:
         return []

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   getRedditTickerContext,
   hasRedditBrief,
+  isRedditFresh,
   resolveRedditContextForSymbol,
   tickerPostCount,
   type RedditSnapshot,
@@ -74,5 +75,29 @@ describe("Reddit post counts for one ticker", () => {
     expect(tickerPostCount({ mention_count: Number.NaN })).toBe(0);
     expect(tickerPostCount({ mention_count: -3 })).toBe(0);
     expect(tickerPostCount({ mention_count: 1 })).toBe(1);
+  });
+});
+
+describe("isRedditFresh", () => {
+  const now = Date.parse("2026-12-15T07:00:00Z");
+
+  it("drops the scan Reddit's feed shutdown left behind", () => {
+    expect(isRedditFresh({ generated_at: "2026-11-20T22:20:24.774687+00:00", window_end: "2026-11-17T16:13:02+00:00" }, now)).toBe(false);
+  });
+
+  it("goes by the newest post, not by when an old pile of posts was counted again", () => {
+    expect(isRedditFresh({ generated_at: "2026-12-15T06:00:00Z", window_end: "2026-11-17T16:13:02+00:00" }, now)).toBe(false);
+  });
+
+  it("keeps a Friday scan through a long weekend", () => {
+    const friday = { generated_at: "2026-12-11T22:20:00Z", window_end: "2026-12-11T21:00:00Z" };
+    expect(isRedditFresh(friday, Date.parse("2026-12-15T13:20:00Z"))).toBe(true);
+    expect(isRedditFresh(friday, Date.parse("2026-12-15T21:30:00Z"))).toBe(false);
+  });
+
+  it("uses the time it has, and refuses a scan with none", () => {
+    expect(isRedditFresh({ generated_at: "2026-12-14T22:20:00Z" }, now)).toBe(true);
+    expect(isRedditFresh({ generated_at: "", window_end: "soon" }, now)).toBe(false);
+    expect(isRedditFresh(null, now)).toBe(false);
   });
 });
