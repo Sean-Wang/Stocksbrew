@@ -214,6 +214,42 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-15 07:00 UTC: daily health check
+- Ops health: 289 runs from 07:00 Dec 14 to 07:00 Dec 15, 278 ok, 10 warn, 1 red, no alert lines. Red: 09:35 Dec 14, memory
+  pressure 60% for a minute, MemAvailable never under 4.0 GB; sar shows the slow data disk (sdb) at 42 reads/s with 80 ms
+  waits in that window, so something waited on sdb. Which process is not pinned. One minute, no slow page. Warns:
+  p95 3.2-4.2 s at 21:25-21:40 (YandexBot took its burst of 37 stock pages in one minute), p95 2.8-3.5 s at 00:05-00:15
+  (PerplexityBot, ~20 at once), 8:40 backup window, one 2.0 s answer from 3000, one p95 2.6 s.
+- Web: 37ffe14c since the Dec 12 07:17 deploy until today's, 0 restarts, no OOM, 945 / 774 MB (684 / 524 MB of it the
+  processes, the rest page cache). Box: memory pressure 0.00-0.03, 4.0 GB available, swap 1.0 GB, load 0.6-1.6, root 65%
+  (26 GB free), sdb 61%, up 110 days, nothing over 0.7 GB. Failed units: only dnsmasq (not ours). needrestart interpscan
+  still 0, unattended upgrades had nothing to do. All tikrr timers ran, every service's last result success. Backup
+  Dec 14 08:37 ok (803 MB zstd, quick_check ok).
+- Traffic: 41.2k requests (43.4k yesterday), 35 slow (0.08%), 0 x 5xx, 1,007 x 403, 100 x 429, 50 client give-ups. Top
+  crawlers: Meta 9.6k (nearly all meta-webindexer), KeenableBot 3.7k, pircrawl 2.1k (new: a Berkeley research crawler,
+  real stock and insiders pages, in "other" and capped), PerplexityBot 0.9k, RiverBot 0.7k, LinkupBot 0.6k. The
+  /news?ticker&topic scraper: 3.0k, p50 0.15 s. Screener Show all at 29.5 s and 10.0 s (both SG): other Show alls that
+  day took 0.2-5.2 s and pages next to them were quick, so likely the client's connection. No new endless URL shape.
+- App errors: ~375 time-boxes at the job slots, 4 serve read timeouts, 7 memo-guard drops. LocalDB: no errors.
+- Found: Reddit closed its public RSS feeds for good (announced for Nov 13, "Not Found" since Nov 17; every address we
+  tried answers 404 from the VPS and the laptop). build_reddit_buzz keeps its last good scan when a fetch fails and still
+  ends "success", so for four weeks /signals said "89 posts, last 5 days" over posts from Nov 15-17, and the same scan
+  went into stock briefs, earnings intel, the pre-market score, suggestions and the agent as today's chatter. The
+  data-health job printed it as stale; these checks did not read that line until today, and ops-health does not cover it.
+- Fixed: one age limit, read everywhere (isRedditFresh in lib/reddit-cues-shared.ts, backend/reddit_snapshot.py): a scan
+  whose newest post is over 96 h old is treated as no scan. /signals leaves the Reddit section out and opens on the
+  President's posts; a working scan would bring it back by itself. Ticker docs now carry the newest post's time too.
+  Nothing was deleted. Quality pass (subagent): no blocking bug; taken from it: the ticker docs' window_end, the extra gap
+  over the first section, the loading ghost of the missing table, wrapper and watchlist tests. Tests: web 2 failed and
+  backend 2 failed, all four the same without this change; typecheck and lint clean. Looked at /signals (desktop, phone,
+  dark), NVDA (desktop, phone), home, briefing and an uncovered ticker. No codex/cursor council on this one.
+- Left: text already written from the old scan clears as it is rebuilt (90 saved watchlist views mention Reddit buzz;
+  most active ones were rebuilt on Dec 14).
+- Open for the owner: what to do about Reddit. The /signals title and description, its share image, pricing and four docs
+  pages still promise Reddit; either drop them and the job, or ask Reddit for licensed API access (it stopped taking
+  public API requests on Oct 31). Same as before: restart tikrr-localdb for the Dec 13 range fix, the xrdp flood (block 45.88.138.5 or close
+  3389), a separate webhook for any other Dodo product, reboot for the new kernel.
+
 ### 2026-12-14 07:00 UTC: daily health check
 - Ops health: 281 runs logged from 07:00 Dec 13 to 07:00 Dec 14, 278 ok, 2 warn, 1 red, no alert lines. Red: 08:35 Dec 13,
   memory pressure 33% for a minute with swap at 1.0 GB, during the LocalDB backup (08:30-08:37; sar: 50 MB/s of
