@@ -15,6 +15,7 @@ from .paths import validate_collection_name, validate_document_path, validate_lo
 from .query import (
     QuerySpec,
     array_index_rows,
+    compile_array_count,
     compile_query,
     decode_query_row,
     decode_selected,
@@ -389,9 +390,17 @@ class LocalDocumentStore:
         return [by_path[path] for path in valid_paths if path in by_path]
 
     def execute_query(self, spec: QuerySpec) -> Iterator[dict[str, Any]]:
+        # Check the query before opening a connection: a bad one raises here.
         compiled = compile_query(spec)
+        counted = compile_array_count(spec)
         connection = self._connect()
         try:
+            if counted is not None:
+                # "Headlines naming this ticker, newest first" used to check every doc in the
+                # collection for a quiet ticker (~170 ms over 67k headlines; under 1 ms this way).
+                count, allowed = counted
+                if connection.execute(count.sql, count.params).fetchone()[0] <= allowed:
+                    compiled = compile_query(spec, array_first=True)
             rows = connection.execute(compiled.sql, compiled.params)
             if not compiled.reverse:
                 for row in rows:

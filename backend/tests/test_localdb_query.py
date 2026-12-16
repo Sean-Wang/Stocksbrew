@@ -8,6 +8,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError
+from unittest.mock import patch
 from urllib.request import Request, urlopen
 import unittest
 
@@ -176,6 +177,103 @@ class LocalDBQueryTest(unittest.TestCase):
         self.assertEqual(sorted(doc.id for doc in hyphen), ["mid", "new"])
         self.assertEqual(sorted(doc.id for doc in underscore), ["mid", "new"])
         self.assertEqual(sorted(doc.id for doc in any_rows), ["mid", "old"])
+
+    def test_array_filter_reads_the_matches_not_the_collection(self) -> None:
+        # A stock page's headlines: a ticker few docs name must not check every doc.
+        self._seed_articles()
+        path = "tm_news_runs/US__core/articles"
+        articles = self.client.collection(path)
+        # Same list field in a sibling collection and in a child of a matching doc: never returned.
+        self.client.collection(path + "_old").document("x").set({"stock_tickers": ["AAPL"], "published_at": "2025-01-01T00:00:00Z"})
+        articles.document("new").collection("notes").document("n2").set({"stock_tickers": ["AAPL"], "published_at": "2025-01-01T00:00:00Z"})
+        # Ties on the sort field, a missing one and a null one.
+        for name in ("tie_b", "tie_a", "tie_c"):
+            articles.document(name).set({"stock_tickers": ["AAPL", "MSFT"], "published_at": "2024-06-01T00:00:00Z"})
+        articles.document("bare").set({"stock_tickers": ["AAPL"]})
+        articles.document("nulled").set({"stock_tickers": ["AAPL"], "published_at": None})
+
+        tickers = (("array-contains", "AAPL"), ("array-contains", "ZZZZ"), ("array-contains-any", ["AAPL", "MSFT", "NOPE"]))
+        since = [("published_at", ">=", "2024-06-01T00:00:00Z")]
+        connection = sqlite3.connect(self.db_path)
+        try:
+            for operator, value in tickers:
+                for extra in ([], since):
+                    for orders in ([], [("published_at", "DESCENDING")], [("published_at", "ASCENDING")]):
+                        for limit, offset, to_last in ((None, 0, False), (2, 0, False), (3, 2, False), (3, 0, True)):
+                            spec = QuerySpec(
+                                collection_path=path,
+                                filters=[("stock_tickers", operator, value), *extra],
+                                orders=orders,
+                                limit_count=limit,
+                                offset_count=offset,
+                                limit_to_last=to_last,
+                                selected=["published_at"],
+                            )
+                            walk = compile_query(spec)
+                            direct = compile_query(spec, array_first=True)
+                            with self.subTest(operator=operator, value=value, extra=extra, orders=orders, limit=limit, to_last=to_last):
+                                expected = [row[0] for row in connection.execute(walk.sql, walk.params)]
+                                self.assertEqual([row[0] for row in connection.execute(direct.sql, direct.params)], expected)
+                                plan = " ; ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + direct.sql, direct.params))
+                                self.assertIn("SEARCH documents USING INDEX sqlite_autoindex_documents_1 (path=?)", plan)
+                                got = [row["path"] for row in self.store.execute_query(spec)]
+                                self.assertEqual(got, expected[::-1] if to_last else expected)
+        finally:
+            connection.close()
+
+        # Ties on a field with no order index, two sort fields, and a collection group.
+        for name, email in (("e3", "a"), ("e1", "a"), ("e2", "a"), ("e4", "b")):
+            self.client.collection("people").document(name).set({"tags": ["x"], "email_lower": email, "rank": 1})
+        connection = sqlite3.connect(self.db_path)
+        try:
+            for collection, group, orders in (
+                ("people", False, [("email_lower", "DESCENDING")]),
+                ("people", False, [("rank", "ASCENDING"), ("email_lower", "ASCENDING")]),
+                ("people", True, [("email_lower", "ASCENDING")]),
+            ):
+                for limit in (2, 2**63 - 1):
+                    spec = QuerySpec(
+                        collection_path=collection,
+                        collection_group=group,
+                        filters=[("tags", "array-contains", "x")],
+                        orders=orders,
+                        limit_count=limit,
+                    )
+                    plans = [compile_query(spec, array_first=value) for value in (False, True)]
+                    rows = [[row[0] for row in connection.execute(plan.sql, plan.params)] for plan in plans]
+                    self.assertEqual(rows[0], rows[1])
+                    self.assertEqual([row["path"] for row in self.store.execute_query(spec)], rows[0])
+            walk = compile_query(QuerySpec(
+                collection_path=path,
+                filters=[("stock_tickers", "array-contains", "AAPL")],
+                orders=[("published_at", "DESCENDING")],
+                limit_count=1,
+            ))
+            plan = " ; ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + walk.sql, walk.params))
+            self.assertIn("documents_parent_published_order", plan)
+            self.assertNotIn("TEMP B-TREE", plan)
+        finally:
+            connection.close()
+
+        group = self.client.collection_group("notes").where("stock_tickers", "array-contains", "AAPL")
+        self.assertEqual([doc.id for doc in group.stream()], ["n2"])
+
+    def test_array_filter_walks_in_order_for_a_name_in_many_docs(self) -> None:
+        self._seed_articles()
+        seen: list[bool] = []
+
+        def spy(spec: QuerySpec, *, array_first: bool = False):
+            seen.append(array_first)
+            return compile_query(spec, array_first=array_first)
+
+        articles = self.client.collection("tm_news_runs/US__core/articles").where("stock_tickers", "array-contains", "AAPL")
+        newest = articles.order_by("published_at", "DESCENDING")
+        with patch("backend.localdb.query.ARRAY_FIRST_MAX", 1), patch("backend.localdb.store.compile_query", spy):
+            # Two matches: one page of 1 can stop early, so it walks; a page of 2 cannot.
+            self.assertEqual([doc.id for doc in newest.limit(1).stream()], ["new"])
+            self.assertFalse(any(seen))
+            self.assertEqual([doc.id for doc in newest.limit(2).stream()], ["new", "mid"])
+            self.assertTrue(seen[-1])
 
     def test_missing_fields_and_empty_results(self) -> None:
         self.client.collection("tm_alerts").document("a1").set({"uid": "u1", "active": True})

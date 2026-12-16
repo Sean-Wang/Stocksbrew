@@ -195,25 +195,91 @@ def selection_columns(selected: list[str]) -> str:
     return ", ".join(columns)
 
 
-def compile_query(spec: QuerySpec) -> CompiledQuery:
+# A list filter that matches up to this many documents is read from the array index first.
+ARRAY_FIRST_MAX = 1000
+# Keeps the count's own limit inside a SQLite integer, whatever limit the query has.
+MAX_ARRAY_COUNT = 1_000_000_000
+
+
+def compile_array_count(spec: QuerySpec) -> tuple[CompiledQuery, int] | None:
+    """A count of the array-index entries behind the query's list filter, and the most it may be for ``array_first``.
+
+    None when there is no such filter (nested field paths are not in the array index).
+    The walk in result order stops once it has ``limit`` matches, so for a name in many
+    documents it is the faster plan. When no more documents match than the limit asks for,
+    only a range on the sort field can stop it early: measured on the news collection, that
+    saves the walk ~30 ms at best (NVDA, one day) and costs it up to 900 ms (ten tickers, a month).
+    """
+
+    position = _array_filter_position(spec)
+    if position is None:
+        return None
+    allowed = ARRAY_FIRST_MAX
+    if isinstance(spec.limit_count, int):
+        allowed = min(max(allowed, spec.limit_count + (spec.offset_count or 0)), MAX_ARRAY_COUNT)
+    matches, params = _array_matches_sql(spec, position)
+    sql = f"SELECT COUNT(*) FROM ({matches} LIMIT ?)"
+    return CompiledQuery(sql=sql, params=[*params, allowed + 1], selected=None), allowed
+
+
+def _array_filter_position(spec: QuerySpec) -> int | None:
+    for position, (field_path, operator, _) in enumerate(spec.filters):
+        if not isinstance(field_path, str) or "." in field_path or field_path == "__name__":
+            continue
+        if normalize_operator(operator) in {"array-contains", "array-contains-any"}:
+            return position
+    return None
+
+
+def _array_matches_sql(spec: QuerySpec, position: int) -> tuple[str, list[Any]]:
+    """The paths in the array index that match one list filter, kept to the collection's own paths."""
+
+    field_path, operator, expected = spec.filters[position]
+    if normalize_operator(operator) == "array-contains":
+        expected = [expected]
+    encoded = _encode_array_values(expected)
+    placeholders = ", ".join("?" for _ in encoded)
+    sql = f"SELECT path FROM document_array_values WHERE field = ? AND value IN ({placeholders})"
+    params: list[Any] = [field_path, *encoded]
+    if not spec.collection_group:
+        # "0" is the character after "/": every path under the collection, and no sibling's.
+        prefix = validate_path_prefix(spec.collection_path)
+        sql += " AND path >= ? AND path < ?"
+        params.extend([prefix + "/", prefix + "0"])
+    return sql, params
+
+
+def compile_query(spec: QuerySpec, *, array_first: bool = False) -> CompiledQuery:
+    """``array_first`` reads the documents a list filter matches and sorts them, instead of
+    walking the collection in result order and checking each document. The rows are the same;
+    see ``compile_array_count`` for when it is faster."""
+
+    filter_position = _array_filter_position(spec)
+    array_position = filter_position if array_first else None
+    # The unary plus keeps SQLite from picking a parent_collection index over the matched paths.
+    pinned = "+" if array_position is not None else ""
     collection_path = validate_path_prefix(spec.collection_path)
     params: list[Any] = []
     where_parts: list[str] = []
 
     if spec.collection_group:
-        where_parts.append("collection_id = ?")
+        where_parts.append(f"{pinned}collection_id = ?")
         params.append(validate_collection_name(collection_path))
     else:
-        where_parts.append("parent_collection = ?")
+        where_parts.append(f"{pinned}parent_collection = ?")
         params.append(collection_path)
 
     # Fields whose range filter pins the present check to 1: sorting by it again would
     # stop SQLite from walking the order index in order (it falls back to a temp sort).
     ranged: set[str] = set()
-    for field_path, operator, expected in spec.filters:
+    for position, (field_path, operator, expected) in enumerate(spec.filters):
         if not isinstance(field_path, str):
             raise ValueError("where requires field, operator, and value")
-        clause, extra = _filter_sql(field_path, operator, expected)
+        if position == array_position:
+            matches, extra = _array_matches_sql(spec, position)
+            clause = f"path IN ({matches})"
+        else:
+            clause, extra = _filter_sql(field_path, operator, expected)
         where_parts.append(clause)
         params.extend(extra)
         if field_path != "__name__" and normalize_operator(operator) in {"<", "<=", ">", ">="}:
@@ -243,6 +309,10 @@ def compile_query(spec: QuerySpec) -> CompiledQuery:
             order_sql = "path DESC"
     else:
         order_sql = _order_sql(orders, ranged)
+    if filter_position is not None and orders:
+        # Both plans must give equal sort values in one order, or a page could change with the
+        # plan. Order indexes already hold ties by rowid, so this costs the walk nothing.
+        order_sql += ", rowid " + ("DESC" if descending_order(orders[-1][1]) else "ASC")
 
     sql = f"SELECT {select_sql} FROM documents WHERE " + " AND ".join(where_parts)
     if order_sql:
@@ -350,13 +420,20 @@ def _in_sql(field_path: str, expected: list[Any], *, negate: bool) -> tuple[str,
     return f"{present} AND {unwrap} IN ({placeholders})", params
 
 
-def _array_contains_sql(field_path: str, values: list[Any]) -> tuple[str, list[Any]]:
+def _encode_array_values(values: Any) -> list[str]:
+    if not isinstance(values, (list, tuple)) or not values:
+        raise ValueError("array-contains-any requires a non-empty list")
     encoded = []
     for item in values:
         value = encode_array_value(item)
         if value is None:
             raise ValueError("array membership queries only support scalar values")
         encoded.append(value)
+    return encoded
+
+
+def _array_contains_sql(field_path: str, values: list[Any]) -> tuple[str, list[Any]]:
+    encoded = _encode_array_values(values)
     path = _json_path(field_path)
     if "." in field_path:
         placeholders = ", ".join("?" for _ in values)
