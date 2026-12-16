@@ -214,6 +214,37 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-16 07:00 UTC: daily health check
+- Ops health: 289 runs from 07:00 Dec 15 to 07:00 Dec 16, 269 ok, 15 warn, 5 red, no alert lines (10 warn / 1 red the day
+  before). Reds: 21:30 and 21:50 were real (home and stock pages 9.5-15 s). 15:50 and 00:30 were not the site: the home
+  check never reached Caddy, and the stock check beside it took 0.00 s. 01:45 was memory pressure 30% for a minute with
+  4.5 GB available and no slow page; cause not pinned. Most warns are p95 2.9-22 s around the same stalls.
+- Web: 966a10a9/2afcd54b since 07:27 yesterday, 0 restarts, no OOM, 625 / 543 MB. Box: memory pressure 0.00, 4.4 GB
+  available, swap 1.0 GB, load 0.6-1.2, root 65% (26 GB free), sdb 61%, up 111 days, nothing over 0.7 GB. Failed units:
+  only dnsmasq (not ours). needrestart interpscan still 0. All tikrr timers ran, every service's last result success.
+  Backup Dec 15 08:37 ok (808 MB zstd). Data health: only the Reddit scan is stale (known).
+- Traffic: 41.7k requests, 101 slow (0.24%, 35 yesterday), 1 x 5xx (a 503 on /api/a), 2,622 x 403, 935 x 429. Top
+  crawlers: Meta, KeenableBot 3.6k, RiverBot 1.0k, PerplexityBot 1.0k, LinkupBot 0.8k. A secrets scanner (.env, .git,
+  *.sql) sent 2.3k requests at 11:00 and 19:00 and got no 200. No new endless URL shape.
+- The stalls: 21:50, YandexBot took 44 stock pages in 20 seconds, up to 31 s each; it bursts like this most evenings
+  between 21:25 and 21:50, while the after-close jobs run. 15:21, ChatGPT-User opened 42 stock pages in ten seconds and
+  gave up on many after 5-6 s (once in 8 days; next highest is 12, so left alone).
+- Why a burst hurts that much: the ticker headline query (stock_tickers contains X, newest first) walked all 67k news docs
+  for any quiet ticker, ~170 ms a time. LocalDB spent 8,054 s in queries in 24 h; list-filter reads like this one and
+  the range reads the Dec 13 fix covers are roughly two thirds of it.
+- Fixed and live: YandexBot gets 0.25 pages a second and a burst of 4 per instance (01d28014, deployed 07:19). Checked on
+  3001: 8 at once gave 4 x 200 and 4 x 429, robots.txt and Googlebot 200.
+- Fixed, NOT live until tikrr-localdb restarts: LocalDB reads a list filter from the array index when few docs match
+  (0d139c28). On prod data, read-only: p50 174 -> 0.7 ms, same rows for 66 tickers in five query shapes. NVDA-sized
+  names keep the old plan when a page is smaller than their match count.
+- Quality pass (subagent, before commit): ties could come back in another order on sorts with no order index; fixed in both
+  plans, with tests. It also asked for the old plan on recent date ranges; prod timings said otherwise (30 ms lost at
+  worst, up to 900 ms gained), so kept. Tests: LocalDB suites pass; web 16 failed, the same 16 without this change;
+  typecheck and lint clean. Nothing visual changed, so no screenshots.
+- Open for the owner: restart tikrr-localdb (takes this and the Dec 13 fix live). Same as before, not rechecked today:
+  Reddit (drop it or get licensed access), the xrdp flood (block 45.88.138.5 or close 3389), a separate webhook for any
+  other Dodo product, reboot for the new kernel.
+
 ### 2026-12-15 07:00 UTC: daily health check
 - Ops health: 289 runs from 07:00 Dec 14 to 07:00 Dec 15, 278 ok, 10 warn, 1 red, no alert lines. Red: 09:35 Dec 14, memory
   pressure 60% for a minute, MemAvailable never under 4.0 GB; sar shows the slow data disk (sdb) at 42 reads/s with 80 ms
