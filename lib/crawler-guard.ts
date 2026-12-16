@@ -145,6 +145,19 @@ export const CRAWL_RATE = {
   allAi: { perSecond: 1, burst: 8 },
 } as const;
 
+/** A family that needs less than its kind's allowance. YandexBot reads ~170 pages a day but takes them in bursts of
+ * 20 stock pages per ten seconds, often at 21:25-21:50 UTC while the after-close jobs run: on Dec 15 21:50, 44 in 20
+ * seconds took up to 31 s each and the home page did not answer for 15 s. It sends almost nobody here. */
+const FAMILY_RATE: Partial<Record<string, { perSecond: number; burst: number }>> = {
+  yandex: { perSecond: 0.25, burst: 4 },
+};
+
+/** Pages per second (and burst) this crawler gets from one web instance. */
+export function crawlRate(crawler: Crawler): { perSecond: number; burst: number } {
+  if (crawler.kind === "blocked") return { perSecond: 0, burst: 0 };
+  return FAMILY_RATE[crawler.family] ?? CRAWL_RATE[crawler.kind];
+}
+
 type Bucket = { tokens: number; at: number };
 /** Keys are the known families, "other" and "ai:all": a short, fixed list. */
 const buckets = new Map<string, Bucket>();
@@ -160,7 +173,7 @@ function refill(store: Map<string, Bucket>, key: string, rate: { perSecond: numb
 /** Takes one page from this family's allowance (and, for AI crawlers, the shared one); false when it is spent. */
 export function takeCrawlToken(crawler: Crawler, now: number = Date.now(), store: Map<string, Bucket> = buckets): boolean {
   if (crawler.kind === "blocked") return false;
-  const own = refill(store, crawler.family, CRAWL_RATE[crawler.kind], now);
+  const own = refill(store, crawler.family, crawlRate(crawler), now);
   const shared = crawler.kind === "ai" ? refill(store, "ai:all", CRAWL_RATE.allAi, now) : null;
   if (own.tokens < 1 || (shared && shared.tokens < 1)) return false;
   own.tokens -= 1;

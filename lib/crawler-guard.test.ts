@@ -4,6 +4,7 @@ import { SITEMAP_FAMILIES } from "@/lib/seo/sitemap-families";
 import {
   BLOCKED_ROBOTS_NAMES,
   CRAWL_RATE,
+  crawlRate,
   FORGED_HINTS_RATE,
   SIGNED_IN_RATE,
   VISITOR_KEYS_MAX,
@@ -131,6 +132,19 @@ describe("takeCrawlToken", () => {
     expect(allowed).toBe(CRAWL_RATE.allAi.burst);
     // Search engines keep their own allowance.
     expect(takeCrawlToken({ family: "google", kind: "search" }, 0, store)).toBe(true);
+  });
+
+  it("gives Yandex less than the other search engines", () => {
+    const store = new Map();
+    const yandex = crawlerOf("Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)")!;
+    expect(yandex).toEqual({ family: "yandex", kind: "search" });
+    // Its Dec 15 burst, 44 pages over 20 seconds, as one of the two instances saw it.
+    let served = 0;
+    for (let i = 0; i < 22; i += 1) if (takeCrawlToken(yandex, Math.round((i * 20_000) / 22), store)) served += 1;
+    expect(served).toBe(8);
+    // Its usual pace, a page every few minutes, is never refused.
+    expect(takeCrawlToken(yandex, 200_000, store)).toBe(true);
+    expect(crawlRate({ family: "google", kind: "search" })).toEqual(CRAWL_RATE.search);
   });
 
   it("never lets a clock step back add pages", () => {
