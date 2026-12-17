@@ -23,9 +23,9 @@ const FULL_SCALE: Record<SectorPeriod, number> = { day_pct: 3, ret_1w: 6, ret_1m
 export function heatFill(change: number | null | undefined, period: SectorPeriod): string {
   if (!isFiniteNumber(change)) return "var(--oa-bg)";
   const strength = Math.min(1, Math.abs(change) / FULL_SCALE[period]);
-  if (strength < 0.04) return "color-mix(in srgb, var(--oa-muted-fg) 12%, var(--oa-card))";
+  if (strength < 0.04) return "color-mix(in srgb, var(--oa-muted-fg) 12%, var(--oa-page))";
   const pct = Math.round(14 + strength * 46);
-  return `color-mix(in srgb, var(${change > 0 ? "--signal-bullish" : "--signal-bearish"}) ${pct}%, var(--oa-card))`;
+  return `color-mix(in srgb, var(${change > 0 ? "--signal-bullish" : "--signal-bearish"}) ${pct}%, var(--oa-page))`;
 }
 
 /**
@@ -90,10 +90,10 @@ export function SectorMap({
                   href={sectorHref(stat.slug)}
                   title={`${stat.name}: ${stat.count} stocks${moved ? `, ${signedMove(change as number, 2)}` : ""}. Screen this sector.`}
                   style={pct(block.x + MAP_GAP, block.y + MAP_GAP, Math.max(0, block.w - MAP_GAP * 2), MAP_HEAD)}
-                  className={`absolute bg-oa-fg text-[12px] font-semibold leading-none text-oa-page outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-ring ${barClass({ full: stat.name, short, move: moved })}`}
+                  className={`absolute text-[12px] font-semibold leading-none text-oa-fg outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-ring ${barClass({ full: stat.name, short, move: moved })}`}
                 >
                   <span className={part.barBody}>
-                    <SectorIcon id={stat.name} size={12} className="![color:var(--oa-page)] !opacity-100" />
+                    <SectorIcon id={stat.name} size={12} />
                     {stat.name !== short ? (
                       <>
                         <span className={part.full}>{stat.name}</span>
@@ -117,7 +117,7 @@ export function SectorMap({
                         href={`/stock/${encodeURIComponent(row.symbol)}`}
                         title={`${row.symbol} ${row.name ?? ""}${price ? `, ${price}` : ""}${isFiniteNumber(value) ? `: ${signedMove(value, 2)}` : ""}`}
                         style={{ background: heatFill(value, period) }}
-                        className={`block h-full w-full text-oa-fg outline-none transition-[filter] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-ring dark:hover:brightness-110 ${tileClass(words)}`}
+                        className={`block h-full w-full text-oa-fg outline-none transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--oa-fg)] focus-visible:shadow-[inset_0_0_0_2px_var(--oa-fg)] ${tileClass(words)}`}
                       >
                         <TileLabel icon={<StockLogo ticker={row.symbol} size={14} atOnce />} words={words} priceClassName="text-oa-fg" />
                       </Link>
@@ -133,7 +133,7 @@ export function SectorMap({
       {drawn < total ? (
         <p className="mt-1.5 flex justify-end px-1 text-[13px]">
           <Link prefetch={false} href={allHref} className="rounded font-medium text-oa-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring">
-            See all {rows.length} stocks →
+            See all {rows.length} stocks
           </Link>
         </p>
       ) : null}
@@ -160,7 +160,7 @@ export function SectorHeatGrid({ stats, period, sectorHref }: { stats: readonly 
     return { full: stat.name, short: shortSectorName(stat.name), mono: false, move: isFiniteNumber(change) ? signedMove(change, 2) : "·" };
   };
   return (
-    <div className="p-1">
+    <div>
       <Treemap
         items={stats}
         keyOf={(stat) => stat.slug}
@@ -169,6 +169,7 @@ export function SectorHeatGrid({ stats, period, sectorHref }: { stats: readonly 
         layouts={NARROW_LAYOUTS}
         gap={3}
         label="Sectors sized and coloured by how far they moved"
+        className="overflow-hidden rounded-xl"
         renderTile={(stat) => {
           const words = wordsOf(stat);
           return (
@@ -177,7 +178,7 @@ export function SectorHeatGrid({ stats, period, sectorHref }: { stats: readonly 
               href={sectorHref(stat.slug)}
               aria-label={`${stat.name}, ${words.move === "·" ? "no move yet" : words.move}`}
               title={`${stat.name} ${words.move}`}
-              className={`block h-full w-full border border-oa-border outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-ring ${tileClass(words)}`}
+              className={`block h-full w-full border border-transparent outline-none transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--oa-fg)] focus-visible:shadow-[inset_0_0_0_2px_var(--oa-fg)] ${tileClass(words)}`}
               style={{ background: heatFill(stat.change[period], period) }}
             >
               <TileLabel icon={<SectorIcon id={stat.name} size={14} />} words={words} moveClassName="text-oa-fg" />
@@ -189,9 +190,9 @@ export function SectorHeatGrid({ stats, period, sectorHref }: { stats: readonly 
   );
 }
 
-/** A phone's and a tablet's widths for the sector treemap, in the panel's padding (below 1024px the stock map is off). */
+/** A phone's and a tablet's widths for the sector treemap, (below 1024px the stock map is off). */
 const NARROW_LAYOUTS: TreemapLayout[] = [
-  { width: 294, className: "sm:hidden", short: true },
+  { width: 288, className: "sm:hidden", short: true },
   { width: 582, className: "hidden sm:block" },
 ];
 
@@ -201,9 +202,9 @@ export function HeatLegend({ period, label: given }: { period: SectorPeriod; /**
   const label = given ?? SECTOR_PERIODS.find((item) => item.id === period)?.label ?? "";
   return (
     <div className="oa-type-fixed flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-oa-muted-fg">
-      <span className="flex items-center">
+      <span className="flex items-center gap-px overflow-hidden rounded-md">
         {stops.map((stop) => (
-          <span key={stop} className={`${NUM} flex h-5 w-11 items-center justify-center text-[10.5px] text-oa-fg`} style={{ background: heatFill(stop * full, period) }}>
+          <span key={stop} className={`${NUM} flex h-5 w-11 items-center justify-center text-[11px] font-medium text-oa-fg`} style={{ background: heatFill(stop * full, period) }}>
             {stop === 0 ? "0" : `${stop > 0 ? "+" : "−"}${Math.abs(stop * full).toFixed(stop * full % 1 === 0 ? 0 : 1)}%`}
           </span>
         ))}

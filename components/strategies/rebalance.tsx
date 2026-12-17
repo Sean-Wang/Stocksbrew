@@ -19,8 +19,8 @@ export function LatestRebalancePanel({ record, seesNames }: { record: StrategyRe
     ...record.removed.map((item) => ({ side: "out" as const, symbol: item.symbol, name: item.name, weight: item.previous_weight, reason: item.reason })),
   ];
   return (
-    <Panel id="rebalance" title="Latest rebalance" aside={longDay(record.date)}>
-      <div className="px-3.5 py-3">
+    <Panel open id="rebalance" title="Latest rebalance" aside={longDay(record.date)}>
+      <div className="px-2 pb-3 sm:px-0">
         <p className="text-[15px] font-semibold leading-[22px] text-oa-fg">{record.headline}</p>
         <p className="mt-1 max-w-[75ch] text-pretty text-[13.5px] leading-[1.55] text-oa-fg">{seesNames || !record.market_ok ? record.why : record.rule}</p>
         {/* No second lock line here: the basket card above already says the names are part of Pro. */}
@@ -30,7 +30,7 @@ export function LatestRebalancePanel({ record, seesNames }: { record: StrategyRe
           {rows.map((row) => (
             <li
               key={`${row.side}-${row.symbol}`}
-              className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-3.5 py-2 hover:bg-oa-accent sm:grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] sm:items-baseline"
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-2 py-2.5 sm:px-0 sm:grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] sm:items-baseline"
             >
               <span className="inline-flex min-w-0 items-center gap-1.5 text-[14px] font-medium text-oa-fg">
                 <span className={`w-7 text-[12.5px] font-semibold ${row.side === "in" ? "text-signal-bullish" : "text-signal-bearish"}`}>
@@ -57,7 +57,7 @@ export function LatestRebalancePanel({ record, seesNames }: { record: StrategyRe
         </ul>
       ) : null}
       {seesNames && reweighted.length > 0 ? (
-        <p className="border-t border-oa-border px-3.5 py-2 text-[13px] leading-5 text-oa-muted-fg">
+        <p className="border-t border-oa-border px-2 py-2.5 text-[13px] sm:px-0 leading-5 text-oa-muted-fg">
           New weights for {reweighted.length} that stayed:{" "}
           {reweighted
             .slice(0, 8)
@@ -66,7 +66,7 @@ export function LatestRebalancePanel({ record, seesNames }: { record: StrategyRe
           {reweighted.length > 8 ? `, and ${reweighted.length - 8} more` : ""}.
         </p>
       ) : null}
-      <p className="border-t border-oa-border px-3.5 py-2 text-[12px] leading-5 text-oa-muted-fg">
+      <p className="border-t border-oa-border px-2 pt-2.5 text-[12.5px] leading-5 text-oa-muted-fg sm:px-0">
         Picks made at the close on {longDay(record.signal_date)}
         {record.trade_date ? `, filled on ${longDay(record.trade_date)}` : ""}. Source: {record.source}.
       </p>

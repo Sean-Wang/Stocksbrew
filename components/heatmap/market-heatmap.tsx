@@ -166,9 +166,9 @@ export function HeatScale({ className = "" }: { className?: string }) {
   const stops = [-FULL_MOVE, -1.5, -0.5, 0, 0.5, 1.5, FULL_MOVE];
   return (
     <div className={`oa-type-fixed flex items-center gap-2 text-[12px] text-oa-muted-fg ${className}`}>
-      <span role="img" className="flex items-center gap-px overflow-hidden rounded-[3px]" aria-label={`Colour scale from ${signedPct(-FULL_MOVE, 0)} to ${signedPct(FULL_MOVE, 0)}`}>
+      <span role="img" className="flex items-center gap-px overflow-hidden rounded-md" aria-label={`Colour scale from ${signedPct(-FULL_MOVE, 0)} to ${signedPct(FULL_MOVE, 0)}`}>
         {stops.map((stop) => (
-          <span key={stop} aria-hidden="true" className={`${NUM} flex h-5 w-[42px] items-center justify-center text-[10.5px] text-oa-fg`} style={{ background: heatColor(stop) }}>
+          <span key={stop} aria-hidden="true" className={`${NUM} flex h-5 w-[42px] items-center justify-center text-[11px] font-medium text-oa-fg`} style={{ background: heatColor(stop) }}>
             {stop === 0 ? "0" : signedPct(stop, Number.isInteger(stop) ? 0 : 1)}
           </span>
         ))}
@@ -215,10 +215,10 @@ export function SectorCards({ sectors, live }: { sectors: readonly HeatSector[];
     })),
   ];
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <ul className="mx-2 grid grid-cols-1 gap-x-8 gap-y-7 sm:mx-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {cards.map((card) => (
-        <li key={card.key} className="oa-surface flex min-w-0 flex-col border border-oa-border bg-oa-card px-3 pb-2 pt-3">
-          <div className="flex items-start justify-between gap-3 px-1">
+        <li key={card.key} className="flex min-w-0 flex-col border-t border-oa-border pt-3.5">
+          <div className="flex items-start justify-between gap-3">
             <h3 className="min-w-0 text-[15px] font-semibold leading-5">
               <Link prefetch={false} href={card.href} className="inline-flex items-start gap-2 rounded text-oa-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring">
                 <span className="mt-0.5 flex">{card.icon}</span>
@@ -228,7 +228,7 @@ export function SectorCards({ sectors, live }: { sectors: readonly HeatSector[];
             <Delta value={card.pct} digits={1} className="shrink-0 text-[16px] font-semibold leading-5" />
           </div>
           {card.moved > 0 ? (
-            <p className="px-1 text-[12.5px] leading-5 text-oa-muted-fg">
+            <p className="text-[12.5px] leading-5 text-oa-muted-fg">
               {card.rising} of {card.moved} {live ? "up" : "rose"}
             </p>
           ) : null}
@@ -239,11 +239,11 @@ export function SectorCards({ sectors, live }: { sectors: readonly HeatSector[];
                   prefetch={false}
                   href={`/stock/${encodeURIComponent(stock.symbol)}`}
                   title={stock.name}
-                  className="flex items-center gap-2 rounded px-1 py-1 text-[13.5px] hover:bg-oa-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring"
+                  className="-mx-2 flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 text-[13.5px] hover:bg-oa-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring"
                 >
-                  <StockLogo ticker={stock.symbol} size={18} atOnce />
+                  <StockLogo ticker={stock.symbol} size={20} atOnce />
                   <span className="min-w-0 flex-1 truncate font-semibold text-oa-fg">{stock.symbol}</span>
-                  {stock.price !== null ? <span className={`${NUM} text-[12.5px] text-oa-muted-fg`}>{tilePrice(stock.price)}</span> : null}
+                  {stock.price !== null ? <span className={`${NUM} text-[13px] text-oa-fg`}>{tilePrice(stock.price)}</span> : null}
                   <Delta value={stock.pct} digits={1} className="w-[3.75rem] shrink-0 text-right text-[13px]" />
                 </Link>
               </li>

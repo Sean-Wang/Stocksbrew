@@ -14,11 +14,11 @@ import { VERDICT_RANK, type Verdict } from "@/lib/thesis-watch/rules";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
 /**
- * The kit's primary button colours (components/oa/button.tsx): 6.6:1 light, 5.6:1 dark. Disabled is a quiet well with
- * muted text (7.1:1 light, 9.1:1 dark), never the primary faded by opacity, which fell under 4.5:1 in dark mode.
+ * The kit's primary button (components/oa/button.tsx): ink on white, light on charcoal. Disabled is a quiet well with
+ * muted text, never the primary faded by opacity, which falls under 4.5:1 in dark mode.
  */
-const PRIMARY = `inline-flex h-10 items-center justify-center rounded border border-[color-mix(in_srgb,var(--oa-primary)_80%,#3a3480)] bg-[color-mix(in_srgb,var(--oa-primary)_90%,#3a3480)] px-4 text-[14px] font-medium text-oa-primary-fg hover:border-[color-mix(in_srgb,var(--oa-primary)_70%,#3a3480)] hover:bg-oa-primary disabled:border-oa-border disabled:bg-oa-bg disabled:text-oa-muted-fg ${FOCUS}`;
-const PLAIN = `inline-flex h-10 items-center justify-center rounded border border-oa-border bg-oa-card px-3.5 text-[14px] text-oa-fg hover:border-oa-fg/30 disabled:opacity-60 ${FOCUS}`;
+const PRIMARY = `inline-flex h-10 items-center justify-center rounded-lg border border-oa-action bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg transition-opacity hover:opacity-90 disabled:border-oa-border disabled:bg-oa-secondary disabled:text-oa-muted-fg disabled:hover:opacity-100 ${FOCUS}`;
+const PLAIN = `inline-flex h-10 items-center justify-center rounded-lg border border-oa-border-strong bg-transparent px-3.5 text-[14px] font-medium text-oa-fg hover:bg-oa-accent disabled:opacity-60 ${FOCUS}`;
 
 /* ── one reason, edited ─────────────────────────────────────────────────── */
 
@@ -69,7 +69,7 @@ export function ReasonEditor({ stock, onDone }: { stock: ThesisStock; onDone: ()
       <div className="flex items-center gap-3">
         <StockLogo ticker={stock.ticker} size={32} circle className="shrink-0" />
         <div className="min-w-0">
-          <h3 className="text-pretty text-[19px] font-semibold leading-6 text-oa-fg">Why do you own {stock.ticker}?</h3>
+          <h3 className="text-pretty text-[19px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg">Why do you own {stock.ticker}?</h3>
           {stock.name ? <p className="text-[13px] leading-[18px] text-oa-muted-fg">{stock.name}</p> : null}
         </div>
       </div>
@@ -83,8 +83,8 @@ export function ReasonEditor({ stock, onDone }: { stock: ThesisStock; onDone: ()
               role="radio"
               aria-checked={on}
               onClick={() => setKind(on ? null : option)}
-              className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-[14px] transition-colors ${FOCUS} ${
-                on ? "border-oa-primary bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] font-medium text-oa-fg" : "border-oa-border bg-oa-card text-oa-fg hover:border-oa-fg/30"
+              className={`inline-flex min-h-10 items-center rounded-lg border px-3.5 text-[14px] transition-colors ${FOCUS} ${
+                on ? "border-oa-fg bg-oa-secondary font-semibold text-oa-fg" : "border-oa-border-strong bg-oa-card text-oa-fg hover:bg-oa-accent"
               }`}
             >
               {THESIS_PICKS[option]}
@@ -100,7 +100,7 @@ export function ReasonEditor({ stock, onDone }: { stock: ThesisStock; onDone: ()
           rows={2}
           onChange={(event) => setReason(event.target.value)}
           placeholder={`What would make you sell ${stock.ticker}?`}
-          className={`w-full resize-none rounded border border-oa-border bg-oa-card px-3 py-2 text-[14px] leading-5 text-oa-fg placeholder:text-oa-muted-fg ${FOCUS}`}
+          className={`w-full resize-none rounded-lg border border-oa-border-strong bg-oa-card px-3 py-2 text-[16px] leading-6 text-oa-fg placeholder:text-oa-muted-fg sm:text-[14px] sm:leading-5 ${FOCUS}`}
         />
       </label>
       {stock.instrument_id.startsWith("US_") ? <ConditionsPicker instrumentId={stock.instrument_id} drafts={drafts} onChange={setDrafts} /> : null}
@@ -205,17 +205,17 @@ export function ReasonsSheet({ stocks, start, onClose }: { stocks: ThesisStock[]
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center md:items-center md:px-4" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-oa-border bg-oa-page shadow-xl outline-none md:max-w-[40rem] md:rounded-xl">
-        <div className="flex min-h-12 items-center justify-between gap-3 border-b border-oa-border bg-oa-card px-4 py-2">
-          <h2 className="min-w-0 text-pretty text-[15px] font-semibold leading-5 text-oa-fg">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className={`inline-flex size-9 shrink-0 items-center justify-center rounded text-[18px] leading-none text-oa-muted-fg hover:text-oa-fg ${FOCUS}`}>
+      <div ref={panel} tabIndex={-1} className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-oa-border bg-oa-page outline-none md:max-w-[40rem] md:rounded-2xl">
+        <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 px-4 pb-1.5 pt-3">
+          <h2 className="min-w-0 text-pretty text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className={`-mr-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[20px] leading-none text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}>
             ×
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {view.mode === "list" ? (
             <>
-              <p className="border-b border-oa-border px-4 py-3 text-pretty text-[13.5px] leading-5 text-oa-fg">
+              <p className="border-b border-oa-border px-4 pb-4 pt-1 text-pretty text-[14px] leading-5 text-oa-muted-fg">
                 Give each holding the reason you bought it. The agent checks each reason against the company&apos;s results, its dividend, our call and its filings, and marks the ones that weaken, break or have done their job.
               </p>
               <ul className="divide-y divide-oa-border">
@@ -227,17 +227,17 @@ export function ReasonsSheet({ stocks, start, onClose }: { stocks: ThesisStock[]
               </ul>
             </>
           ) : view.mode === "edit" ? (
-            <div className="px-4 py-4">
+            <div className="px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
               <ReasonEditor stock={view.stock} onDone={back} />
             </div>
           ) : (
-            <div className="px-4 py-4">
+            <div className="px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
               <ThesisStep stocks={missing.slice(0, 20)} onDone={() => setView({ mode: "list" })} />
             </div>
           )}
         </div>
         {view.mode === "list" && missing.length > 0 ? (
-          <div className="flex flex-col gap-2 border-t border-oa-border bg-oa-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-t border-oa-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-pretty text-[12.5px] leading-[18px] text-oa-muted-fg">
               {missing.length === stocks.length
                 ? "None of your holdings has a reason yet."

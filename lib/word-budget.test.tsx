@@ -5,8 +5,12 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { PlansSection } from "@/components/oa/landing/plans-section";
 import { HERO_SUBHEAD } from "@/lib/brand-copy";
+import { limitFor } from "@/lib/entitlements";
 import { fitLine } from "@/lib/fit-line";
+import { countWord } from "@/lib/plain-copy";
+import { IN_PRO_MONTHLY_LABEL, US_PRO_MONTHLY } from "@/lib/pricing";
 import { budgetBreaks, countSentences, countWords, headCopy, LINE_WORDS, TITLE_WORDS } from "@/lib/word-budget";
 import { shortFact } from "@/components/stock-report/format";
 
@@ -18,6 +22,9 @@ vi.mock("next/font/google", () => ({ Instrument_Sans: () => ({ variable: "", cla
 vi.mock("next/font/local", () => ({ default: () => ({ variable: "", className: "" }) }));
 // The site header reads the session; the page head under test does not need it.
 vi.mock("@/components/oa/oa-site-header", () => ({ OaSiteHeader: () => null }));
+// The landing's plan buttons sign in and open checkout; the test only needs the words on them.
+vi.mock("@/components/oa/start-free-button", () => ({ StartFreeButton: ({ label = "Start free" }: { label?: string }) => <button type="button">{label}</button> }));
+vi.mock("@/components/oa/pro-checkout-button", () => ({ ProCheckoutButton: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button> }));
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -131,21 +138,75 @@ describe("page heads keep the budget", () => {
 
 describe("card copy keeps the budget", () => {
   it("keeps the landing's plan lines to 12 words and its hero to one line", () => {
-    const plans = source("components/oa/landing/plans-section.tsx");
-    const lines = [...plans.matchAll(/<Line>([\s\S]*?)<\/Line>/g)].map((match) =>
-      match[1]!
-        .replace(/\{[^}]*\}/g, "X")
-        .replace(/&apos;/g, "'")
-        .trim(),
-    );
-    expect(lines.length).toBeGreaterThanOrEqual(5);
-    for (const line of lines) expect(countWords(line), line).toBeLessThanOrEqual(12);
-    // The agent line is chosen in code; both forms stay in budget.
-    const agentLines = plans.match(/"[^"]*agents? that watch[^"]*"|`[^`]*agents that watch[^`]*`/g) ?? [];
-    expect(agentLines.length).toBe(2);
-    for (const line of agentLines) expect(countWords(line.replace(/\$\{[^}]*\}/g, "X"))).toBeLessThanOrEqual(12);
-    // The trial's terms stay beside its button: a required disclosure, not copy under the budget.
-    expect(plans).toMatch(/unless you cancel; card required/);
+    // The headline over the plans, read from the page that renders it: one title in two tones.
+    const heading = /<Band id="pricing"[\s\S]*?title=\{\s*<>([\s\S]*?)<\/>/
+      .exec(source("components/oa/oa-landing.tsx"))?.[1]
+      ?.replace(/<\/?Muted>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(heading).toBe("Our calls are free. Pro adds the full report.");
+    expect(countWords(heading)).toBeLessThanOrEqual(TITLE_WORDS);
+
+    const textOf = (html: string) => html.replace(/<[^>]*>/g, "\n").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").trim();
+    /** Each plan as rendered: its lines above the table (name, price, button, terms), then every label with its value. */
+    const render = (props: { trialEligible: boolean; market?: "US" | "IN" }) => {
+      const html = renderToStaticMarkup(<PlansSection {...props} />);
+      // Prices and terms are there for everyone to see, never only for a screen reader or in the source.
+      expect(html).not.toMatch(/sr-only|aria-hidden|(?<!overflow-)\bhidden\b|display:\s*none/);
+      const columns = html.split("</dl>").slice(0, -1).map((column) => {
+        const [above, table] = column.split(/<dl[^>]*>/);
+        return {
+          lines: textOf(above!).split("\n").map((line) => line.trim()).filter(Boolean),
+          rows: [...table!.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt><dd[^>]*>([\s\S]*?)<\/dd>/g)].map((row) => [textOf(row[1]!), textOf(row[2]!)]),
+        };
+      });
+      expect(columns).toHaveLength(2);
+      return { free: columns[0]!, pro: columns[1]!, text: textOf(html) };
+    };
+
+    const stocks = (feature: "covered_stocks" | "email_briefing", plan: "free" | "pro") => {
+      const n = limitFor(feature, plan);
+      return n === 0 ? "No" : !Number.isFinite(n) ? "All you follow" : `${n} ${n === 1 ? "stock" : "stocks"}`;
+    };
+    const agents = (plan: "free" | "pro") => {
+      const n = limitFor("agents", plan);
+      return n === 0 ? "No" : Number.isFinite(n) ? String(n) : "As many as you like";
+    };
+    const expectedRows = (plan: "free" | "pro") => [
+      ["Our call, with why", "700+ US stocks"],
+      ["Full report", stocks("covered_stocks", plan)],
+      ["Morning briefing", stocks("email_briefing", plan)],
+      ["Agents", agents(plan)],
+      ["Buy and sell emails", limitFor("zone_alerts", plan) === 0 ? "No" : "Yes"],
+    ];
+
+    const trial = render({ trialEligible: true });
+    const noTrial = render({ trialEligible: false, market: "US" });
+    // The trial is US checkout only: nobody in India is offered one, even with an account that could have it.
+    const india = render({ trialEligible: true, market: "IN" });
+    for (const view of [trial, noTrial, india]) {
+      expect(view.free.rows).toEqual(expectedRows("free"));
+      expect(view.pro.rows).toEqual(expectedRows("pro"));
+      for (const [label, shown] of [...view.free.rows, ...view.pro.rows]) {
+        expect(countWords(label), label).toBeLessThanOrEqual(4);
+        expect(countWords(`${label} ${shown}`), `${label}: ${shown}`).toBeLessThanOrEqual(12);
+      }
+      for (const line of [...view.free.lines, ...view.pro.lines]) expect(countWords(line), line).toBeLessThanOrEqual(12);
+    }
+
+    // The trial's terms stay beside its button: the price it renews at, that you can cancel, and that a card is needed.
+    const pick = `Pick your ${countWord(limitFor("covered_stocks", "free"))} stocks`;
+    const price = `$${US_PRO_MONTHLY}`;
+    expect(trial.free.lines).toEqual(["Free", "$0", pick, "No card needed."]);
+    expect(trial.pro.lines).toEqual(["Pro", price, "a month", "Try Pro free for 3 days", `Then ${price} a month unless you cancel. Card needed.`]);
+    // With no trial to offer, no trial words.
+    expect(noTrial.free.lines).toEqual(["Free", "$0", pick]);
+    expect(noTrial.pro.lines).toEqual(["Pro", price, "a month", "Get Pro"]);
+    expect(india.free.lines).toEqual(["Free", "₹0", pick]);
+    expect(india.pro.lines).toEqual(["Pro", IN_PRO_MONTHLY_LABEL, "a month", "Get Pro"]);
+    expect(india.text).not.toContain("$");
+    for (const view of [noTrial, india]) expect(view.text).not.toMatch(/trial|free for|card needed|unless you cancel/i);
+
     expect(countWords(HERO_SUBHEAD)).toBeLessThanOrEqual(LINE_WORDS);
     expect(source("components/oa/landing/taste.tsx")).not.toMatch(/\bproof\b/);
   });

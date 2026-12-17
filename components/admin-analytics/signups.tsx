@@ -131,7 +131,7 @@ export function SignupsDashboard({ view, emails = null, now, all = false }: { vi
   return (
     <div className="flex flex-col gap-3">
       {view.authMissing ? (
-        <p className="oa-surface border border-amber-500/40 bg-oa-card px-3 py-2 text-[13.5px] text-amber-700 sm:px-4 dark:text-amber-400">
+        <p className="oa-surface border border-oa-label/40 bg-oa-card px-3 py-2 text-[13.5px] text-oa-label sm:px-4">
           Sign-in records didn&apos;t load, so this list comes from profiles alone and may miss accounts.
         </p>
       ) : null}

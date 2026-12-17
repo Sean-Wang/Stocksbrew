@@ -10,8 +10,8 @@ import { namesTicker, RECORD_LINES, type RecordDay, type RecordItem } from "@/li
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]";
 const TONE = { up: "text-signal-bullish", down: "text-signal-bearish", flat: "text-oa-fg" } as const;
 const TAG_TONE: Record<string, string> = {
-  Done: "text-signal-bullish bg-[color-mix(in_srgb,var(--signal-bullish)_10%,transparent)]",
-  Dismissed: "text-oa-muted-fg bg-oa-accent",
+  Done: "bg-oa-up-tint text-signal-bullish",
+  Dismissed: "bg-oa-secondary text-oa-muted-fg",
 };
 
 /** The agent's own lines (the day's move) carry its mark; a stock's line its logo. */
@@ -21,7 +21,7 @@ function Lead({ item }: { item: RecordItem }) {
     return (
       <span className="flex shrink-0 -space-x-1.5">
         {item.tickers.slice(0, 3).map((ticker) => (
-          <span key={ticker} className="rounded-full ring-2 ring-[var(--oa-card)]">
+          <span key={ticker} className="rounded-full ring-2 ring-oa-page">
             <StockLogo ticker={ticker} size={22} circle />
           </span>
         ))}
@@ -62,12 +62,12 @@ function Row({ item, price = null }: { item: RecordItem; price?: number | null }
   const body = (
     <>
       <Lead item={item} />
-      <span className={`min-w-0 flex-1 text-pretty text-[14px] leading-5 ${quiet ? "text-oa-muted-fg" : "text-oa-fg"}`}>
+      <span className={`min-w-0 flex-1 text-pretty text-[14.5px] leading-[22px] ${quiet ? "text-oa-muted-fg" : "text-oa-fg"}`}>
         {item.ticker && !namesTicker(item.text, item.ticker) ? <span className="oa-mono mr-1.5 font-semibold">{item.ticker}</span> : null}
         {item.text}
       </span>
       {item.tag ? (
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium ${TAG_TONE[item.tag] ?? "text-oa-muted-fg bg-oa-accent"}`}>{item.tag}</span>
+        <span className={`shrink-0 rounded-md px-2 py-0.5 text-[12px] font-medium ${TAG_TONE[item.tag] ?? "bg-oa-secondary text-oa-muted-fg"}`}>{item.tag}</span>
       ) : item.figure ? (
         <span className="oa-mono flex shrink-0 items-baseline gap-2 tabular-nums">
           {priceNow !== null ? (
@@ -80,7 +80,7 @@ function Row({ item, price = null }: { item: RecordItem; price?: number | null }
       ) : null}
     </>
   );
-  const row = "flex min-w-0 items-start gap-2.5 px-3.5 py-2.5";
+  const row = "flex min-w-0 items-start gap-3 rounded-lg px-2 py-3";
   return (
     <li>
       {item.href ? (
@@ -139,10 +139,10 @@ export function ActivityRecord({
     if (!empty) return null;
     return (
       <section aria-labelledby={headingId} className="min-w-0">
-        <h2 id={headingId} className="px-1 pb-2 text-[15px] font-semibold leading-6 text-oa-fg">
+        <h2 id={headingId} className="px-2 pb-3 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px] sm:px-0">
           What I did
         </h2>
-        <p className="oa-surface border border-oa-border bg-oa-card px-3.5 py-3 text-pretty text-[14px] leading-5 text-oa-muted-fg">{empty}</p>
+        <p className="border-t border-oa-border px-2 pt-3 text-pretty text-[14px] leading-5 text-oa-muted-fg">{empty}</p>
       </section>
     );
   }
@@ -157,14 +157,15 @@ export function ActivityRecord({
   const hidden = total - shown.reduce((sum, day) => sum + day.items.length, 0);
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <h2 id={headingId} className="px-1 pb-2 text-[15px] font-semibold leading-6 text-oa-fg">
+      <h2 id={headingId} className="px-2 pb-3 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px] sm:px-0">
         What I did
       </h2>
-      <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
-        {shown.map((day, index) => (
-          <div key={day.day} className={index > 0 ? "border-t border-oa-border" : ""}>
-            <p className="bg-oa-bg px-3.5 py-1.5 text-[12.5px] font-medium text-oa-muted-fg">{day.label}</p>
-            <ul className="divide-y divide-oa-border border-t border-oa-border">
+      {/* The date column runs down the left from a small tablet up, and sits over its lines on a phone. */}
+      <div>
+        {shown.map((day) => (
+          <div key={day.day} className="grid gap-x-6 border-t border-oa-border pt-3 sm:grid-cols-[7rem_minmax(0,1fr)] sm:pt-0">
+            <p className="px-2 text-[13px] font-medium leading-5 text-oa-muted-fg sm:sticky sm:top-[calc(var(--oa-bar-h,0px)+0.75rem)] sm:self-start sm:px-0 sm:py-3">{day.label}</p>
+            <ul className="min-w-0 divide-y divide-oa-border">
               {day.items.map((item) => (
                 <Row key={item.id} item={item} price={item.ticker ? prices[item.ticker] ?? null : null} />
               ))}
@@ -176,7 +177,7 @@ export function ActivityRecord({
             type="button"
             aria-expanded={all}
             onClick={() => setAll((value) => !value)}
-            className={`block w-full border-t border-oa-border px-3.5 py-2.5 text-left text-[13.5px] font-medium text-oa-primary hover:bg-oa-accent ${FOCUS}`}
+            className={`block min-h-11 w-full border-t border-oa-border px-2 py-3 text-left text-[14px] font-medium text-oa-primary hover:underline sm:px-0 ${FOCUS}`}
           >
             {all ? "Show less" : `Show ${hidden} more`}
           </button>

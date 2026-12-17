@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { moveWords, realGuidance, repeatsFigure, reportMove, reportRows, surpriseWords, writtenMove } from "./earnings-history";
+import { hashTarget } from "./hash";
+import { moveWords, realGuidance, repeatsFigure, reportedOnly, reportMove, reportRows, surpriseWords, writtenMove } from "./earnings-history";
 import { collapseSameStory, newsOutlet, shortCompany, stockWords } from "./news-outlets";
 import {
   biggestInsiders,
@@ -14,7 +15,8 @@ import {
   shortRole,
 } from "./owner-summary";
 import { calendarSpan, mergeCuts, momentumOf, movingAverage, trendPoints, trendVerdict } from "./price-trend";
-import { compareWord, median, valuationVerdict } from "./valuation-compare";
+import { shownTab, tabForKey } from "./section-tabs";
+import { compareMultiples, compareWord, excludedMultiples, median, valuationVerdict, verdictGaps } from "./valuation-compare";
 import type { PowerTrade } from "@/lib/power-trades";
 import type { FundExitRow, FundPositionRow, InsiderTradeRow } from "@/lib/stock-ownership";
 
@@ -51,6 +53,143 @@ describe("valuation against rivals", () => {
     expect(valuationVerdict({ gaps: [{ key: "ps", gap: -45 }], price: null, target: null })).toBe("Priced well below its rivals");
     expect(valuationVerdict({ gaps: [], price: 100, target: 90 })).toBe("Analysts see 10% downside");
     expect(valuationVerdict({ gaps: [], price: null, target: 90 })).toBeNull();
+  });
+
+  const snapshot = (pairs: NonNullable<Parameters<typeof compareMultiples>[0]["snapshot"]>["pairs"], date: string | null = "2026-12-16") => ({ date, today: "2026-12-17", pairs });
+
+  it("sets today's multiple, not the scorecard's older one, against today's rivals", () => {
+    // Broadcom, Dec 17: 38.6× on the page, 60.6× in the scorecard from before its results.
+    const rows = compareMultiples({
+      current: { pe: 38.6, fpe: 18.7 },
+      peers: [{ pe: 98.5 }, { pe: 99.5 }, { pe: 10.8 }, { pe: -4 }],
+      sectorNow: { pe: 29.7 },
+      snapshot: snapshot({ pe: { value: 60.6, sector: 33 } }),
+    });
+    expect(rows[0]).toEqual({ key: "pe", value: 38.6, asOf: null, against: { basis: "rivals", value: 98.5, title: "Median of 3 rivals", asOf: null } });
+    expect(rows[1]).toEqual({ key: "fpe", value: 18.7, asOf: null, against: null });
+    const against = verdictGaps(rows);
+    expect(against.basis).toBe("rivals");
+    expect(valuationVerdict({ ...against, price: null, target: null })).toBe("Priced well below its rivals");
+  });
+
+  it("names the current sector when rivals are too few", () => {
+    const rows = compareMultiples({ current: { pe: 38.6 }, peers: [{ pe: 20 }], sectorNow: { pe: 29.7 } });
+    expect(rows[0]).toMatchObject({ value: 38.6, against: { basis: "sector", value: 29.7, asOf: null } });
+    expect(valuationVerdict({ ...verdictGaps(rows), price: null, target: null })).toBe("Priced a bit above its sector");
+  });
+
+  it("never replaces today's figure with a scorecard figure that is only close", () => {
+    const rows = compareMultiples({ current: { fpe: 18.7 }, peers: [], snapshot: snapshot({ fpe: { value: 18.5, sector: 13.4 } }) });
+    expect(rows).toEqual([{ key: "fpe", value: 18.7, asOf: null, against: null }]);
+  });
+
+  it("dates the scorecard's sector figure beside the same figure, and keeps it out of today's verdict", () => {
+    const rows = compareMultiples({ current: { fpe: 18.52 }, peers: [], snapshot: snapshot({ fpe: { value: 18.5, sector: 13.4 } }) });
+    expect(rows[0]).toMatchObject({ value: 18.52, asOf: null, against: { basis: "sector", value: 13.4, asOf: "2026-12-16" } });
+    expect(verdictGaps(rows)).toEqual({ basis: "sector", gaps: [] });
+  });
+
+  it("shows a figure only the scorecard has under its own day, never against today's rivals", () => {
+    const pairs = { fpe: { value: 18.5, sector: 13.4 } };
+    const peers = [{ fpe: 10 }, { fpe: 12 }];
+    const rows = compareMultiples({ current: {}, peers, snapshot: snapshot(pairs, "2026-12-11") });
+    expect(rows[0]).toMatchObject({ value: 18.5, asOf: "2026-12-11", against: { basis: "sector", value: 13.4, asOf: "2026-12-11" } });
+    expect(verdictGaps(rows).gaps).toEqual([]);
+    // No day, an old day or a day ahead: not shown at all.
+    for (const date of [null, "", "2026-11-01", "2026-12-20"]) expect(compareMultiples({ current: {}, peers, snapshot: snapshot(pairs, date) })).toEqual([]);
+  });
+
+  it("takes a scorecard from today back to 14 days, and only from a real day", () => {
+    const shown = (date: string, today = "2026-12-17") =>
+      compareMultiples({ current: {}, peers: [], snapshot: { date, today, pairs: { fpe: { value: 18.5, sector: 13.4 } } } }).map((row) => row.asOf);
+    expect(shown("2026-12-17")).toEqual(["2026-12-17"]);
+    expect(shown("2026-12-03")).toEqual(["2026-12-03"]);
+    expect(shown("2026-12-02")).toEqual([]);
+    expect(shown("2026-12-18")).toEqual([]);
+    expect(shown("2026-12-16T22:10:00Z", "2026-12-17T01:00:00.000Z")).toEqual(["2026-12-16"]);
+    // Feb 30 would otherwise read as Mar 2.
+    expect(shown("2026-02-30", "2026-03-05")).toEqual([]);
+    expect(shown("2026-13-01")).toEqual([]);
+    expect(shown("2026-12-160")).toEqual([]);
+    expect(shown("2026-02-28", "2026-02-30")).toEqual([]);
+  });
+
+  it("leaves out a multiple that is negative today instead of reviving an older positive one", () => {
+    expect(compareMultiples({ current: { pe: -12 }, peers: [{ pe: 20 }, { pe: 22 }], sectorNow: { pe: 25 }, snapshot: snapshot({ pe: { value: 40, sector: 25 } }) })).toEqual([]);
+  });
+
+  it("drops a price / sales we cannot trust everywhere: the row, its scorecard pair and the verdict", () => {
+    const input = { current: { ps: 8, fpe: 20 }, peers: [{ ps: 2, fpe: 20 }, { ps: 2, fpe: 20 }], snapshot: snapshot({ ps: { value: 8, sector: 2 } }) };
+    expect(valuationVerdict({ ...verdictGaps(compareMultiples(input)), price: null, target: null })).toBe("Priced well above its rivals");
+    const rows = compareMultiples({ ...input, excluded: excludedMultiples({ bank: false, revenueOk: false }) });
+    expect(rows.map((row) => row.key)).toEqual(["fpe"]);
+    expect(valuationVerdict({ ...verdictGaps(rows), price: null, target: null })).toBe("Priced about the same as its rivals");
+    expect(compareMultiples({ ...input, current: {}, excluded: ["ps"] })).toEqual([]);
+  });
+
+  it("keeps a bank's cash-flow multiples out, the scorecard's included", () => {
+    const pair = { value: 9, sector: 12 };
+    const excluded = excludedMultiples({ bank: true, revenueOk: true });
+    const peers = [{ pfcf: 8, ev: 8 }, { pfcf: 9, ev: 9 }];
+    expect(compareMultiples({ current: { pe: 12, pfcf: 9, ev: 9 }, peers, snapshot: snapshot({ pfcf: pair, ev: pair }), excluded }).map((row) => row.key)).toEqual(["pe"]);
+    expect(compareMultiples({ current: {}, peers, snapshot: snapshot({ pfcf: pair, ev: pair }), excluded })).toEqual([]);
+    expect(excludedMultiples({ bank: false, revenueOk: true })).toEqual([]);
+  });
+
+  it("keeps sector figures out of a verdict about rivals", () => {
+    const rows = compareMultiples({ current: { pe: 60, ps: 8 }, peers: [{ ps: 10 }, { ps: 10 }], sectorNow: { pe: 20 } });
+    expect(verdictGaps(rows)).toEqual({ basis: "rivals", gaps: [{ key: "ps", gap: -20 }] });
+  });
+});
+
+describe("the report's tabs", () => {
+  const ids = ["overview", "financials", "valuation", "peers"];
+
+  it("moves with the arrows, wrapping, and to the ends with Home and End", () => {
+    expect(tabForKey(ids, "overview", "ArrowRight")).toBe("financials");
+    expect(tabForKey(ids, "overview", "ArrowLeft")).toBe("peers");
+    expect(tabForKey(ids, "peers", "ArrowRight")).toBe("overview");
+    expect(tabForKey(ids, "valuation", "Home")).toBe("overview");
+    expect(tabForKey(ids, "valuation", "End")).toBe("peers");
+    expect(tabForKey(ids, "valuation", "Enter")).toBeNull();
+  });
+
+  it("shows the overview when the final list leaves out the picked tab", () => {
+    expect(shownTab(ids, "valuation")).toBe("valuation");
+    expect(shownTab(["overview", "financials"], "valuation")).toBe("overview");
+  });
+});
+
+describe("hashTarget", () => {
+  it("decodes a hash and takes a malformed one as written", () => {
+    expect(hashTarget("#filing-changes")).toBe("filing-changes");
+    expect(hashTarget("#a%20b")).toBe("a b");
+    expect(hashTarget("#%E0%A4%A")).toBe("%E0%A4%A");
+    expect(hashTarget("")).toBe("");
+  });
+});
+
+describe("reportedOnly", () => {
+  it("drops lines that only say what the writer was not given", () => {
+    expect(reportedOnly("No post-earnings news items were provided.")).toBeNull();
+    expect(reportedOnly("Guidance specifics and post-earnings news were unavailable, leaving AI forecast delivery as the forward thesis test.")).toBeNull();
+    expect(realGuidance("Specific forward guidance was unknown; the available intelligence identified AI forecast delivery updates as the catalyst.")).toBeNull();
+  });
+
+  it("keeps the fact beside such a clause as its own sentence", () => {
+    expect(reportedOnly("No post-earnings news items were provided; the investment narrative remained AI growth.")).toBe("The investment narrative remained AI growth.");
+    expect(reportedOnly("Sales rose 12%. No headlines were available.")).toBe("Sales rose 12%.");
+  });
+
+  it("leaves real facts alone, shortages included", () => {
+    for (const line of [
+      "No additional capacity is available until 2027.",
+      "The available data center capacity is sold out.",
+      "Deal terms were not disclosed.",
+      "Raised full-year EPS guidance to $6.50.",
+    ]) {
+      expect(reportedOnly(line)).toBe(line);
+    }
   });
 });
 

@@ -9,6 +9,9 @@ import { barGeometry, type BarGeometry } from "@/components/stock-report/fact-ba
 
 const TONE_VAR = { up: "var(--signal-bullish)", down: "var(--signal-bearish)", flat: "var(--oa-muted-fg)" } as const;
 
+/** The quiet fill behind each tone's text, the same tints the tags use. */
+const TINT_VAR = { up: "var(--oa-up-tint)", down: "var(--oa-down-tint)", flat: "var(--oa-secondary)" } as const;
+
 /**
  * The good-or-bad cue, used everywhere a number or a sentence could be read
  * either way. Numbers stay in the normal text colour so they read as numbers;
@@ -54,8 +57,8 @@ export function Verdict({ tone, children, className = "" }: { tone: "up" | "down
   const color = TONE_VAR[tone];
   return (
     <span
-      className={`inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11.5px] font-medium leading-none ${className}`}
-      style={{ color, background: `color-mix(in srgb, ${color} ${tone === "flat" ? 10 : 12}%, transparent)` }}
+      className={`inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[11.5px] font-medium leading-none ${className}`}
+      style={{ color, background: TINT_VAR[tone] }}
     >
       <ToneGlyph tone={tone} className="size-2" decorative />
       {children}
@@ -91,11 +94,11 @@ export function MoveBar({
 }) {
   if (value == null || !Number.isFinite(value)) return null;
   // A flat move draws an empty track: the 8% minimum is for a small move, never for none (also when every move is 0).
-  if (value === 0) return <span aria-hidden="true" className={`relative inline-block h-1.5 shrink-0 rounded-full bg-oa-bg ${className}`} style={{ width }} />;
+  if (value === 0) return <span aria-hidden="true" className={`relative inline-block h-1.5 shrink-0 rounded-full bg-oa-secondary ${className}`} style={{ width }} />;
   if (!(max > 0)) return null;
   const share = Math.min(1, Math.abs(value) / max);
   return (
-    <span aria-hidden="true" className={`relative inline-block h-1.5 shrink-0 overflow-hidden rounded-full bg-oa-bg ${className}`} style={{ width }}>
+    <span aria-hidden="true" className={`relative inline-block h-1.5 shrink-0 overflow-hidden rounded-full bg-oa-secondary ${className}`} style={{ width }}>
       <span
         className="absolute inset-y-0 left-0 rounded-full"
         style={{ width: `${Math.max(8, share * 100)}%`, background: value >= 0 ? "var(--signal-bullish)" : "var(--signal-bearish)", opacity: 0.8 }}
@@ -141,7 +144,7 @@ export function SignedBar({
   const fill = color ?? (value >= 0 ? "var(--signal-bullish)" : "var(--signal-bearish)");
   const tick = mark != null && Number.isFinite(mark) ? geometry.bars[3]! : null;
   return (
-    <span aria-hidden="true" className={`relative block h-2 rounded-full bg-oa-bg ${className}`}>
+    <span aria-hidden="true" className={`relative block h-2 rounded-full bg-oa-secondary ${className}`}>
       {bar.width > 0 ? (
         <span
           className={`absolute inset-y-0 ${bar.negative ? "rounded-l-full" : "rounded-r-full"}`}
@@ -196,7 +199,7 @@ function PairTrack({ geometry, index }: { geometry: BarGeometry; index: 0 | 1 })
   const fill = PAIR_FILL[index];
   return (
     <span className="flex h-4 items-center">
-      <span className="relative block h-2 w-full rounded-full bg-oa-bg">
+      <span className="relative block h-2 w-full rounded-full bg-oa-secondary">
         {bar.width > 0 ? (
           <span className={`absolute inset-y-0 ${bar.negative ? "rounded-l-full" : "rounded-r-full"} ${fill}`} style={{ left: `${bar.left}%`, width: `${bar.width}%` }} />
         ) : null}

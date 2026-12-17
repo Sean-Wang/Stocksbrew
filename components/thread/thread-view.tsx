@@ -10,7 +10,7 @@ import type { Thread, ThreadDay } from "@/lib/thread/types";
 
 function DayDivider({ day, today }: { day: ThreadDay; today: boolean }) {
   return (
-    <div id={today ? "thread-today" : undefined} className="flex scroll-mt-20 items-center gap-3 py-1" role="separator" aria-label={`${day.label}, ${day.date}`}>
+    <div id={today ? "thread-today" : undefined} className="flex scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] items-center gap-3 py-1" role="separator" aria-label={`${day.label}, ${day.date}`}>
       <span className="h-px flex-1 bg-oa-border" />
       <span className="text-[12.5px] font-medium text-oa-muted-fg">
         {day.label}

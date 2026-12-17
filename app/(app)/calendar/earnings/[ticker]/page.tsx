@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 
 import { EmailCapture } from "@/components/email-capture";
 import { EarningsStats, LastQuarterPanel, PostEarningsRead, PreEarningsRead, ReportHistory, TickerHeadlines } from "@/components/calendar/earnings-detail";
-import { AppPage, Empty, FOCUS, PageHead, Panel, Ticker, fmtDay } from "@/components/oa/kit";
+import { AppPage, Empty, FOCUS, PageHead, Ticker, fmtDay } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { loadEarningsDetail, type EarningsDetail } from "@/lib/calendar";
 import { calendarHref, fmtEps, parseCalendarFilters, summarizeReports, todayET } from "@/lib/calendar-shared";
 import { earningsPageFacts, earningsPageIsIndexable } from "@/lib/seo/earnings-pages";
@@ -100,7 +101,7 @@ export default async function EarningsDetailPage({ params }: Props) {
 
   return (
     <AppPage>
-      <nav aria-label="Breadcrumb" className="oa-mono mb-3 flex flex-wrap items-center gap-x-2 px-2 text-[12px] text-oa-muted-fg sm:px-0">
+      <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-x-2 px-2 text-[13px] text-oa-muted-fg sm:px-0">
         <Link prefetch={false} href="/calendar" className={`rounded hover:text-oa-fg hover:underline ${FOCUS}`}>
           Calendar
         </Link>
@@ -122,7 +123,7 @@ export default async function EarningsDetailPage({ params }: Props) {
         actions={
           <Link prefetch={false}
             href={`/stock/${encodeURIComponent(ticker)}`}
-            className={`inline-flex h-9 items-center rounded-md border border-oa-border bg-oa-card px-3 text-[13.5px] font-medium text-oa-fg hover:bg-oa-accent ${FOCUS}`}
+            className={`inline-flex h-10 items-center rounded-lg border border-oa-border-strong px-3.5 sm:h-9 text-[13.5px] font-medium text-oa-fg hover:bg-oa-accent ${FOCUS}`}
           >
             Open the {ticker} report
           </Link>
@@ -139,7 +140,7 @@ export default async function EarningsDetailPage({ params }: Props) {
           <EarningsStats detail={detail} today={today} />
           <LastQuarterPanel detail={detail} today={today} />
           {detail.events.length ? (
-            <div className="mb-5">
+            <div className="mb-8">
               <ReportHistory detail={detail} today={today} />
             </div>
           ) : null}
@@ -147,7 +148,7 @@ export default async function EarningsDetailPage({ params }: Props) {
         </>
       )}
 
-      <div className="flex min-w-0 flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-8">
         {/* Only a read that exists for the coming report; no placeholder card when there is none. */}
         {summary.next && upcomingRead ? <PreEarningsRead read={entitled ? upcomingRead : null} exists forDate={upcomingRead.event_date.slice(0, 10)} /> : null}
         {/* The write-up only when it is about the latest report; an older one is not shown with a note explaining it. */}

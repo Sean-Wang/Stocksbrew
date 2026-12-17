@@ -34,7 +34,6 @@ import { ReasonsStrip } from "@/components/thesis/reasons-sheet";
 import { ShareButton } from "@/components/share/share-button";
 import { RadarBatchEditModal } from "@/components/radar-batch-edit-modal";
 import { StockLogo } from "@/components/stock-logo";
-import { VsBar } from "@/components/oa/kit/vs-bar";
 import { WatchlistAiPromptButton } from "@/components/watchlist-ai-prompt-button";
 import type { IdeaCard } from "@/components/radar-next/types";
 import type { HealthProps } from "@/lib/radar-next-data";
@@ -94,8 +93,8 @@ export type PortfolioViewProps = {
   listVersion?: number | null;
 };
 
-const BTN = `inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded border px-3 text-[12.5px] font-medium transition-colors ${FOCUS}`;
-const BTN_PRIMARY = `${BTN} border-oa-primary bg-oa-primary text-oa-primary-fg hover:brightness-110`;
+const BTN = `inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 text-[13.5px] font-medium transition-colors ${FOCUS}`;
+const BTN_PRIMARY = `${BTN} border-oa-action bg-oa-action text-oa-action-fg hover:opacity-90`;
 
 function fmtClock(iso: string): string {
   const date = new Date(iso);
@@ -113,9 +112,9 @@ function HeaderFigure({
   note?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col gap-0.5 sm:border-l sm:border-oa-border sm:pl-5">
       <span className="oa-caption">{label}</span>
-      <span className={`${NUM} text-[17px] font-medium leading-6`}>
+      <span className={`${NUM} text-[20px] font-semibold leading-7 tracking-[-0.03em]`}>
         {children}
       </span>
       {/* The note line is always there, so figures with and without a note sit on the same rows. */}
@@ -155,14 +154,13 @@ function IdeasList({ ideas }: { ideas: IdeaCard[] }) {
           <li key={`${idea.market}-${idea.ticker}`}>
             <Link
               href={idea.href}
-              className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-1.5 hover:bg-oa-accent"
+              className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 hover:bg-oa-accent"
             >
               <span className="flex min-w-0 items-center gap-2.5">
                 <StockLogo
                   ticker={idea.ticker}
                   market={idea.market}
-                  size={24}
-                  circle
+                  size={28}
                   className="shrink-0"
                 />
                 <span className="min-w-0">
@@ -221,15 +219,15 @@ function ReportingStrip({
     .slice(0, 8);
   if (soon.length === 0) return null;
   return (
-    <div className="flex items-center gap-2 overflow-x-auto border-t border-oa-border px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex items-center gap-2 overflow-x-auto border-t border-oa-border px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <span className="oa-caption shrink-0">Reporting soon</span>
       {soon.map((position) => (
         <Link
           key={position.instrument_id}
           href={`/stock/${position.ticker}`}
-          className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded border border-oa-border bg-oa-bg px-2 hover:border-oa-fg/30 ${FOCUS}`}
+          className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 hover:bg-oa-accent ${FOCUS}`}
         >
-          <StockLogo ticker={position.ticker} size={16} circle />
+          <StockLogo ticker={position.ticker} size={20} />
           <span className="oa-mono text-[12px] font-medium text-oa-fg">
             {position.ticker}
           </span>
@@ -345,7 +343,7 @@ export function PortfolioView({
 
   const missingShares = totals.holdings - totals.valued;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <MyStocksTabs
         current={pageTab}
         counts={{ holdings: totals.holdings, watching: totals.watching, ...(example ? {} : { alerts: alerts.length }) }}
@@ -355,33 +353,30 @@ export function PortfolioView({
       {lead}
       {/* header: what it is worth, what it did today, what it has made */}
       <section
-        // Not clipped: the actions' menu drops out of this card (./more-actions.tsx).
-        className={`${CARD} !overflow-visible`}
+        // Straight on the page. Not clipped: the actions' menu drops out of it (./more-actions.tsx).
+        className="px-2 sm:px-0"
         aria-label={example ? "Example portfolio summary" : "Portfolio summary"}
       >
-        <div className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex min-w-0 flex-col gap-1.5">
             {/* The page's own title (My stocks) is above the tabs, so only the example says what it is. */}
             {example ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {/* The badge says "example" once (owner rule 1); the heading stays for screen readers. */}
-                <h2 className="sr-only">Example portfolio</h2>
-                <span className="inline-flex h-[22px] items-center rounded border border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_7%,transparent)] px-2 text-[12.5px] font-medium text-oa-primary">
-                  Example, not real money
-                </span>
+              <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] leading-5 text-oa-muted-fg">
+                <h2 className="text-[14px] font-normal leading-5 tracking-normal">Example portfolio</h2>
+                <span>· not real money</span>
               </div>
             ) : null}
             {/* Total value is the one hero number. Today and total gain share a row beside it (under it on a phone). */}
-            <div className="grid grid-cols-2 items-start gap-x-6 gap-y-2 sm:flex sm:flex-wrap sm:items-end sm:gap-x-8">
+            <div className="grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:items-end sm:gap-x-10">
               <div className="col-span-2 flex flex-col">
                 {totals.value !== null ? (
                   <span
-                    className={`${NUM} font-medium tracking-tight text-oa-fg ${example ? "text-[24px] leading-8" : "text-[30px] leading-9 sm:text-[34px] sm:leading-10"}`}
+                    className="oa-figure text-[38px] leading-[46px] text-oa-fg sm:text-[44px] sm:leading-[52px]"
                   >
                     {fmtMoney(totals.value)}
                   </span>
                 ) : (
-                  <span className="text-[20px] font-medium leading-9 tracking-tight text-oa-fg">
+                  <span className="text-[24px] font-semibold leading-8 tracking-[-0.035em] text-oa-fg">
                     {totals.holdings + totals.watching} stock
                     {totals.holdings + totals.watching === 1 ? "" : "s"}{" "}
                     tracked, no value yet
@@ -396,7 +391,7 @@ export function PortfolioView({
                 </span>
               </div>
               {/* Today and total gain wrap as one group, so they never split across rows. */}
-              <div className="col-span-2 flex gap-x-8">
+              <div className="col-span-2 flex flex-wrap gap-x-10 gap-y-3">
                 <HeaderFigure
                   label={pricesAsOf && pricesAsOf !== today ? changeLabel(pricesAsOf, today) || `Change on ${fmtDay(pricesAsOf)}` : "Today"}
                   note={
@@ -438,18 +433,6 @@ export function PortfolioView({
                     <Dash />
                   )}
                 </HeaderFigure>
-                {/* What the holdings with a cost are worth now against what they cost, on one scale (judges, sweep 87):
-                    the gain above, drawn. Only when every valued holding has a cost, so "Worth now" is the total value above
-                    and not a smaller sum. From md, where the header has the room beside the figures. */}
-                {totals.gain !== null && totals.cost !== null && totals.cost > 0 && totals.withCost === totals.valued ? (
-                  <VsBar
-                    value={totals.cost + totals.gain}
-                    versus={totals.cost}
-                    labels={["Worth now", "Cost"]}
-                    format={(n) => fmtMoney(n, 0)}
-                    className="hidden w-60 self-end pb-0.5 md:grid"
-                  />
-                ) : null}
               </div>
             </div>
           </div>
@@ -465,7 +448,7 @@ export function PortfolioView({
                   baseVersion={listVersion}
                   triggerClassName={`${BTN_PRIMARY} rounded-r-none`}
                 />
-                <MoreActions className={`${BTN_PRIMARY} rounded-l-none border-l-[color-mix(in_srgb,var(--oa-primary-fg)_35%,transparent)] !px-2`}>
+                <MoreActions className={`${BTN_PRIMARY} rounded-l-none border-l-[color-mix(in_srgb,var(--oa-action-fg)_35%,transparent)] !px-2`}>
                   <ImportButton className={MORE_ITEM} positions={everything} />
                   <ShareButton kind="portfolio" className={MORE_ITEM} />
                   <WatchlistAiPromptButton className={MORE_ITEM} />
@@ -499,7 +482,7 @@ export function PortfolioView({
       <div
         id="portfolio-panel"
         aria-label={tab === "watching" ? "Watching" : tab === "alerts" ? "Alerts" : "Holdings"}
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-6"
       >
         {tab === "positions" ? (
           <div className="flex flex-col gap-2">
@@ -643,10 +626,10 @@ export function PortfolioIntro({
   return (
     <section
       aria-labelledby="portfolio-intro"
-      className="oa-surface flex flex-col gap-3 border border-oa-border bg-oa-card px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6"
+      className="flex flex-col gap-4 border-b border-oa-border px-2 pb-5 sm:px-0 lg:flex-row lg:items-center lg:justify-between lg:gap-6"
     >
       <div className="min-w-0">
-        <h2 id="portfolio-intro" className="text-balance text-[20px] font-semibold leading-[27px] tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">
+        <h2 id="portfolio-intro" className="text-balance text-[20px] font-semibold leading-[27px] tracking-[-0.035em] text-oa-fg sm:text-[24px] sm:leading-8">
           {signedIn ? "Your portfolio is empty" : "Keep the stocks you own and watch in one place"}
         </h2>
         {/* Signed out, the title and the example under it say it all (owner rule 8): no paragraph under the title. */}
@@ -658,7 +641,7 @@ export function PortfolioIntro({
             initialItems={[]}
             isSubscribed={false}
             ctaLabel="Add your first stocks"
-            triggerClassName={`${BTN_PRIMARY} !h-10 !px-4 !text-[14px] sm:!h-9`}
+            triggerClassName={`${BTN_PRIMARY} !px-4`}
           />
         ) : (
           <button
@@ -675,7 +658,7 @@ export function PortfolioIntro({
                 setBusy(false);
               }
             }}
-            className={`${BTN_PRIMARY} !h-10 !px-4 !text-[14px] disabled:opacity-60 sm:!h-9`}
+            className={`${BTN_PRIMARY} !px-4 disabled:opacity-60`}
           >
             {busy ? "Signing in" : "Track your stocks free"}
           </button>

@@ -16,7 +16,7 @@ type Props = { searchParams?: Record<string, string | string[] | undefined> };
 const one = (value: string | string[] | undefined): string => (Array.isArray(value) ? value[0] ?? "" : value ?? "");
 
 const BUTTON =
-  "inline-flex h-10 items-center justify-center rounded-[10px] px-4 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring";
+  "inline-flex h-10 items-center justify-center rounded-lg px-4 text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring";
 
 /**
  * The stop link in every no-account morning email (backend/mail/subscribers.py). Like /email/unsubscribe, the page
@@ -52,7 +52,7 @@ export default function StopEmailPage({ searchParams }: Props) {
             {hidden}
             <input type="hidden" name="action" value="resume" />
             <p className="text-[14px] text-oa-muted-fg">Changed your mind?</p>
-            <button type="submit" className={`${BUTTON} border border-oa-border bg-oa-secondary text-oa-fg hover:bg-oa-accent`}>
+            <button type="submit" className={`${BUTTON} oa-btn-outline`}>
               Send it again
             </button>
           </form>
@@ -75,7 +75,7 @@ export default function StopEmailPage({ searchParams }: Props) {
       <Panel className="mt-6">
         <form method="post" action="/api/email/subscribe/stop" className="flex flex-wrap items-center gap-3">
           {hidden}
-          <button type="submit" className={`${BUTTON} bg-oa-primary text-oa-primary-fg hover:opacity-95`}>
+          <button type="submit" className={`${BUTTON} bg-oa-action text-oa-action-fg hover:opacity-90`}>
             Stop the morning email
           </button>
           <Link href="/news" className={`${BUTTON} text-oa-muted-fg hover:text-oa-fg`}>

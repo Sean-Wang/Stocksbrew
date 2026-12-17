@@ -115,7 +115,7 @@ export function RankedBars({ items, format, market }: { items: RankedItem[]; for
             <span className={`${NUM} text-right text-[13px] ${item.isSelf ? "font-semibold text-oa-fg" : "text-oa-fg"}`}>{format(item.value)}</span>
           </>
         );
-        const cls = "grid min-h-8 grid-cols-[5.5rem_minmax(0,1fr)_3.75rem] items-center gap-x-3 border-b border-oa-border px-3.5 py-1 last:border-b-0 sm:px-4";
+        const cls = "grid min-h-8 grid-cols-[5.5rem_minmax(0,1fr)_3.75rem] items-center gap-x-3 border-b border-oa-border py-1 last:border-b-0";
         return (
           <li key={item.ticker}>
             {item.isSelf ? (
@@ -281,7 +281,7 @@ export function PriceTrendChart({
   const chips = TREND_LINES.filter((line) => available[line.key]);
 
   return (
-    <div className="px-3.5 pb-3 pt-2.5 sm:px-4">
+    <div className="pb-3 pt-2.5">
       <div className="mb-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Lines on the chart">
         <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-oa-border px-2.5 text-[12.5px] font-medium text-oa-fg">
           <span aria-hidden="true" className="inline-block h-0 w-3" style={{ borderTop: "2px solid var(--oa-fg)" }} />
@@ -400,7 +400,7 @@ export function ReturnCard({ label, value, market, title }: { label: string; val
   const up = value >= 0;
   const beat = fin(market) ? value >= market : null;
   return (
-    <div title={title} className="oa-surface flex min-w-0 flex-col border border-oa-border bg-oa-card px-3 py-2.5 text-oa-fg sm:px-4 sm:py-3">
+    <div title={title} className="flex min-w-0 flex-col border-t border-oa-border pt-4 text-oa-fg">
       <p className="text-[12.5px] leading-4 text-oa-muted-fg sm:text-[13px] sm:leading-5">{label}</p>
       <p className={`${NUM} mt-0.5 text-[19px] font-medium leading-7 sm:text-[24px] sm:leading-8 ${up ? "text-signal-bullish" : "text-signal-bearish"}`}>
         {value >= 0 ? "+" : "−"}
@@ -440,7 +440,7 @@ export function EpsChart({ rows, format }: { rows: Array<{ date: string; actual:
   const y = (value: number) => ((hi - value) / (hi - lo)) * 100;
   const label = rows.map((row) => `${fmtDay(row.date)}: ${format(row.actual)} reported, ${format(row.estimate)} expected`).join(". ");
   return (
-    <div className="px-3.5 pb-3 pt-2 sm:px-4">
+    <div className="pb-3 pt-2">
       <div className="mb-2 flex items-center gap-4 text-[12px] leading-4 text-oa-muted-fg" aria-hidden="true">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2 rounded-full bg-oa-fg" />

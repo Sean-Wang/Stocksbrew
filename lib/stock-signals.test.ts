@@ -172,6 +172,11 @@ describe("valuation", () => {
     expect(verdict({ pe: 12, sectorPe: 10 }, "val.pe_sector")).toBe("watch");
     expect(verdict({ pe: 11.99, sectorPe: 10 }, "val.pe_sector")).toBe("neutral");
     expect(verdict({ pe: -5, sectorPe: 10 }, "val.pe_sector")).toBe("ineligible");
+    expect(verdict({ pe: 8, sectorPe: null }, "val.pe_sector")).toBe("ineligible");
+  });
+
+  it("names the sector figure as a median", () => {
+    expect(buildStockSignals(empty({ pe: 8, sectorPe: 10 })).byId["val.pe_sector"]?.evidence).toEqual(["Sector median trailing P/E"]);
   });
 
   it("judges the P/E against its own history only over 252 current daily readings", () => {

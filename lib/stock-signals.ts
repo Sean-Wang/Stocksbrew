@@ -104,7 +104,7 @@ export type StockSignalsInput = {
   roe: { current: number; prior: number; period: string } | null;
   /** A bank's net interest income for two consecutive fiscal years. Not stored yet: null. */
   nii: { current: number; prior: number; period: string } | null;
-  /** Trailing P/E and its sector's average trailing P/E, as the Valuation tab shows them. */
+  /** Today's trailing P/E and its sector's current median, as Key facts shows them. A null `sectorPe` is not compared. */
   pe: number | null;
   sectorPe: number | null;
   /** The stock's own daily trailing P/E readings, oldest first. */
@@ -399,7 +399,7 @@ function peSectorSignal(input: StockSignalsInput): StockSignal {
   const { pe, sectorPe } = input;
   if (!fin(pe) || pe <= 0 || !fin(sectorPe) || sectorPe <= 0) return missing("val.pe_sector", metric, "no positive P/E and sector P/E");
   const gap = tidy((pe / sectorPe - 1) * 100);
-  const base = { value: gap, display: signedPercent(gap), period: "trailing P/E", evidence: ["Sector average trailing P/E"] };
+  const base = { value: gap, display: signedPercent(gap), period: "trailing P/E", evidence: ["Sector median trailing P/E"] };
   if (gap <= -RULES.peSectorGap) return signal("val.pe_sector", metric, { ...base, verdict: "good", name: "Low P/E" });
   if (gap >= RULES.peSectorGap) return signal("val.pe_sector", metric, { ...base, verdict: "watch", name: "High P/E" });
   return signal("val.pe_sector", metric, base);

@@ -31,7 +31,7 @@ export function ShareLink({ title, path, className = "" }: { title: string; path
     <button
       type="button"
       onClick={share}
-      className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-oa-border bg-oa-card px-3 text-[13px] font-medium text-oa-fg outline-none transition-colors hover:border-oa-fg/40 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${className}`}
+      className={`inline-flex h-8 items-center gap-1.5 oa-btn-outline rounded-lg px-3 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${className}`}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-4">
         <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />

@@ -39,7 +39,7 @@ export function hasMarketsData(data: MarketsData): boolean {
 export function MarketsMovedSection({ data, overview = buildMarketsOverview(data) }: { data: MarketsData; overview?: MarketsOverview }) {
   const movers = biggestMoves(data.assets, 7);
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+    <div className="grid gap-x-8 gap-y-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:gap-x-12">
       <MarketReadings readings={overview.readings} asOf={data.as_of} />
       <AssetClassCard title="Biggest moves" icon="movers" assets={movers} limit={7} note={moversTakeaway(movers, { figures: false })} emptyText="No moves to rank yet." />
     </div>
@@ -57,7 +57,7 @@ export function StocksAndFundsSection({ data, sectors = true, label = true }: { 
   return (
     <>
       {label ? <SectionLabel aside="US indices and funds">Stocks and funds</SectionLabel> : null}
-      <div className={`grid gap-3 md:grid-cols-2 ${sectors ? "xl:grid-cols-3" : ""}`}>
+      <div className={`grid gap-x-8 gap-y-7 md:grid-cols-2 ${sectors ? "xl:grid-cols-3" : ""}`}>
         <AssetClassCard title="Indices" icon="markets" href={classHref("indices")} assets={ofClass(data, "index")} limit={5} note={vix ? indicesNote(vix, ofClass(data, "index").slice(0, 5)) : null} noteVerdict={vix ? vixWord(vix.price) : null} />
         {sectors ? <SectorHeatGrid assets={etfs} takeaway={sectorTakeaway(etfs, { figures: false })} /> : null}
         <AssetClassCard
@@ -78,7 +78,7 @@ export function RatesAndVolatilitySection({ data, label = true }: { data: Market
   return (
     <>
       {label ? <SectionLabel aside="Treasury yields and what options price">Rates and volatility</SectionLabel> : null}
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-x-8 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
         <YieldCurveChart curve={data.treasury} />
         <AssetClassCard title="Treasury yields" icon="percent" href={classHref("rates")} assets={ofClass(data, "rate")} limit={7} note={yieldCurveShiftReading(data.treasury)} />
         <VolCurveChart curve={data.volCurve} />
@@ -98,7 +98,7 @@ export function CommoditiesCurrenciesCryptoSection({ data, label = true }: { dat
   return (
     <>
       {label ? <SectionLabel aside="Futures, currencies, coins">Commodities, currencies and crypto</SectionLabel> : null}
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-x-8 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
         <AssetClassCard title="Commodities" icon="drop" href={classHref("commodities")} assets={commodities} limit={6} note={commodityNote} />
         <AssetClassCard title="Currencies" icon="exchange" href={classHref("fx")} assets={ofClass(data, "fx")} limit={6} note={dxy ? assetReading(dxy, "The dollar index") : null} />
         <AssetClassCard
@@ -137,7 +137,7 @@ export function OptionsSection({ data, label = true }: { data: MarketsData; labe
   return (
     <>
       {label ? <SectionLabel aside="Put/call and volatility">Options</SectionLabel> : null}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-7 md:grid-cols-2">
         <AssetClassCard title="Put/call ratios" icon="scale" href={classHref("options")} assets={putCall} limit={4} note={equityReading ? `Single-stock options: ${equityReading}` : null} />
         <AssetClassCard title="Volatility indices" icon="pulse" href={classHref("options")} assets={options.filter((asset) => asset.group === "volatility")} limit={6} />
       </div>
@@ -150,14 +150,14 @@ export function PredictionsSection({ data, label = true }: { data: MarketsData; 
   return (
     <>
       {label ? (
-        <SectionLabel aside={data.predictions.length > 0 ? <AppLink href={classHref("predictions")} className="hover:text-oa-fg">All {data.predictions.length} →</AppLink> : null}>
+        <SectionLabel aside={data.predictions.length > 0 ? <AppLink href={classHref("predictions")} className="rounded font-medium text-oa-primary hover:underline">All {data.predictions.length}</AppLink> : null}>
           Prediction markets
         </SectionLabel>
       ) : null}
       {data.predictions.length === 0 ? (
         <PredictionCard market={null} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-x-8 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
           {pickPredictions(data.predictions).map((market) => (
             <PredictionCard key={market.id} market={market} />
           ))}
@@ -165,7 +165,7 @@ export function PredictionsSection({ data, label = true }: { data: MarketsData; 
       )}
       {/* Without the section label, the way to the full list sits under the cards. */}
       {!label && data.predictions.length > 0 ? (
-        <AppLink href={classHref("predictions")} className="self-start px-2 text-[13.5px] font-medium text-oa-fg underline decoration-oa-border underline-offset-2 hover:decoration-oa-fg sm:px-0">
+        <AppLink href={classHref("predictions")} className="self-start px-2 text-[13.5px] font-medium text-oa-primary hover:underline sm:px-0">
           See all {data.predictions.length} prediction markets
         </AppLink>
       ) : null}

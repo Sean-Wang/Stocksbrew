@@ -38,12 +38,12 @@ export default function DocsCompareIndexPage() {
       <PageHead
         title="stocksbrew next to other tools"
         lede="We are a party to every comparison here, so read them knowing that."
-        meta={<p className="oa-mono text-[11.5px] leading-4 text-oa-muted-fg">{DOC_COMPARISONS.length} comparisons · desk research from official pages unless a page says otherwise</p>}
+        meta={<p className="text-[12.5px] leading-4 text-oa-muted-fg">{DOC_COMPARISONS.length} comparisons · desk research from official pages unless a page says otherwise</p>}
       />
-      <ul className="oa-surface border border-oa-border bg-oa-card">
+      <ul className="border-y border-oa-border">
         {DOC_COMPARISONS.map((page) => (
           <li key={page.slug} className="border-b border-oa-border last:border-b-0">
-            <Link prefetch={false} href={docCompareHref(page.slug)} className={`group block px-4 py-3 hover:bg-oa-accent ${FOCUS}`}>
+            <Link prefetch={false} href={docCompareHref(page.slug)} className={`group block px-2 py-3.5 hover:bg-oa-accent ${FOCUS}`}>
               <span className="block text-[16px] font-medium leading-6 text-oa-fg group-hover:underline">{page.title}</span>
               <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg">{page.competitorBestFor}</span>
             </Link>

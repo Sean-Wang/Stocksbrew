@@ -17,14 +17,14 @@ import { waitingFor, type CompanyView, type HistoryStretch, type LineView, type 
 
 export const STATUS_TEXT: Record<ThesisStatus, string> = {
   holds: "text-signal-bullish",
-  strain: "text-oa-primary",
+  strain: "text-oa-label",
   broken: "text-signal-bearish",
   waiting: "text-oa-muted-fg",
 };
 
 const STATUS_FILL: Record<ThesisStatus, string> = {
   holds: "bg-signal-bullish",
-  strain: "bg-oa-primary",
+  strain: "bg-oa-label",
   broken: "bg-signal-bearish",
   waiting: "bg-[color-mix(in_srgb,var(--oa-muted-fg)_45%,transparent)]",
 };
@@ -45,7 +45,7 @@ export function CountBar({ counts, className = "" }: { counts: ThesisCounts; cla
     [counts.waiting, "bg-[color-mix(in_srgb,var(--oa-muted-fg)_35%,transparent)]"],
   ];
   return (
-    <span aria-hidden="true" className={`flex h-2 overflow-hidden rounded-full bg-oa-bg ${className}`}>
+    <span aria-hidden="true" className={`flex h-2 overflow-hidden rounded-full bg-oa-secondary ${className}`}>
       {parts.map(([count, fill], index) => (count > 0 ? <span key={index} className={`${fill} h-full [&+span]:ml-px`} style={{ width: `${(count / total) * 100}%` }} /> : null))}
     </span>
   );
@@ -69,23 +69,25 @@ export function ThesisSummary({
   today: string;
 }) {
   const judged = counts ? counts.holds + counts.broke : 0;
+  // Before the first check, with a statement the title already says, there is nothing to put in the strip.
+  if (!showStatement && !counts && !(status && since)) return null;
   return (
-    <section aria-label="Your thesis" className="oa-surface grid min-w-0 gap-4 border border-oa-border bg-oa-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)] sm:gap-6">
+    <section aria-label="Your thesis" className="grid min-w-0 gap-4 border-y border-oa-border px-2 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)] sm:gap-8 sm:px-0">
       <div className="flex min-w-0 flex-col justify-center gap-1">
-        {showStatement ? <p className="text-pretty text-[17px] font-medium leading-6 text-oa-fg">“{statement}”</p> : null}
+        {showStatement ? <p className="text-pretty text-[20px] font-semibold leading-7 tracking-[-0.03em] text-oa-fg sm:text-[22px] sm:leading-[30px]">“{statement}”</p> : null}
         {/* Before the first check the header says when it comes; nothing is said twice. */}
         {status && since ? (
-          <p className="text-[13.5px] leading-5 text-oa-muted-fg">
+          <p className="text-[14.5px] leading-5 text-oa-muted-fg">
             <span className={`font-semibold ${STATUS_TEXT[status]}`}>{STATUS_WORDS[status]}</span> since {dayWords(since, today)}
           </p>
         ) : null}
       </div>
       {counts ? (
-        <div className="flex min-w-0 flex-col justify-center gap-2 border-t border-oa-border pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+        <div className="flex min-w-0 flex-col justify-center gap-2.5 border-t border-oa-border pt-4 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0">
           <p className="flex items-baseline justify-between gap-3">
-            <span className={`${NUM} text-[22px] font-semibold leading-7 text-oa-fg`}>
+            <span className={"oa-figure text-[36px] leading-10 text-oa-fg"}>
               {counts.holds}
-              <span className="text-[15px] font-medium text-oa-muted-fg"> of {counts.lines}</span>
+              <span className="text-[20px] text-oa-muted-fg"> of {counts.lines}</span>
             </span>
             <span className="text-[13px] text-oa-muted-fg">{judged === counts.lines ? "lines hold" : `hold, ${counts.waiting} waiting`}</span>
           </p>
@@ -120,7 +122,7 @@ function LineRow({ line, scale }: { line: LineView; scale: Scale | null }) {
         <span className="min-w-0 truncate text-oa-fg">{line.label}</span>
         {judged ? (
           <span className={`${NUM} shrink-0 font-semibold ${line.status === "broken" ? "text-signal-bearish" : "text-signal-bullish"}`}>
-            {line.status === "broken" ? <span className="mr-1.5 text-[11.5px] font-medium uppercase tracking-[0.04em]">Broke</span> : <span className="sr-only">Holds, now </span>}
+            {line.status === "broken" ? <span className="mr-1.5 text-[12.5px] font-medium">Broke</span> : <span className="sr-only">Holds, now </span>}
             {line.nowText}
           </span>
         ) : (
@@ -202,7 +204,7 @@ export function LinesCard({
       {company.risk || basis ? (
         <div className="flex min-w-0 flex-col gap-0.5 border-t border-oa-border pt-2 text-[12.5px] leading-4">
           {company.risk ? (
-            <p className="truncate text-oa-primary">
+            <p className="truncate text-oa-label">
               {company.risk.form} {absoluteDay(company.risk.filed, today)} adds {company.risk.added} {company.risk.added === 1 ? "risk" : "risks"}
             </p>
           ) : null}
@@ -243,7 +245,7 @@ function EventRow({ event, today }: { event: ThesisEvent; today: string }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-pretty text-[14px] leading-5 text-oa-fg">
-          {event.verdict === "broken" ? <span className="mr-1.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-signal-bearish">Broke</span> : null}
+          {event.verdict === "broken" ? <span className="mr-1.5 font-semibold text-signal-bearish">Broke</span> : null}
           {event.text}
         </span>
         {event.detail ? <span className="mt-0.5 block truncate text-[13px] leading-5 text-oa-muted-fg">{event.detail}</span> : null}
@@ -251,14 +253,14 @@ function EventRow({ event, today }: { event: ThesisEvent; today: string }) {
       <span className={`${NUM} w-20 shrink-0 text-right text-[12.5px] leading-5 text-oa-muted-fg`}>{capitalize(dayWords(event.at, today))}</span>
     </>
   );
-  const row = "relative flex min-w-0 items-start gap-2.5 px-4 py-2.5";
+  const row = "relative flex min-w-0 items-start gap-2.5 px-2 py-3";
   return (
     <li className="border-b border-oa-border last:border-b-0" title={event.source || undefined}>
       {event.href ? (
         <a
           href={event.href}
           {...(/^https?:/.test(event.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          className={`${row} transition-colors hover:bg-oa-accent`}
+          className={`${row} rounded-lg transition-colors hover:bg-oa-accent`}
         >
           {body}
         </a>
@@ -284,7 +286,7 @@ export function EventList({ events, today }: { events: ThesisEvent[]; today: str
       ) : null}
       {before.length > 0 ? (
         <>
-          {news.length > 0 ? <p className="oa-caption border-y border-oa-border bg-oa-bg px-4 py-1.5">On file when it started</p> : null}
+          {news.length > 0 ? <p className="oa-caption border-y border-oa-border px-2 pb-2 pt-4 sm:px-0">On file when it started</p> : null}
           <ul>
             {before.map((event) => (
               <EventRow key={event.key} event={event} today={today} />
@@ -326,7 +328,7 @@ export function HistoryList({ stretches, today }: { stretches: HistoryStretch[];
   return (
     <ul className="max-h-[16rem] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {stretches.map((stretch) => (
-        <li key={stretch.from} title={stretch.sources.length > 0 ? `Sources: ${stretch.sources.join("; ")}` : undefined} className="flex min-w-0 items-center gap-3 border-b border-oa-border px-4 py-2.5 last:border-b-0">
+        <li key={stretch.from} title={stretch.sources.length > 0 ? `Sources: ${stretch.sources.join("; ")}` : undefined} className="flex min-w-0 items-center gap-3 border-b border-oa-border px-2 py-3 last:border-b-0 sm:px-0">
           <span className={`size-2.5 shrink-0 rounded-full ${STATUS_FILL[stretch.status]}`} aria-hidden="true" />
           <span className={`w-28 shrink-0 text-[14px] font-medium ${STATUS_TEXT[stretch.status]}`}>{STATUS_WORDS[stretch.status]}</span>
           <span className={`${NUM} min-w-0 flex-1 truncate text-[13px] text-oa-fg`}>

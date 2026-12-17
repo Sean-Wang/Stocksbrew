@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 
 import { AskPageHint } from "@/components/ask/ask-page-hint";
-import { BiggestThings } from "@/components/biggest/biggest-things";
+import { bigRows } from "@/components/biggest/biggest-things";
 import { BriefingFace, casedMoved, sourceWords } from "@/components/briefing/briefing-face";
 import { Desk } from "@/components/briefing/desk";
 import { BriefingLockedMoves } from "@/components/briefing/locked-moves";
@@ -25,8 +25,10 @@ import {
   clockWords,
   doToday,
   earningsWeek,
+  extraLine,
   faceMode,
   heatCells,
+  holdingTrends,
   levelCandidates,
   marketMoved,
   marketStrip,
@@ -35,9 +37,12 @@ import {
   shownPct,
   shownPrice,
   positionsFromBriefing,
+  priceClock,
   stockItems,
   tradingDayBefore,
   whyItMoved,
+  type DailyPoint,
+  type IndexHistory,
   type LevelFact,
   type MarketExtra,
 } from "@/lib/briefing-face";
@@ -56,7 +61,7 @@ import { ogImage } from "@/lib/og/url";
 import { capitalize, dayWords } from "@/lib/day-words";
 import { toCard, type WatchSummary } from "@/lib/proposals";
 import { proposalsBrief } from "@/lib/proposals-brief";
-import { etDayOfStamp, etClock, newestStamp, oldestStamp } from "@/lib/quote-time";
+import { etDayOfStamp, etClock } from "@/lib/quote-time";
 import { resultsFor } from "@/lib/results/server";
 import type { ResultRead } from "@/lib/results/types";
 import { briefingResultFact, resultCardsByTicker, resultSentence } from "@/lib/results/words";
@@ -123,9 +128,6 @@ async function weekResults(tickers: string[], today: string, since: string | nul
   return reads ?? [];
 }
 
-/** Daily levels on a strip tile's line: about a month. */
-const TILE_SESSIONS = 22;
-
 /**
  * The 10-year yield and the VIX for the strip, from the cached markets read the briefing's indices already came from,
  * each with its last month of daily levels for the tile's line (the stored series, ending on today's level). A missing
@@ -136,19 +138,42 @@ const EXTRA_IDS = ["us10y", "vix"] as const;
 type MarketExtraReads = {
   data: ReturnType<typeof getMarketsData>;
   series: Array<ReturnType<typeof getMarketSeries>>;
+  indexSeries: Array<ReturnType<typeof getMarketSeries>>;
 };
+
+/** The two indexes in the market band, by their name in the briefing and their id in the markets read. */
+const INDEX_IDS = [
+  ["S&P 500", "sp500"],
+  ["Nasdaq 100", "nasdaq100"],
+] as const;
 
 /**
  * The strip's market reads. The signed-out page starts them before its example briefing loads (they are the same for
  * everyone); a failure is handled where they are read, each failing soft there.
  */
 function startMarketExtraReads(): MarketExtraReads {
-  const reads: MarketExtraReads = { data: getMarketsData(), series: EXTRA_IDS.map((id) => getMarketSeries(id)) };
-  for (const read of [reads.data, ...reads.series]) read.catch(() => {});
+  const reads: MarketExtraReads = { data: getMarketsData(), series: EXTRA_IDS.map((id) => getMarketSeries(id)), indexSeries: INDEX_IDS.map(([, id]) => getMarketSeries(id)) };
+  for (const read of [reads.data, ...reads.series, ...reads.indexSeries]) read.catch(() => {});
   return reads;
 }
 
-async function marketExtras(reads: MarketExtraReads = startMarketExtraReads()): Promise<MarketExtra[]> {
+type StoredSeries = Awaited<ReturnType<typeof getMarketSeries>>;
+
+/** A stored series as dated levels; null when it is missing or its days and levels do not pair up. */
+function dailyPoints(stored: StoredSeries | undefined): DailyPoint[] | null {
+  return stored && stored.dates.length === stored.values.length ? stored.dates.map((date, at) => ({ date, close: stored.values[at]! })) : null;
+}
+
+/**
+ * The S&P 500's and Nasdaq 100's stored daily levels, for their lines in the market band. The level and the change
+ * beside each line are the briefing's own (lib/briefing-face.ts marketStrip), never a second read's.
+ */
+async function indexHistory(reads: MarketExtraReads): Promise<IndexHistory> {
+  const series = await Promise.all(reads.indexSeries.map((read) => within(read, SIDE_READ_MS)));
+  return Object.fromEntries(INDEX_IDS.map(([name], index) => [name, dailyPoints(series[index])]));
+}
+
+async function marketExtras(reads: MarketExtraReads, now: Date): Promise<MarketExtra[]> {
   const ids = EXTRA_IDS;
   // The wait is counted from here, as before the reads started early: a head start never shortens it.
   const [data, ...series] = await Promise.all([within(reads.data, SIDE_READ_MS), ...reads.series.map((read) => within(read, SIDE_READ_MS))]);
@@ -156,15 +181,10 @@ async function marketExtras(reads: MarketExtraReads = startMarketExtraReads()): 
   ids.forEach((id, index) => {
     const asset = data?.assets.find((entry) => entry.id === id);
     if (!asset || !Number.isFinite(asset.price)) return;
-    const stored = series[index];
-    const today = etDayOfStamp(asset.as_of);
-    let spark: number[] | null = null;
-    if (stored && stored.dates.length === stored.values.length && today) {
-      // The stored days before today, then today's level, so the line ends on the figure beside it.
-      const before = stored.values.filter((_, at) => stored.dates[at]!.slice(0, 10) < today);
-      spark = [...before.slice(-(TILE_SESSIONS - 1)), asset.price];
-    }
-    out.push({ id, price: asset.price, change: asset.change.d1 ?? null, changeMode: asset.change_mode, spark });
+    const figure = { price: asset.price, change: asset.change.d1 ?? null, changeMode: asset.change_mode };
+    // The Treasury publishes a day and no time (the clock on it is the job's own), so it is read as that day.
+    const asOf = asset.source === "treasury" ? asset.as_of?.slice(0, 10) : asset.as_of;
+    out.push({ id, ...figure, spark: extraLine(id, dailyPoints(series[index]), { ...figure, asOf }, now) });
   });
   return out;
 }
@@ -182,9 +202,9 @@ async function stripSeries(tickers: string[]): Promise<Record<string, Array<{ da
 }
 
 /**
- * The slot under the header: the biggest things on the person's stocks (lib/briefing-biggest.ts), the agent's desk
- * (what it proposes and what the person decided, lib/briefing-desk.ts), then the Overnight strip (before the open),
- * then "Since you last looked"; nothing when none shows.
+ * The slot under Do today: the agent's desk (what it proposes and what the person decided, lib/briefing-desk.ts), then the
+ * Overnight strip (before the open), then "Since you last looked"; nothing when none shows. The biggest things lead
+ * "Biggest moves" at the top of the page instead.
  */
 function briefingTop(parts: React.ReactNode[]): React.ReactNode {
   const shown = parts.filter(Boolean);
@@ -267,7 +287,7 @@ export default async function BriefingPage({ searchParams }: { searchParams?: { 
   // answers concurrent reads more slowly.
   const earlyDay = marketDay(new Date());
   const topNewsEarly = !user ? loadTopNews(earlyDay) : null;
-  const extrasEarly = !user ? startMarketExtraReads() : undefined;
+  const extrasEarly = !user ? startMarketExtraReads() : null;
   const data: BriefingPageData & { example?: ExampleBriefingExtras | null } = signedIn
     ? await loadBriefingPage({ day, persist: true })
     : await loadExampleBriefing();
@@ -292,11 +312,13 @@ export default async function BriefingPage({ searchParams }: { searchParams?: { 
   const holdingTickers = [...new Set(positions.filter((position) => position.relation === "holding").map((position) => position.ticker.toUpperCase()))];
 
   // All cached reads, side by side; each fails soft.
-  const [locked, results, premarket, extras, levelFacts, series, marketNews, sinceLoad, overnightQuotes] = await Promise.all([
+  const marketReads = live ? extrasEarly ?? startMarketExtraReads() : null;
+  const [locked, results, premarket, extras, history, levelFacts, series, marketNews, sinceLoad, overnightQuotes] = await Promise.all([
     lockedSlot(data),
     live && personal ? weekResults(tickers, today, data.since) : Promise.resolve([] as ResultRead[]),
     live ? briefingPremarket(personal ? tickers : ["SPY"], now).catch(() => null) : Promise.resolve(null),
-    live ? marketExtras(extrasEarly) : Promise.resolve([] as MarketExtra[]),
+    marketReads ? marketExtras(marketReads, now) : Promise.resolve([] as MarketExtra[]),
+    marketReads ? indexHistory(marketReads) : Promise.resolve(null),
     loadLevelFacts(levelReads, today).catch(() => ({}) as Record<string, LevelFact[]>),
     live && personal ? stripSeries(holdingTickers) : Promise.resolve(null),
     // The market's top stories are the same for everyone: one cached read, a few seconds at most when it is cold.
@@ -308,19 +330,19 @@ export default async function BriefingPage({ searchParams }: { searchParams?: { 
   ]);
 
   const mode = live ? faceMode(session.kind, premarket != null) : "close";
-  // The one clock: the oldest quote time on the newest price day, so every figure on the page is at least that fresh.
+  // The one clock: the oldest quote time in the newest session priced, so every figure on the page is at least that fresh.
   const stamps = positions.map((position) => position.price_as_of).concat(briefing.market.indices.map((index) => index.as_of ?? null));
-  const priceDay = etDayOfStamp(newestStamp(stamps));
-  const pricesAt = priceDay ? oldestStamp(stamps.filter((stamp) => etDayOfStamp(stamp) === priceDay)) : null;
-  const clock = clockWords(mode, etDayOfStamp(pricesAt), etClock(pricesAt));
+  const { day: priceDay, at: pricesAt } = priceClock(stamps, now);
+  // Just after the bell, before the first quotes of the day are read, the prices are still the last close's.
+  const clock = clockWords(mode === "session" && priceDay && priceDay !== today ? "close" : mode, priceDay, etClock(pricesAt));
   const pre = mode === "premarket" ? premarket?.stocks ?? null : null;
   const prePrices = mode === "premarket" ? premarket?.prices ?? null : null;
   const resultFact = (read: ResultRead) => briefingResultFact(read, today);
   const items = stockItems(briefing);
 
-  // Before the open the strip's figures are this morning's, for the market's day; later, for the prices' own day.
+  // Before the open the strip's figures are this morning's, for the market's day; later, for the prices' own session.
   const stripDay = mode === "premarket" ? today : priceDay ?? today;
-  const strip = marketStrip({ briefing, positions, mode, premarket, extras, series, today: stripDay });
+  const strip = marketStrip({ briefing, positions, mode, premarket, extras, series, today: stripDay, history, now });
   // Each stock shows once, in the first module that wants it: Do today, then Why it moved, then the levels.
   // A saved earlier day keeps its decision cards, but never says "Nothing needs you today" about that day.
   const decided = personal ? doToday({ items, positions, degraded: data.archived ? [] : data.degraded, premarket: pre, premarketPrices: prePrices }) : null;
@@ -438,6 +460,7 @@ export default async function BriefingPage({ searchParams }: { searchParams?: { 
   const shownTodo = todo?.kind === "cards" && keptDo.length !== doCards.length ? (keptDo.length > 0 ? { kind: "cards" as const, cards: keptDo } : { kind: "quiet" as const }) : todo;
   const keptOvernight = overnightLeft.filter((card) => !taken.has(card.ticker));
   const shownOvernight = overnight && keptOvernight.length > 0 ? { ...overnight, cards: keptOvernight } : null;
+  const heat = personal ? heatCells(positions, pre, prePrices) : [];
   const deskView = deskNode(desk, positions, proposals?.watch ?? null, today);
 
   return (
@@ -458,12 +481,14 @@ export default async function BriefingPage({ searchParams }: { searchParams?: { 
         strip={strip}
         topNews={topNews}
         doToday={shownTodo}
-        heat={personal ? heatCells(positions, pre, prePrices) : []}
+        heat={heat}
+        biggest={bigRows(biggest, today)}
+        trends={holdingTrends({ positions, series, today, premarket: pre, premarketPrices: prePrices, now })}
+        waiting={desk?.waiting.length ?? 0}
         levels={shownLevels}
         moved={shownMoved}
         week={week}
         top={briefingTop([
-          biggest.length > 0 ? <BiggestThings key="biggest" things={biggest} today={today} /> : null,
           deskView ? <Fragment key="desk">{deskView}</Fragment> : null,
           shownOvernight ? <OvernightStrip key="overnight" strip={shownOvernight} /> : null,
           sinceShows(sinceShown) ? <SinceVisit key="since" view={sinceShown} /> : null,

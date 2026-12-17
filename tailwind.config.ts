@@ -102,7 +102,7 @@ const config: Config = {
         "landing-mint": "var(--landing-mint)",
         "landing-reddit": "var(--landing-reddit)",
 
-        /* oa-design landing palette (scoped to .oa-landing, see globals.css) */
+        /* oa-design palette: Studio and Night (see globals.css) */
         /* <alpha-value> lets opacity modifiers work on the CSS variables (bg-oa-fg/30); without it Tailwind skips them silently. */
         oa: {
           page: "color-mix(in srgb, var(--oa-page) calc(<alpha-value> * 100%), transparent)",
@@ -118,10 +118,20 @@ const config: Config = {
           ring: "color-mix(in srgb, var(--oa-ring) calc(<alpha-value> * 100%), transparent)",
           secondary: "color-mix(in srgb, var(--oa-secondary) calc(<alpha-value> * 100%), transparent)",
           "secondary-fg": "color-mix(in srgb, var(--oa-secondary-fg) calc(<alpha-value> * 100%), transparent)",
+          /* Studio / Night: the sidebar gray, a lit item, ink buttons, and the tints behind green and red text */
+          side: "color-mix(in srgb, var(--oa-side) calc(<alpha-value> * 100%), transparent)",
+          raised: "color-mix(in srgb, var(--oa-raised) calc(<alpha-value> * 100%), transparent)",
+          "border-strong": "color-mix(in srgb, var(--oa-border-strong) calc(<alpha-value> * 100%), transparent)",
+          action: "color-mix(in srgb, var(--oa-action) calc(<alpha-value> * 100%), transparent)",
+          "action-fg": "color-mix(in srgb, var(--oa-action-fg) calc(<alpha-value> * 100%), transparent)",
+          "up-tint": "color-mix(in srgb, var(--oa-up-tint) calc(<alpha-value> * 100%), transparent)",
+          "down-tint": "color-mix(in srgb, var(--oa-down-tint) calc(<alpha-value> * 100%), transparent)",
+          "line-up": "color-mix(in srgb, var(--oa-line-up) calc(<alpha-value> * 100%), transparent)",
+          "line-down": "color-mix(in srgb, var(--oa-line-down) calc(<alpha-value> * 100%), transparent)",
         },
       },
       fontFamily: {
-        // One interface face everywhere: Instrument Sans (components/oa/font.ts, set on <html> in
+        // One interface face everywhere: Geist (components/oa/font.ts, set on <html> in
         // app/layout.tsx). Satoshi and Plus Jakarta Sans were dropped: no page drew text in them
         // any more, and their stylesheets blocked the first paint of every page.
         headline: ["var(--font-inter-tight)", "ui-sans-serif", "system-ui", "sans-serif"],
@@ -142,11 +152,11 @@ const config: Config = {
         full: "9999px",
       },
       boxShadow: {
-        card: "0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)",
-        "card-hover": "0 8px 24px rgba(0,0,0,0.06), 0 2px 6px rgba(0,0,0,0.04)",
-        dropdown: "0 12px 40px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.05)",
-        modal: "0 24px 60px rgba(0,0,0,0.14), 0 8px 20px rgba(0,0,0,0.08)",
-        glow: "0 0 24px rgba(107,56,212,0.12)",
+        card: "var(--shadow-card)",
+        "card-hover": "var(--shadow-card-hover)",
+        dropdown: "var(--shadow-dropdown)",
+        modal: "var(--shadow-modal)",
+        glow: "0 0 24px rgba(20,25,30,0.08)",
         inner: "inset 0 2px 4px rgba(0,0,0,0.03)",
       },
       letterSpacing: {

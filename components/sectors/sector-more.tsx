@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { Delta, NUM, Panel } from "@/components/oa/kit";
+import { Delta, NUM } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { SectorIcon } from "@/components/oa/sector-icon";
 import { StockLogo } from "@/components/stock-logo";
 import { pairHref, sectorHref, type StockPair } from "@/lib/seo/families";
@@ -20,7 +21,7 @@ const FEW_COLS = [
 
 /**
  * The foot of a sector page (/sectors/technology): rival pairs, the themes that hold its stocks and the other sectors,
- * each a full-width card that ends where its content does. As three cards side by side the shorter two were stretched
+ * each an open section that ends where its content does. As three cards side by side the shorter two were stretched
  * over blank space (owner rule 4; council, Nov 12). All of it shows on a phone too, with no toggle (owner rule 2); a card
  * with nothing in it is left out; the other sectors are equal tiles.
  */
@@ -29,15 +30,15 @@ export function SectorMore({ pairs, themes, others }: { pairs: StockPair[]; them
   return (
     <>
       {pairs.length ? (
-        <Panel flush label="Rivals side by side" className="mb-4">
-            <ul className="flex flex-wrap gap-2 p-4">
+        <Panel label="Rivals side by side" className="mb-8">
+            <ul className="flex flex-wrap gap-2 pt-1">
               {pairs.map((pair) => (
                 <li key={pair.slug}>
                   <Link
                     prefetch={false}
                     href={pairHref(pair.a, pair.b)}
                     title={pair.group}
-                    className={`${NUM} inline-flex h-9 items-center gap-1.5 rounded-md border border-oa-border px-2.5 text-[13.5px] text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent`}
+                    className={`${NUM} inline-flex h-10 items-center gap-1.5 rounded-lg border border-oa-border-strong px-3 text-[13.5px] text-oa-fg outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent sm:h-9`}
                   >
                     <StockLogo ticker={pair.a} size={16} />
                     {pair.a}
@@ -51,7 +52,7 @@ export function SectorMore({ pairs, themes, others }: { pairs: StockPair[]; them
         </Panel>
       ) : null}
         {themes.length ? (
-          <Panel flush label="Themes with these stocks" className="mb-4">
+          <Panel flush label="Themes with these stocks" className="mb-8">
             <ul>
               {themes.map((theme) => (
                 <li key={theme.slug} className="border-b border-oa-border last:border-b-0">
@@ -83,7 +84,7 @@ export function SectorMore({ pairs, themes, others }: { pairs: StockPair[]; them
           className={few ? "lg:w-fit lg:max-w-full" : ""}
           right={
             <Link prefetch={false} href="/best" className="text-oa-primary hover:underline">
-              Best stock lists →
+              Best stock lists
             </Link>
           }
         >

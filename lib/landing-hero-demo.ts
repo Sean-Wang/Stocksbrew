@@ -1,4 +1,8 @@
 import type { CallLevel } from "@/lib/call-level";
+import { absoluteDay, capitalize, dayPossessive, etToday, stampWords } from "@/lib/day-words";
+import { getMarketSessionState, isNyseTradingDay } from "@/lib/market-session";
+import { quoteSessionDay, readQuoteStamp } from "@/lib/quote-session";
+import { currentSessionDay, sessionDayOf, sessionLabel } from "@/lib/session-label";
 import type { CallWord } from "@/lib/stock-chart";
 
 /**
@@ -19,7 +23,7 @@ export type HeroDemoStock = {
   level: CallLevel | null;
   /** Why we make the call, fifteen words at most, or null. */
   why: string | null;
-  /** Daily closes over about three months, oldest first, ending at today's price. */
+  /** Daily closes over three months at most, oldest first, ending at the shown price unless it is older than the last close. */
   closes: number[];
 };
 
@@ -54,20 +58,110 @@ export function fitWhy(text: string | null | undefined, max = WHY_MAX_WORDS): st
   return trimmed ? shortLine(trimmed, max) : null;
 }
 
+/** One close. `date` is a plain day in what comes out; a history row going in may carry its full time instead. */
+export type ChartDay = { date: string; close: number };
+
+export type QuoteNote = {
+  /** "3:59 PM ET", "Yesterday, 3:59 PM ET", or "Friday's close" for a price read after that session was over and before the next. */
+  stamp: string;
+  /** The session the price and its day's move belong to: "Today", "Yesterday", "Friday", "Nov 3". */
+  day: string;
+  isToday: boolean;
+  /** How much longer the price counts as live, in ms. 0 outside market hours and for an older price. */
+  liveMs: number;
+};
+
+/** A price older than this is not live. Quotes are read about every 15 minutes while the market is open. */
+const LIVE_MS = 20 * 60_000;
+
 /**
- * The closes since three months before the last one (by date, not by count), with today's price added when it is
- * newer than the last close. Fewer than ten points is not a chart: empty.
+ * What the card may say about when a price is from. All blank without a usable time, or with one still to come: no day
+ * is claimed then.
  */
-export function threeMonthCloses(history: ReadonlyArray<{ date: string; close: number }>, price: number | null): number[] {
-  const points = history.filter((point) => /^\d{4}-\d{2}-\d{2}/.test(point.date) && Number.isFinite(point.close) && point.close > 0);
-  const last = points[points.length - 1];
+export function quoteNote(priceAt: string | null | undefined, now: Date = new Date()): QuoteNote {
+  const at = readQuoteStamp(priceAt);
+  const session = sessionLabel(quoteSessionDay(priceAt, now), now);
+  if (!at || !session) return { stamp: "", day: "", isToday: false, liveMs: 0 };
+  const ms = at.day === session.day ? at.ms : null;
+  const stamp = ms !== null ? stampWords(ms, now) : session.isToday ? session.words : `${dayPossessive(session.day, etToday(now))} close`;
+  const market = getMarketSessionState(now);
+  const left = ms !== null && session.isToday && market.kind === "open" ? Math.min(LIVE_MS - (now.getTime() - ms), market.next.ms) : 0;
+  return { stamp: capitalize(stamp), day: session.label, isToday: session.isToday, liveMs: Math.max(0, left) };
+}
+
+/** The same day three months earlier; the month's last day when it has no such day (May 31 to Feb 28). */
+function threeMonthsBefore(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  const dayOfMonth = date.getUTCDate();
+  date.setUTCMonth(date.getUTCMonth() - 3);
+  if (date.getUTCDate() !== dayOfMonth) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+
+/** The price doc's history rows as chart points, each still carrying its own full time. Rows without one are left out. */
+export function closesFromWindow(rows: ReadonlyArray<{ captured_at?: string; quote?: { current?: number } }> | null | undefined): ChartDay[] {
+  return (rows ?? []).flatMap((row) => (row.captured_at && typeof row.quote?.current === "number" ? [{ date: row.captured_at, close: row.quote.current }] : []));
+}
+
+/**
+ * The closes since three months before the last one (by date, not by count), one per trading day, ending at the shown
+ * price when its session is the newest. Fewer than ten is not a chart: empty.
+ *
+ * A history row goes on the session it was read for: the jobs append one at the first read of each UTC day, so a price
+ * read on Monday evening is filed under Tuesday, and one read at 7 AM under a day that has not traded yet. A row with
+ * only a plain day is taken at its word, with one exception: lib/price-history-series.ts lays the quote over the day it
+ * was read, and that copy (same day, same price) is the quote, not a close. A different price there is a real close
+ * that is newer than the quote, and stays. Nothing dated after `now` is drawn.
+ */
+export function threeMonthCloses(history: ReadonlyArray<ChartDay>, price: number | null, priceAt: string | null, now: Date = new Date()): ChartDay[] {
+  const current = currentSessionDay(now);
+  const byDay = new Map<string, { close: number; at: number | null }>();
+  for (const point of history) {
+    const stamp = readQuoteStamp(point.date);
+    if (!stamp || !Number.isFinite(point.close) || point.close <= 0) continue;
+    if (stamp.ms === null ? !isNyseTradingDay(stamp.day) : stamp.ms > now.getTime()) continue;
+    const day = sessionDayOf(stamp.ms ?? stamp.day);
+    if (day && day <= current) byDay.set(day, { close: point.close, at: stamp.ms });
+  }
+  const newest = () => [...byDay.keys()].reduce((last, day) => (day > last ? day : last), "");
+  const session = quoteSessionDay(priceAt, now);
+  if (session) {
+    const readOn = priceAt!.trim().slice(0, 10);
+    const filed = byDay.get(readOn);
+    if (filed && filed.at === null && filed.close === price && readOn > session && readOn === newest()) byDay.delete(readOn);
+    const quoteMs = readQuoteStamp(priceAt)?.ms ?? null;
+    const held = byDay.get(session);
+    const heldIsNewer = held?.at != null && quoteMs !== null && held.at > quoteMs;
+    // A price from before the newest close is stale: the line ends at the close instead.
+    if (price != null && Number.isFinite(price) && price > 0 && session >= newest() && !heldIsNewer) byDay.set(session, { close: price, at: quoteMs });
+  }
+  const last = newest();
   if (!last) return [];
-  const start = new Date(`${last.date.slice(0, 10)}T00:00:00Z`);
-  start.setUTCMonth(start.getUTCMonth() - 3);
-  const from = start.toISOString().slice(0, 10);
-  const closes = points.filter((point) => point.date.slice(0, 10) >= from).map((point) => point.close);
-  if (price != null && Number.isFinite(price) && price > 0 && Math.abs(price - last.close) / last.close > 0.0001) closes.push(price);
-  return closes.length >= 10 ? closes : [];
+  const from = threeMonthsBefore(last);
+  const points = [...byDay].filter(([day]) => day >= from).map(([date, { close }]) => ({ date, close }));
+  points.sort((a, b) => (a.date < b.date ? -1 : 1));
+  return points.length >= 10 ? points : [];
+}
+
+/** How far into the three months the first close may fall (a weekend, a holiday) for the chart to still cover them. */
+const SPAN_SLACK_DAYS = 7;
+
+/** The time the chart covers, with its last day: "3 months to Dec 16", or "Nov 20 to Dec 16" when the history is shorter. */
+export function chartSpan(points: ReadonlyArray<ChartDay>): string {
+  const first = points[0]?.date;
+  const last = points[points.length - 1]?.date;
+  if (!first || !last) return "";
+  const late = (Date.parse(first) - Date.parse(threeMonthsBefore(last))) / 86_400_000;
+  return `${late <= SPAN_SLACK_DAYS ? "3 months" : absoluteDay(first, last)} to ${absoluteDay(last, last)}`;
+}
+
+/** Five evenly spaced days for under the chart, from its first close to its last. */
+export function chartMarks(points: ReadonlyArray<ChartDay>): string[] {
+  if (points.length < 2) return [];
+  return [0, 0.25, 0.5, 0.75, 1].map((share) => {
+    const { date } = points[Math.round(share * (points.length - 1))]!;
+    return absoluteDay(date, date);
+  });
 }
 
 /** Is a level close enough to the price to say something about today? Half the price away says little. */

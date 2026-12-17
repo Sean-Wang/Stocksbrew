@@ -129,7 +129,7 @@ export function SelectionBar({ order, compareLimit }: { order: readonly string[]
   if (selected.size === 0) {
     return (
       // Phones list stocks without tick boxes, so the hint is for wider screens only.
-      <p className="border-t border-oa-border px-4 py-2.5 text-[13px] text-oa-muted-fg max-sm:hidden">
+      <p className="border-t border-oa-border py-2.5 text-[13px] text-oa-muted-fg max-sm:hidden">
         Tick a few rows to watch them, compare them, or see how they would have done together.
       </p>
     );
@@ -137,7 +137,7 @@ export function SelectionBar({ order, compareLimit }: { order: readonly string[]
   // Keep the table's order so "compare first four" means the four highest on screen.
   const symbols = order.filter((symbol) => selected.has(symbol));
   return (
-    <div className="sticky bottom-[76px] z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-oa-border bg-oa-card px-4 py-2.5 shadow-[0_-6px_18px_-12px_rgba(0,0,0,0.35)] lg:bottom-0">
+    <div className="sticky bottom-[76px] z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-oa-border bg-oa-page px-2 py-2.5 sm:px-0 lg:bottom-0">
       <span className="oa-mono text-[13px] font-medium text-oa-fg">
         {symbols.length} selected
       </span>

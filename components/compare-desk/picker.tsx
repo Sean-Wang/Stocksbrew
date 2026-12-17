@@ -90,7 +90,7 @@ export function ComparePicker({
   return (
     <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
       {symbols.map((symbol, index) => (
-        <span key={symbol} className="inline-flex h-8 items-center gap-2 rounded-md border border-oa-border bg-oa-card pl-2.5 pr-1 text-[13.5px]">
+        <span key={symbol} className="inline-flex h-10 items-center gap-2 rounded-lg bg-oa-secondary pl-3 pr-1.5 text-[14px] sm:h-9">
           <span aria-hidden="true" className="size-2 rounded-full" style={{ background: colors[index % colors.length] }} />
           <span className="oa-mono inline-flex items-center gap-1.5 font-medium text-oa-fg">
             <StockLogo ticker={symbol} size={16} />
@@ -111,7 +111,7 @@ export function ComparePicker({
 
       {full ? (
         limit < proLimit ? (
-          <Link prefetch={false} href="/pricing#compare" className="inline-flex h-8 items-center gap-2 rounded-md border border-dashed border-oa-border px-2.5 text-[13px] text-oa-muted-fg hover:text-oa-fg">
+          <Link prefetch={false} href="/pricing#compare" className="inline-flex h-10 items-center gap-2 rounded-lg border border-oa-border-strong px-3 text-[14px] sm:h-9 text-oa-muted-fg hover:text-oa-fg">
             <span className="max-sm:hidden">Compare up to {proLimit}</span>
             <span className="sm:hidden">Up to {proLimit}</span> <ProMark />
           </Link>
@@ -152,13 +152,13 @@ export function ComparePicker({
                 setOpen(false);
               }
             }}
-            className="h-8 w-full rounded-md border border-oa-border bg-oa-card pl-8 pr-2.5 text-[13.5px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-primary"
+            className="h-10 w-full rounded-lg border border-oa-border-strong bg-oa-page pl-8 pr-2.5 text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg sm:h-9"
           />
           {open && query.trim() ? (
             <ul
               id="compare-picker-list"
               role="listbox"
-              className="oa-surface absolute left-0 top-[calc(100%+6px)] z-40 w-full min-w-[16rem] overflow-hidden border border-oa-border bg-oa-card py-1 shadow-[0_14px_40px_-12px_rgba(0,0,0,0.35)]"
+              className="absolute left-0 top-[calc(100%+6px)] z-40 w-full min-w-[16rem] overflow-hidden rounded-xl border border-oa-border-strong bg-oa-raised py-1 shadow-[0_14px_40px_-12px_rgba(0,0,0,0.35)]"
             >
               {matches.length === 0 ? (
                 <li className="px-3 py-2 text-[13px] text-oa-muted-fg">No covered stock matches “{query.trim()}”.</li>
@@ -169,7 +169,7 @@ export function ComparePicker({
                       type="button"
                       onClick={() => add(entry.symbol)}
                       onMouseEnter={() => setCursor(index)}
-                      className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[13.5px] outline-none ${index === cursor ? "bg-oa-accent" : ""}`}
+                      className={`flex w-full items-center gap-2.5 min-h-10 px-3 py-1.5 text-left text-[13.5px] outline-none ${index === cursor ? "bg-oa-accent" : ""}`}
                     >
                       <StockLogo ticker={entry.symbol} size={18} />
                       <span className="oa-mono w-14 shrink-0 font-medium text-oa-fg">{entry.symbol}</span>

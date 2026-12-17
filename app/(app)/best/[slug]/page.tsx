@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 
 import { RankedList } from "@/components/best-stocks/ranked-list";
 import { JsonLd, breadcrumbLd } from "@/components/docs/json-ld";
-import { AppPage, CardGrid, NUM, PageHead, Panel, SourceLine, fmtDay } from "@/components/oa/kit";
+import { AppPage, NUM, PageHead, SourceLine, fmtDay } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
 import { SectorIcon } from "@/components/oa/sector-icon";
 import {
   LIST_MIN_STOCKS,
@@ -87,7 +88,7 @@ export default async function BestListPage({ params }: Props) {
         note={false}
       />
 
-      <section aria-label="The rule" className="mb-4 px-2 sm:px-0">
+      <section aria-label="The rule" className="mb-8 px-2 sm:px-0">
         <p className="max-w-[52rem] text-pretty text-[15px] leading-[22px] text-oa-fg">
           <span className="font-medium">The rule: </span>
           {built.rule}
@@ -96,7 +97,7 @@ export default async function BestListPage({ params }: Props) {
       </section>
 
       {built.count < LIST_MIN_STOCKS ? (
-        <p className="oa-surface mb-4 border border-oa-border bg-oa-card px-4 py-3 text-pretty text-[14px] leading-5 text-oa-fg">
+        <p className="mx-2 mb-8 border-y border-oa-border py-3 text-pretty text-[14px] leading-5 text-oa-fg">
           {built.count === 0
             ? "No stock we cover meets this rule today. The list is rebuilt after every trading day, so check back after the next close."
             : `Only ${built.count === 1 ? "one stock meets" : `${built.count} stocks meet`} this rule today, which is too few to call it a list. It is rebuilt after every trading day.`}
@@ -104,7 +105,7 @@ export default async function BestListPage({ params }: Props) {
       ) : null}
 
       {built.shown.length > 0 ? (
-        <Panel flush className="mb-4" label={label}>
+        <Panel flush className="mb-8" label={label}>
           <RankedList built={built} />
           {built.count > LIST_SHOW ? (
             <p className="border-t border-oa-border px-4 py-2.5 text-[13px] leading-5 text-oa-muted-fg">
@@ -114,7 +115,7 @@ export default async function BestListPage({ params }: Props) {
         </Panel>
       ) : null}
 
-      <CardGrid cols={2} className="mb-4">
+      <CardGrid cols={2} className="mb-8">
         <Panel flush fill label="Related lists">
           <ul>
             {related.map((item) => (
@@ -130,7 +131,7 @@ export default async function BestListPage({ params }: Props) {
             ))}
             <li>
               <Link prefetch={false} href="/best" className="block px-4 py-2.5 text-[14px] text-oa-primary outline-none hover:bg-oa-accent hover:underline focus-visible:bg-oa-accent">
-                All lists →
+                All lists
               </Link>
             </li>
           </ul>
@@ -157,7 +158,7 @@ export default async function BestListPage({ params }: Props) {
             <p className="px-4 py-3 text-[14px] text-oa-muted-fg">No stocks on this list today.</p>
           )}
           <Link prefetch={false} href="/screener" className="oa-card-foot mt-auto block border-t border-oa-border px-4 py-2.5 text-[14px] text-oa-primary outline-none hover:bg-oa-accent hover:underline focus-visible:bg-oa-accent">
-            Build your own screen →
+            Build your own screen
           </Link>
         </Panel>
       </CardGrid>

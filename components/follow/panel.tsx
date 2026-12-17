@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { ReturnCell } from "@/components/follow/bits";
+import { Panel as OpenPanel } from "@/components/markets/open-panel";
 import {
   PERF_WINDOWS,
   excess,
@@ -8,7 +9,7 @@ import {
   type PerfCard,
 } from "@/lib/follow-shared";
 
-/** A flat paper card with the uppercase label strip every Follow section uses. */
+/** The open section every Follow page uses: a hairline, a heading, then rows that bring their own padding. */
 export function Panel({
   title,
   right,
@@ -23,18 +24,9 @@ export function Panel({
   id?: string;
 }) {
   return (
-    <section
-      id={id}
-      className={`oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card ${className}`}
-    >
-      <header className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border px-4 py-1.5">
-        <h2 className="oa-label">{title}</h2>
-        {right ? (
-          <div className="text-[12px] text-oa-muted-fg">{right}</div>
-        ) : null}
-      </header>
+    <OpenPanel id={id} label={title} right={right} className={className} flush>
       {children}
-    </section>
+    </OpenPanel>
   );
 }
 
@@ -49,15 +41,15 @@ export function Stat({
   hint?: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 px-4 py-2.5">
-      <p className="oa-mono text-[10.5px] uppercase tracking-[0.08em] text-oa-muted-fg">
+    <div className="min-w-0 px-4 py-3">
+      <p className="text-[13px] leading-5 text-oa-muted-fg">
         {label}
       </p>
-      <p className="oa-mono tabular-nums mt-0.5 truncate text-[17px] font-medium leading-6 text-oa-fg">
+      <p className="oa-mono tabular-nums mt-0.5 truncate text-[22px] font-semibold leading-8 tracking-[-0.035em] text-oa-fg">
         {value}
       </p>
       {hint ? (
-        <p className="truncate text-[11.5px] leading-4 text-oa-muted-fg">
+        <p className="truncate text-[12.5px] leading-[18px] text-oa-muted-fg">
           {hint}
         </p>
       ) : null}
@@ -75,7 +67,7 @@ export function PerfTiles({ card }: { card: PerfCard }) {
           className={`px-4 py-2.5 ${index % 3 !== 0 ? "border-l border-oa-border" : ""} ${index >= 3 ? "border-t border-oa-border sm:border-t-0" : ""} ${index === 3 ? "sm:border-l" : ""}`}
         >
           <p
-            className="oa-mono text-[10.5px] uppercase tracking-[0.08em] text-oa-muted-fg"
+            className="text-[13px] leading-5 text-oa-muted-fg"
             title={window.long}
           >
             {window.key === "r_since"

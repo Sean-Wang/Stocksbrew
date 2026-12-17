@@ -40,7 +40,7 @@ export default async function MarketsPage() {
       <ClassTabs classes={MARKET_CLASSES} counts={counts} />
 
       {!hasMarketsData(data) ? (
-        <div className="oa-surface border border-oa-border bg-oa-card px-4 py-10 text-center">
+        <div className="px-4 py-14 text-center">
           <p className="text-[15px] font-medium text-oa-fg">Market data is not available right now.</p>
           <p className="mt-1 text-[14px] text-oa-muted-fg">Try again in a few minutes.</p>
         </div>

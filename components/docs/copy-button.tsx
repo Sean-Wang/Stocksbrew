@@ -29,7 +29,7 @@ export function CopyButton({ value, label = "Copy", className = "" }: { value: s
     <button
       type="button"
       onClick={() => void copy()}
-      className={`oa-mono inline-flex h-6 shrink-0 cursor-pointer items-center rounded border border-oa-border bg-oa-card px-2 text-[11px] uppercase tracking-[0.06em] text-oa-muted-fg outline-none transition-colors hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${className}`}
+      className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md border border-oa-border-strong bg-transparent px-2.5 text-[12.5px] font-medium text-oa-muted-fg outline-none transition-colors hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${className}`}
     >
       <span aria-live="polite">{state === "copied" ? "Copied" : state === "failed" ? "Select to copy" : label}</span>
     </button>

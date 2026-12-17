@@ -11,7 +11,7 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(i
  */
 export function UpcomingRow({ report }: { report: UpcomingLine }) {
   return (
-    <li className="relative flex items-start gap-3 py-3 pl-6 pr-4 transition-colors hover:bg-oa-accent">
+    <li className="relative flex items-start gap-3 rounded-lg py-3 pl-5 pr-2 transition-colors hover:bg-oa-accent">
       <span className="mt-0.5 flex shrink-0 items-center">
         <StockLogo ticker={report.ticker} size={28} />
       </span>

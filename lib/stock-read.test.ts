@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { buildStockRead, callSince, plainRuleChange, matchingCompanyReason, previousCall, stabilityFromState, writtenFromOtherCompaniesNews } from "@/lib/stock-read";
 import type { CallStabilityStateDoc, StockIntelligenceDoc } from "@/lib/stock";
@@ -42,6 +42,11 @@ describe("buildStockRead", () => {
   });
 
   it("puts the company reason under the call only when it was written for the same call", () => {
+    // The reason names the Nov 17 report, and a sentence about a day that has passed is dropped: read it the day before.
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.useFakeTimers({ now: Date.parse("2026-11-16T17:00:00Z"), toFake: ["Date"] });
     const companyReason = {
       text: "NVIDIA fell 18% over the past week, far more than other chip stocks (down 3.3%), even though its sales grew 83% over the past year. The Nov 17 report decides the next step.",
       call: "Hold" as const,

@@ -2,8 +2,8 @@ import { StockLogo } from "@/components/stock-logo";
 import * as React from "react";
 
 import { EquityChart } from "@/components/backtest/equity-chart";
-import { CaveatList, ResultLead, StatGrid, YearTable } from "@/components/backtest/results";
-import { Delta, NUM, Panel, Ticker, fmtDay } from "@/components/oa/kit";
+import { CaveatList, Panel as Section, ResultLead, StatGrid, YearTable } from "@/components/backtest/results";
+import { Delta, NUM, Ticker, fmtDay } from "@/components/oa/kit";
 import { CallTag } from "@/components/screener/shared";
 import type { BasketMember } from "@/lib/baskets-plain/match";
 import type { BasketCannot } from "@/lib/baskets-plain/parse";
@@ -36,11 +36,11 @@ export function BasketForm({ value = "", autoFocus = false, compact = false, pla
         autoFocus={autoFocus}
         autoComplete="off"
         placeholder={placeholders?.length ? `Try: ${placeholders[0]}` : "Describe a theme in your own words"}
-        className="h-11 w-full min-w-0 rounded-lg sm:w-auto sm:flex-1 border border-oa-border bg-oa-bg px-3.5 text-[15px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-primary focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
+        className={`w-full min-w-0 border border-oa-border-strong bg-oa-card text-[16px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg sm:w-auto sm:flex-1 ${compact ? "h-11 rounded-lg px-3.5 sm:text-[14px]" : "h-[52px] rounded-[14px] px-4"}`}
       />
       <button
         type="submit"
-        className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
+        className={`inline-flex shrink-0 items-center justify-center text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${compact ? "oa-btn-outline h-11 rounded-lg px-4" : "h-[52px] rounded-[14px] bg-oa-action px-6 text-oa-action-fg hover:opacity-90"}`}
       >
         {compact ? "Rebuild" : "Build"}
       </button>
@@ -57,7 +57,7 @@ export function ExampleChips({ className = "" }: { className?: string }) {
           key={text}
           href={exampleHref(text)}
           rel="nofollow"
-          className="inline-flex min-h-8 items-center rounded-full border border-oa-border bg-oa-card px-3 py-1 text-[13px] leading-5 text-oa-fg hover:border-oa-primary hover:text-oa-primary"
+          className="inline-flex min-h-9 items-center rounded-lg border border-oa-border bg-oa-card px-3 py-1 text-[13px] leading-5 text-oa-fg transition-colors hover:bg-oa-accent"
         >
           {text}
         </a>
@@ -83,11 +83,19 @@ export function CannotList({ items, className = "" }: { items: BasketCannot[]; c
 /** The rule read back, then what we could not use. */
 export function RuleCard({ sentence, rank, cannot, count, covered }: { sentence: string; rank: string; cannot: BasketCannot[]; count: number | null; covered: number }) {
   return (
-    <Panel label="The rule" right={count === null ? undefined : <span className={NUM}>{count} of {covered} stocks we cover</span>}>
-      <p className="max-w-[60rem] text-pretty text-[16px] font-medium leading-6 text-oa-fg">{sentence}</p>
-      <p className="mt-1 text-[13px] leading-5 text-oa-muted-fg">{rank}</p>
-      <CannotList items={cannot} className="mt-3 border-t border-oa-border pt-3" />
-    </Panel>
+    <section aria-label="The rule" className="grid min-w-0 gap-4 border-y border-oa-border px-2 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8 sm:px-0">
+      <div className="min-w-0">
+        <p className="max-w-[46rem] text-pretty text-[18px] font-semibold leading-[26px] tracking-[-0.02em] text-oa-fg sm:text-[20px] sm:leading-7">{sentence}</p>
+        <p className="mt-1.5 text-[14px] leading-5 text-oa-muted-fg">{rank}</p>
+        <CannotList items={cannot} className="mt-3" />
+      </div>
+      {count === null ? null : (
+        <p className="border-t border-oa-border pt-4 sm:border-l sm:border-t-0 sm:py-1 sm:pl-8">
+          <span className="oa-figure block text-[36px] leading-10 text-oa-fg">{count}</span>
+          <span className="text-[13px] leading-5 text-oa-muted-fg">of {covered} stocks we cover</span>
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -104,13 +112,13 @@ function Figure({ label, children }: { label: string; children: React.ReactNode 
 export function MemberList({ members, total }: { members: BasketMember[]; total: number }) {
   return (
     <>
-      <ol>
+      <ol className="border-y border-oa-border">
         {members.map((member, index) => {
           const row = member.row;
           return (
             <li
               key={row.symbol}
-              className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 border-b border-oa-border px-3 py-3 last:border-0 sm:px-4 lg:grid-cols-[1.75rem_minmax(0,1fr)_minmax(15rem,auto)] lg:gap-x-5"
+              className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 border-b border-oa-border px-2 py-3.5 last:border-0 sm:px-0 lg:grid-cols-[1.75rem_minmax(0,1fr)_minmax(15rem,auto)] lg:gap-x-5"
             >
               <span className={`${NUM} pt-0.5 text-[12px] text-oa-muted-fg`}>{String(index + 1).padStart(2, "0")}</span>
               <div className="min-w-0">
@@ -134,7 +142,7 @@ export function MemberList({ members, total }: { members: BasketMember[]; total:
         })}
       </ol>
       {total > members.length ? (
-        <p className="border-t border-oa-border px-4 py-3 text-[13px] leading-5 text-oa-muted-fg">
+        <p className="px-2 pt-3 text-[13px] sm:px-0 leading-5 text-oa-muted-fg">
           {total - members.length} more fit the rule. The list and the backtest use the first {members.length} in the ranking above.
         </p>
       ) : null}
@@ -154,7 +162,7 @@ export function BacktestBlock({ test }: { test: BasketBacktest }) {
   const perYear = strategy.annualized_return !== null;
   const late = test.pick.lateStart;
   return (
-    <div id="backtest" className="flex scroll-mt-20 flex-col gap-3">
+    <div id="backtest" className="flex scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] flex-col gap-6">
       <ResultLead
         perYear={perYear}
         years={`${result.period.years.toFixed(1)} years`}
@@ -170,12 +178,12 @@ export function BacktestBlock({ test }: { test: BasketBacktest }) {
           </span>
         }
       >
-        <div className="border-t border-oa-border px-1 pb-2 pt-1 sm:px-2">
+        <div className="pt-2">
           <EquityChart curve={result.curve} strategyLabel="This basket" benchmarkLabel="S&P 500 fund (SPY)" />
         </div>
       </ResultLead>
       {late.length > 0 || test.pick.noHistory.length > 0 ? (
-        <p className="px-1 text-[13px] leading-5 text-oa-muted-fg">
+        <p className="px-2 text-[13px] sm:px-0 leading-5 text-oa-muted-fg">
           {late.length > 0
             ? `${names(late.map((item) => item.symbol))} listed after ${fmtDay(result.period.start, true)}, so the test leaves ${late.length === 1 ? "it" : "them"} out rather than shorten the window for everyone. `
             : ""}
@@ -192,15 +200,13 @@ export function BacktestBlock({ test }: { test: BasketBacktest }) {
         turnover={result.turnover.annual}
         headline={false}
       />
-      <div className="grid items-start gap-3 lg:grid-cols-2">
-        <section className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
-          <h3 className="oa-label border-b border-oa-border px-3.5 py-2.5">Year by year</h3>
+      <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-2">
+        <Section open title="Year by year">
           <YearTable years={result.years} benchmarkLabel="S&P 500" strategyLabel="Basket" />
-        </section>
-        <section className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
-          <h3 className="oa-label border-b border-oa-border px-3.5 py-2.5">The caveats</h3>
+        </Section>
+        <Section open title="The caveats">
           <CaveatList caveats={result.caveats} />
-        </section>
+        </Section>
       </div>
     </div>
   );
@@ -214,18 +220,17 @@ export function ExampleCards({ previews }: { previews: Array<{ text: string; cou
   if (!previews.length) return null;
   const pct = (value: number) => `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(0)}%`;
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {previews.map((item) => {
-        const beat = item.avg1y != null && item.benchmark1y != null ? item.avg1y >= item.benchmark1y : null;
         return (
           <li key={item.text}>
             <a
               href={exampleHref(item.text)}
               rel="nofollow"
-              className="flex h-full flex-col justify-between gap-3 rounded-xl border border-oa-border bg-oa-card px-4 py-3.5 outline-none transition-colors hover:border-oa-fg/30 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
+              className="flex h-full flex-col oa-surface justify-between gap-5 border border-oa-border bg-oa-card p-4 outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
             >
-              <span className="text-pretty text-[15px] font-semibold leading-5 text-oa-fg">{item.text}</span>
-              <span className="flex items-center justify-between gap-3">
+              <span className="text-pretty text-[16px] font-semibold leading-[22px] tracking-[-0.02em] text-oa-fg">{item.text}</span>
+              <span className="flex items-end justify-between gap-3">
                 <span className="flex items-center gap-2">
                   <span className="flex -space-x-1.5">
                     {item.symbols.map((symbol) => (
@@ -234,15 +239,15 @@ export function ExampleCards({ previews }: { previews: Array<{ text: string; cou
                       </span>
                     ))}
                   </span>
-                  <span className="oa-mono text-[13px] text-oa-muted-fg">{item.count}</span>
+                  <span className="text-[13px] tabular-nums text-oa-muted-fg">{item.count} {item.count === 1 ? "stock" : "stocks"}</span>
                 </span>
                 {item.avg1y != null ? (
-                  <span className="oa-mono text-right text-[13px] leading-4">
-                    <span className="font-semibold" style={{ color: item.avg1y >= 0 ? "var(--signal-bullish)" : "var(--signal-bearish)" }}>
+                  <span className="shrink-0 text-right">
+                    <span className={`oa-figure block text-[24px] leading-7 ${item.avg1y >= 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>
                       {pct(item.avg1y)}
                     </span>
                     {item.benchmark1y != null ? (
-                      <span className="block text-[11.5px] text-oa-muted-fg">{`S&P ${pct(item.benchmark1y)}${beat ? " ▲" : " ▼"}`}</span>
+                      <span className="block text-[12.5px] leading-[18px] tabular-nums text-oa-muted-fg">{`S&P 500 ${pct(item.benchmark1y)}`}</span>
                     ) : null}
                   </span>
                 ) : null}

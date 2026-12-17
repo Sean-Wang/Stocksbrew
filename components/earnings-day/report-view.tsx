@@ -1,15 +1,14 @@
 import * as React from "react";
 
-import { EpsBars, ReactionStrip } from "@/components/earnings-day/charts";
+import { ReactionStrip } from "@/components/earnings-day/charts";
 import {
-  CardGrid,
   NUM,
-  Panel,
   Tag,
   fmtDay,
   fmtStampET,
   fmtStampETDate,
 } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
 import {
   fmtEps,
   fmtRange,
@@ -142,11 +141,6 @@ function ExpectationsPanel({ report }: { report: EarningsDayReport }) {
             ) : null}
             .
           </p>
-          <EpsBars
-            estimate={eps.estimate}
-            actual={eps.actual}
-            tone={toneOfVerdict(verdict)}
-          />
           <p className="mt-2 text-[12.5px] leading-[18px] text-oa-muted-fg">
             Estimate and actual:{" "}
             <SourceLink href={eps.source_url}>
@@ -235,7 +229,7 @@ function ExpectationsPanel({ report }: { report: EarningsDayReport }) {
             {lines.map((line) => (
               <li
                 key={line}
-                className={`${NUM} break-words rounded border border-oa-border bg-oa-bg px-2.5 py-1.5 text-[12.5px] leading-[18px] text-oa-fg`}
+                className={`${NUM} break-words border-l-2 border-oa-border pl-3 text-[13px] leading-[18px] text-oa-fg`}
               >
                 {line}
               </li>
@@ -414,7 +408,7 @@ function OutlookPanel({ report }: { report: EarningsDayReport }) {
           </div>
         </>
       ) : (
-        <div className="p-4">
+        <div className="px-4 py-2">
           <Missing>
             {report.filing
               ? "The release gives no outlook we could read."
@@ -440,7 +434,7 @@ function QuotesPanel({ report }: { report: EarningsDayReport }) {
         <ul className="flex flex-col gap-4">
           {quotes.map((quote) => (
             <li key={quote.text}>
-              <blockquote className="border-l-2 border-oa-primary pl-3 text-pretty text-[14.5px] leading-[22px] text-oa-fg">
+              <blockquote className="border-l-2 border-[var(--oa-border-strong)] pl-3 text-pretty text-[14.5px] leading-[22px] text-oa-fg">
                 “{quote.text}”
               </blockquote>
               <p className="mt-1 pl-3.5 text-[12.5px] leading-[18px] text-oa-muted-fg">
@@ -477,9 +471,7 @@ function WatchPanel({ report }: { report: EarningsDayReport }) {
               key={item}
               className="flex gap-2 text-pretty text-[14px] leading-5 text-oa-fg"
             >
-              <span aria-hidden="true" className="text-oa-primary">
-                →
-              </span>
+              <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-oa-muted-fg" />
               <span>{item}</span>
             </li>
           ))}
@@ -502,20 +494,20 @@ export function EarningsDayReportView({
   return (
     <>
       {!report.filing ? (
-        <p className="oa-surface mb-4 border border-oa-border bg-oa-card px-4 py-3 text-[14px] leading-5 text-oa-muted-fg">
+        <p className="mx-2 mb-6 border-y border-oa-border py-3 text-[14px] leading-5 text-oa-muted-fg sm:mx-0">
           The company&apos;s earnings release is not on SEC EDGAR yet. The
           figures below come from the earnings calendar, and the rest of this
           report fills in once the release is filed.
         </p>
       ) : null}
-      <CardGrid cols={2} className="mb-4">
+      <CardGrid cols={2} className="mb-8">
         <ExpectationsPanel report={report} />
         <ReactionPanel report={report} />
       </CardGrid>
-      <div className="mb-4">
+      <div className="mb-8">
         <OutlookPanel report={report} />
       </div>
-      <CardGrid cols={2} className="mb-4">
+      <CardGrid cols={2} className="mb-8">
         <QuotesPanel report={report} />
         <WatchPanel report={report} />
       </CardGrid>

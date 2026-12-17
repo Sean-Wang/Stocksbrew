@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { JsonLd, breadcrumbLd } from "@/components/docs/json-ld";
 import { closeWords } from "@/lib/benchmark-day";
-import { AppPage, Delta, NUM, PageHead, Panel, SignedBar, SourceLine, barDomain, fmtCompact, fmtDay } from "@/components/oa/kit";
+import { AppPage, Delta, NUM, PageHead, SourceLine, fmtCompact, fmtDay } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { DataTable, type DataColumn, type DataRow } from "@/components/oa/kit/data-table";
 import { SectorIcon } from "@/components/oa/sector-icon";
 import { ogImage } from "@/lib/og/url";
@@ -14,48 +15,26 @@ import Link from "next/link";
 
 /** Every sector we cover and how they moved. Each row opens /sectors/[slug]. */
 
-/**
- * A return with its bar, on a scale shared by the whole column and one zero line (judges, sweep 87), so the sectors
- * compare at a glance and a loss runs left. `phone`: the bar shows on a phone too (only the year's does; the
- * others would push the table wider than the screen).
- */
-function ReturnCell({ value, domain, phone = false }: { value: number | null | undefined; domain: [number, number]; phone?: boolean }) {
+/** The strongest move a column's tints run to; past 40% of the colour the ink on it would lose contrast. */
+function strongest(values: ReadonlyArray<number | null | undefined>): number {
+  return Math.max(1, ...values.map((value) => (typeof value === "number" && Number.isFinite(value) ? Math.abs(value) : 0)));
+}
+
+/** A return on a tint as deep as the move is big, on one scale per column, so the table reads as a heat map. */
+function ReturnCell({ value, max }: { value: number | null | undefined; max: number }) {
+  const known = typeof value === "number" && Number.isFinite(value);
+  const share = known ? Math.min(1, Math.abs(value) / max) : 0;
+  const tint = !known || value === 0 ? undefined : `color-mix(in srgb, var(--signal-${value > 0 ? "bullish" : "bearish"}) ${Math.round(8 + share * 30)}%, transparent)`;
   return (
-    <span className="inline-flex items-center justify-end gap-2">
-      <SignedBar value={value} domain={domain} strongZero className={`w-8 shrink-0 sm:w-10 ${phone ? "" : "max-sm:hidden"}`} />
-      <Delta value={value} digits={1} className="min-w-[3.25rem] text-right text-[13.5px]" />
+    <span className="inline-flex h-7 min-w-[4.5rem] items-center justify-end rounded-md px-2" style={tint ? { background: tint } : undefined}>
+      <Delta value={value} digits={1} className="text-[13.5px] font-medium !text-oa-fg" />
     </span>
   );
 }
 
-/**
- * A share of the sector's stocks (rising, our Buy more call): its figure, and a 0-100% bar with a tick at the share
- * across every sector (judge90). A bar alone only said the number again (council, sweep 87); the tick gives it
- * something to hold it against, so a sector reads as above or below the market at a glance.
- */
-function ShareCell({ pct, average }: { pct: number | null; average: number | null }) {
-  if (pct === null) return <span className={`${NUM} text-[13.5px] text-oa-muted-fg`}>n/a</span>;
-  return (
-    <span className="inline-flex items-center justify-end gap-2">
-      <span aria-hidden="true" className="relative block h-1.5 w-10 shrink-0 rounded-full bg-oa-bg max-sm:hidden">
-        <span className="absolute inset-y-0 left-0 rounded-full bg-oa-muted-fg/60" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
-        {average !== null ? <span className="absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-full bg-oa-fg" style={{ left: `${Math.max(0, Math.min(100, average))}%` }} /> : null}
-      </span>
-      <span className={`${NUM} min-w-[2.25rem] text-right text-[13.5px]`}>{pct}%</span>
-    </span>
-  );
-}
-
-/** The share bars' tick, named once over the table (as the themes list names its S&P 500 tick). */
-function AverageKey({ rising, buyMore }: { rising: number | null; buyMore: number | null }) {
-  if (rising === null && buyMore === null) return null;
-  const title = [rising !== null ? `${rising}% of all stocks rose` : null, buyMore !== null ? `${buyMore}% are Buy more` : null].filter(Boolean).join("; ");
-  return (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-oa-muted-fg max-sm:hidden" title={title}>
-      <span aria-hidden="true" className="inline-block h-3 w-0.5 rounded-full bg-oa-fg" />
-      All sectors
-    </span>
-  );
+/** A share of the sector's stocks (rising, our Buy more call). */
+function ShareCell({ pct }: { pct: number | null }) {
+  return <span className={`${NUM} text-[13.5px] ${pct === null ? "text-oa-muted-fg" : "text-oa-fg"}`}>{pct === null ? "n/a" : `${pct}%`}</span>;
 }
 
 export const revalidate = 900;
@@ -88,17 +67,17 @@ export default async function SectorsPage() {
     { id: "day", label: "Day", align: "right" },
     { id: "m1", label: "1 month", align: "right", hideOnMobile: true },
     { id: "ytd", label: "This year", align: "right" },
-    { id: "adv", label: "Rising", align: "right", hideOnMobile: true, hint: "Share of the sector's stocks that rose in the latest session; the tick is every sector's" },
-    { id: "add", label: "Buy more", align: "right", hideOnMobile: true, hint: "Share of the sector's stocks where our call is Buy more; the tick is every sector's" },
+    { id: "adv", label: "Rising", align: "right", hideOnMobile: true, hint: "Share of the sector's stocks that rose in the latest session" },
+    { id: "add", label: "Buy more", align: "right", hideOnMobile: true, hint: "Share of the sector's stocks where our call is Buy more" },
     { id: "cap", label: "Market value", align: "right", hideOnMobile: true },
   ];
-  // One scale per column, so each column of bars reads as one chart.
-  const domains = {
-    day: barDomain(stats.map((stat) => stat.change.day_pct)),
-    m1: barDomain(stats.map((stat) => stat.change.ret_1m)),
-    ytd: barDomain(stats.map((stat) => stat.change.ret_ytd)),
+  // One scale per column, so each column's tints compare.
+  const scale = {
+    day: strongest(stats.map((stat) => stat.change.day_pct)),
+    m1: strongest(stats.map((stat) => stat.change.ret_1m)),
+    ytd: strongest(stats.map((stat) => stat.change.ret_ytd)),
   };
-  // The ticks on the Rising and Buy more bars: the same shares over every stock in every sector.
+  // The same two shares over every stock, said once in the title row for the Rising and Buy more columns.
   const everyRow = [...groups.values()].flatMap((group) => group.rows);
   const dayKnown = everyRow.filter((row) => typeof row.day_pct === "number" && Number.isFinite(row.day_pct));
   const risingAll = dayKnown.length ? Math.round((dayKnown.filter((row) => (row.day_pct as number) > 0).length / dayKnown.length) * 100) : null;
@@ -117,11 +96,11 @@ export default async function SectorsPage() {
           {stat.name}
         </Link>,
         <span key="n" className={`${NUM} text-[13.5px]`}>{stat.count}</span>,
-        <ReturnCell key="d" value={stat.change.day_pct} domain={domains.day} />,
-        <ReturnCell key="m" value={stat.change.ret_1m} domain={domains.m1} />,
-        <ReturnCell key="y" value={stat.change.ret_ytd} domain={domains.ytd} phone />,
-        <ShareCell key="a" pct={stat.advancing === null ? null : Math.round(stat.advancing)} average={risingAll} />,
-        <ShareCell key="c" pct={addShare} average={buyMoreAll} />,
+        <ReturnCell key="d" value={stat.change.day_pct} max={scale.day} />,
+        <ReturnCell key="m" value={stat.change.ret_1m} max={scale.m1} />,
+        <ReturnCell key="y" value={stat.change.ret_ytd} max={scale.ytd} />,
+        <ShareCell key="a" pct={stat.advancing === null ? null : Math.round(stat.advancing)} />,
+        <ShareCell key="c" pct={addShare} />,
         <span key="v" className={`${NUM} text-[13.5px]`}>{fmtCompact(stat.marketCap, "$")}</span>,
       ],
       sort: [stat.name, stat.count, stat.change.day_pct ?? null, stat.change.ret_1m ?? null, stat.change.ret_ytd ?? null, stat.advancing, addShare, stat.marketCap],
@@ -137,9 +116,13 @@ export default async function SectorsPage() {
         meta={<SourceLine source="Prices and company data" asOf={coverage.priceDay ? closeWords(coverage.priceDay, fmtDay(coverage.priceDay, true)) : undefined} />}
         actions={
           <span className="flex items-center gap-4">
-            <AverageKey rising={risingAll} buyMore={buyMoreAll} />
+            {risingAll !== null ? (
+              <span className={`${NUM} text-[13px] text-oa-muted-fg max-sm:hidden`}>
+                {risingAll}% of all stocks rose{buyMoreAll !== null ? `, ${buyMoreAll}% are Buy more` : ""}
+              </span>
+            ) : null}
             <Link prefetch={false} href="/heatmap" className="text-[13px] font-medium text-oa-primary hover:underline">
-              Heat map →
+              Heat map
             </Link>
           </span>
         }

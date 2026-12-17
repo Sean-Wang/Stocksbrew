@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { Delta, FOCUS, NUM, Panel, fmtMoney } from "@/components/oa/kit";
+import { Delta, FOCUS, NUM, fmtMoney } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { StockLogo } from "@/components/stock-logo";
 import { ToneColumns } from "@/components/wire/tone-columns";
 import { newsHeadline } from "@/lib/headline-short";
@@ -65,7 +66,7 @@ export function HeadlineLine({ item, companyName = "", className = "" }: { item:
   const source = `${item.source || "Unknown source"}${item.sourceKind === "press_release" ? ", release" : ""} · ${when(item.publishedAt)}`;
   return (
     <a href={item.url} target="_blank" rel="noopener noreferrer" title={source} className={`group block rounded ${FOCUS} ${className}`}>
-      <span className="block text-pretty text-[14.5px] leading-5 text-oa-fg group-hover:underline">{headlineWords(item.title, companyName)}</span>
+      <span className="block text-pretty text-[15px] leading-[21px] text-oa-fg group-hover:underline">{headlineWords(item.title, companyName)}</span>
       <span className="sr-only"> ({source})</span>
     </a>
   );
@@ -128,7 +129,7 @@ export function TalkedAbout({ rows, filters, className = "" }: { rows: StockBuzz
             <span className={`${NUM} text-[12.5px] text-oa-muted-fg [grid-area:rank]`}>{place}</span>
             <span className="flex min-w-0 items-center gap-2 [grid-area:stock]">
               <StockLogo ticker={row.ticker} size={18} eager={index < 5} atOnce />
-              <span className={`${NUM} text-[14px] font-medium text-oa-fg`}>{row.ticker}</span>
+              <span className={`${NUM} text-[14px] font-semibold text-oa-fg`}>{row.ticker}</span>
             </span>
             {toned ? (
               <span className="min-w-0 [grid-area:tone] [@container(min-width:28rem)]:text-right">
@@ -148,7 +149,7 @@ export function TalkedAbout({ rows, filters, className = "" }: { rows: StockBuzz
             {day ? <span className="whitespace-nowrap text-right leading-[18px] [grid-area:day] [@container(min-width:28rem)]:hidden">{day}</span> : null}
           </span>
           {/* The top story, whole and in sentence case, so the row says what the talk is about. */}
-          {row.lead ? <span className="mt-0.5 block text-pretty pl-[2rem] text-[13px] leading-[19px] text-oa-muted-fg">{buzzHighlight(row)}</span> : null}
+          {row.lead ? <span className="mt-0.5 block text-pretty pl-[2rem] text-[14px] leading-5 text-oa-fg">{buzzHighlight(row)}</span> : null}
         </Link>
       </li>
     );

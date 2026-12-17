@@ -23,7 +23,7 @@ import { HeroDemo, HeroDemoGhost } from "./landing/hero-demo";
 import { HeroHeadline } from "./landing/hero-headline";
 import { OnePlace } from "./landing/one-place";
 import { PlansSection } from "./landing/plans-section";
-import { BAND_PAD, Band, Muted, SectionHead } from "./landing/shared";
+import { BAND_PAD, Band, H2, Muted, SectionHead } from "./landing/shared";
 import { LandingTaste } from "./landing/taste";
 import Image from "next/image";
 import Link from "next/link";
@@ -92,11 +92,11 @@ export async function OaLanding() {
     <main className={`oa-landing ${interTight.variable} min-w-0 flex-grow overflow-x-clip`}>
       <OaSiteHeader variant="marketing" />
 
-      {/* The page as bands on one grid (council, Nov 18, after tradytics): hairlines between bands and, from xl, along the
-          frame's edges. Centred two-tone headings, nothing under them (owner rule 8). */}
+      {/* The page as bands on one grid (council, Nov 18, after tradytics): hairlines between bands. Two-tone
+          headings on the left edge, nothing under them (owner rule 8). */}
       {/* The hero, centred: the headline and the taste's search (type a stock, read our call on it), then today's
           stand-out calls as a window of the app. The visitor's own picks take the window's place. */}
-      <Band first className="pb-12 pt-10 sm:pb-[72px] sm:pt-16">
+      <Band first className="pb-14 pt-12 sm:pb-24 sm:pt-20">
         <LandingTaste
           lead={<HeroHeadline lead={HERO_HEADLINE_LEAD} emphasis={HERO_HEADLINE_EMPHASIS} />}
           demo={
@@ -115,7 +115,7 @@ export async function OaLanding() {
         <AgentLoopSection />
       </Suspense>
 
-      {/* What else the agent watches, as a bento of real results: a filing that changed its risks, a reason with a
+      {/* What else the agent watches, as real results: a filing that changed its risks, a reason with a
           number, a theme's basket replayed, a thesis rolled up. */}
       <Suspense fallback={<AgentWatchGhost />}>
         <AgentWatchSection />
@@ -131,7 +131,7 @@ export async function OaLanding() {
           href="/portfolio"
           hrefLabel="Add your stocks"
         />
-        <Suspense fallback={<div className="oa-surface h-80 animate-pulse border border-oa-border bg-oa-card motion-reduce:animate-none" aria-hidden="true" />}>
+        <Suspense fallback={<div className="h-80 animate-pulse rounded-lg bg-oa-secondary motion-reduce:animate-none" aria-hidden="true" />}>
           <OnePlace />
         </Suspense>
       </Band>
@@ -155,61 +155,61 @@ export async function OaLanding() {
       ) : null}
 
       <Band className={BAND_PAD}>
-        <div className="flex flex-col gap-12 sm:gap-[72px]">
-          <section id="faq" aria-labelledby="faq-title" className="scroll-mt-24">
-            <h2 id="faq-title" className="text-center text-[24px] font-medium tracking-tight text-oa-fg sm:text-[28px]">
-              Questions
-            </h2>
-            {/* Native details/summary: no script, keyboard and screen readers work, the answers stay in the HTML. */}
-            <div className="mx-auto mt-6 max-w-[44rem] divide-y divide-oa-border border-y border-oa-border">
-              {FAQS.map((item) => (
-                <details key={item.q} className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16px] font-medium leading-6 text-oa-fg outline-none transition-colors hover:text-oa-fg/80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-fg/20 [&::-webkit-details-marker]:hidden">
-                    {item.q}
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-5 shrink-0 text-oa-muted-fg transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none">
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  </summary>
-                  <div className="pb-4 pr-9 text-pretty text-[15px] leading-6 text-oa-muted-fg">{item.a}</div>
-                </details>
-              ))}
-            </div>
-          </section>
+        <section id="faq" aria-labelledby="faq-title" className="grid scroll-mt-24 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12">
+          <h2 id="faq-title" className={H2}>
+            Questions
+          </h2>
+          {/* Native details/summary: no script, keyboard and screen readers work, the answers stay in the HTML. */}
+          <div className="min-w-0 divide-y divide-oa-border border-y border-oa-border">
+            {FAQS.map((item) => (
+              <details key={item.q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] font-medium leading-6 text-oa-fg outline-none transition-colors hover:text-oa-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-fg/20 [&::-webkit-details-marker]:hidden">
+                  {item.q}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-5 shrink-0 text-oa-muted-fg transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <div className="max-w-[62ch] pb-6 pr-9 text-pretty text-[16px] leading-[26px] text-oa-muted-fg">{item.a}</div>
+              </details>
+            ))}
+          </div>
+        </section>
+      </Band>
 
-          {/* Last, the person behind it (owner, Nov 15), in their own words from the About page, and that the code is open. */}
-          <section id="maker" aria-labelledby="maker-title" className="scroll-mt-24">
-            <h2 id="maker-title" className="text-center text-[24px] font-medium tracking-tight text-oa-fg sm:text-[28px]">
-              Why I built it
-            </h2>
-            <figure className="oa-surface mx-auto mt-6 max-w-[44rem] border border-oa-border bg-oa-card p-5 sm:p-7">
-              <blockquote className="flex flex-col gap-3 text-pretty text-[16px] leading-7 text-oa-fg sm:text-[17px]">
-                {ABOUT_WHY.map((text) => (
-                  <p key={text.slice(0, 24)}>{text}</p>
-                ))}
-              </blockquote>
-              <figcaption className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <span className="flex items-center gap-3">
-                  <Image src="/founder.jpg" alt="" width={44} height={44} unoptimized className="size-11 shrink-0 rounded-full object-cover" />
-                  <span className="min-w-0 whitespace-nowrap">
-                    <span className="block text-[15px] font-medium leading-5 text-oa-fg">Tarun Tomar</span>
-                    <span className="block text-[13.5px] leading-5 text-oa-muted-fg">The person behind stocksbrew</span>
-                  </span>
+      {/* Last, the person behind it (owner, Nov 15), in their own words from the About page, and that the code is open. */}
+      <Band tone="charcoal" className={BAND_PAD}>
+        <section id="maker" aria-labelledby="maker-title" className="grid scroll-mt-24 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12">
+          <h2 id="maker-title" className={H2}>
+            Why I built it
+          </h2>
+          <figure className="min-w-0">
+            <blockquote className="flex flex-col gap-5 text-pretty text-[19px] leading-[1.5] tracking-[-0.015em] text-oa-fg sm:text-[23px]">
+              {ABOUT_WHY.map((text) => (
+                <p key={text.slice(0, 24)}>{text}</p>
+              ))}
+            </blockquote>
+            <figcaption className="mt-10 flex flex-col gap-5 border-t border-oa-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex items-center gap-3">
+                <Image src="/founder.jpg" alt="" width={44} height={44} unoptimized className="size-11 shrink-0 rounded-full object-cover" />
+                <span className="min-w-0 whitespace-nowrap">
+                  <span className="block text-[15px] font-medium leading-5 text-oa-fg">Tarun Tomar</span>
+                  <span className="block text-[13.5px] leading-5 text-oa-muted-fg">The person behind stocksbrew</span>
                 </span>
-                <span className="flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-nowrap text-[14.5px] leading-6">
-                  <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${NOTE_LINK}`}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 fill-current">
-                      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-                    </svg>
-                    Open source on GitHub
-                  </a>
-                  <a href={`mailto:${CONTACT_EMAIL}`} className={NOTE_LINK}>
-                    Email me
-                  </a>
-                </span>
-              </figcaption>
-            </figure>
-          </section>
-        </div>
+              </span>
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-nowrap text-[14.5px] leading-6">
+                <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${NOTE_LINK}`}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 fill-current">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+                  </svg>
+                  Open source on GitHub
+                </a>
+                <a href={`mailto:${CONTACT_EMAIL}`} className={NOTE_LINK}>
+                  Email me
+                </a>
+              </span>
+            </figcaption>
+          </figure>
+        </section>
       </Band>
     </main>
   );

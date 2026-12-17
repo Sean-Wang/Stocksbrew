@@ -100,9 +100,9 @@ export default function DocsGuidePage({ params }: Props) {
       />
       <article>
         <Crumbs items={[{ label: "Docs", href: "/docs" }, { label: section.title, href: `/docs/${section.id}` }, { label: `${position} of ${siblings.length}` }]} />
-        <header className="mb-6">
-          <h1 className="text-balance text-[24px] font-semibold leading-8 tracking-[-0.01em] text-oa-fg sm:text-[28px] sm:leading-9">{guide.title}</h1>
-          <p className="mt-2 text-pretty text-[17px] leading-7 text-oa-muted-fg">{guide.summary}</p>
+        <header className="mb-8">
+          <h1 className="text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.042em] text-oa-fg sm:text-[44px] sm:leading-[1.05]">{guide.title}</h1>
+          <p className="mt-4 text-pretty text-[18px] leading-7 text-oa-muted-fg">{guide.summary}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <p className="text-[12.5px] leading-4 text-oa-muted-fg">
               {guide.tool ? "Calculator" : `${readingMinutes(guide)} min read`}
@@ -110,7 +110,7 @@ export default function DocsGuidePage({ params }: Props) {
             {guide.surface ? (
               <AppLink
                 href={guide.surface.href}
-                className={`inline-flex h-8 items-center gap-1 rounded-md border border-oa-border bg-oa-card px-2.5 text-[14px] font-medium text-oa-fg hover:bg-oa-accent ${FOCUS}`}
+                className={`oa-btn-outline inline-flex h-8 items-center gap-1 rounded-lg px-3 text-[14px] font-medium ${FOCUS}`}
               >
                 {guide.surface.label}
                 <span aria-hidden="true">→</span>
@@ -133,10 +133,10 @@ export default function DocsGuidePage({ params }: Props) {
             <h2 id="related" className="oa-label mb-2">
               Read next
             </h2>
-            <ul className="oa-surface border border-oa-border bg-oa-card">
+            <ul className="border-y border-oa-border">
               {related.map((item) => (
                 <li key={guideHref(item)} className="border-b border-oa-border last:border-b-0">
-                  <Link prefetch={false} href={guideHref(item)} className={`group block px-4 py-2.5 hover:bg-oa-accent ${FOCUS}`}>
+                  <Link prefetch={false} href={guideHref(item)} className={`group block px-2 py-3 hover:bg-oa-accent ${FOCUS}`}>
                     <span className="block text-[15px] font-medium leading-6 text-oa-fg group-hover:underline">{item.title}</span>
                     <span className="block text-pretty text-[13.5px] leading-5 text-oa-muted-fg">{item.summary}</span>
                   </Link>

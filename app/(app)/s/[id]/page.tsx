@@ -71,8 +71,8 @@ export default async function SharePage({ params }: Params) {
         </p>
         <ShareCardView card={share.card} path={`/s/${share.id}`} />
         {owner ? <DeleteShare id={share.id} /> : null}
-        <section className="flex flex-col gap-3 rounded-xl border border-oa-border bg-oa-card px-4 py-4 sm:px-5">
-          <h1 className="text-[18px] font-semibold leading-6 text-oa-fg">See this for your own stocks</h1>
+        <section className="flex flex-col gap-3 border-t border-oa-border px-2 pt-5 sm:px-0">
+          <h1 className="text-[22px] font-semibold leading-7 text-oa-fg">See this for your own stocks</h1>
           <p className="text-pretty text-[14.5px] leading-[22px] text-oa-muted-fg">{WHAT[share.card.kind]}</p>
           <p className="text-pretty text-[14.5px] leading-[22px] text-oa-muted-fg">
             Start with the example portfolio, then sign in and add your holdings. It is free, and nothing connects to your broker.
@@ -80,7 +80,7 @@ export default async function SharePage({ params }: Params) {
           <div>
             <Link
               href={cta.href}
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg hover:opacity-90"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg hover:opacity-90"
             >
               See this for your own stocks
             </Link>

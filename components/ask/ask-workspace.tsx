@@ -972,7 +972,7 @@ export function AskWorkspace({
         event.preventDefault();
         ask(input, "typed");
       }}
-      className={`flex items-end gap-2 rounded-[22px] border border-oa-border bg-oa-card ${panel ? "p-1.5 pl-3.5" : "p-2 pl-4"} shadow-[0_1px_0_rgba(0,0,0,0.02),0_8px_24px_-12px_rgba(60,40,20,0.25)] focus-within:border-[color-mix(in_srgb,var(--oa-fg)_30%,transparent)]`}
+      className={`flex items-end gap-2 rounded-[14px] border border-oa-border-strong bg-oa-card ${panel ? "p-1.5 pl-3.5" : "p-2 pl-4"} focus-within:border-[color-mix(in_srgb,var(--oa-fg)_30%,transparent)]`}
     >
       <label htmlFor={inputId} className="sr-only">
         Ask a question
@@ -1003,7 +1003,7 @@ export function AskWorkspace({
             inputRef.current?.focus();
           }}
           aria-label="Stop the answer"
-          className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-oa-fg text-oa-page transition-opacity hover:opacity-85 ${FOCUS}`}
+          className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-oa-fg text-oa-page transition-opacity hover:opacity-85 ${FOCUS}`}
         >
           <span className="size-2.5 rounded-[2px] bg-current" aria-hidden="true" />
         </button>
@@ -1012,7 +1012,7 @@ export function AskWorkspace({
           type="submit"
           disabled={!input.trim()}
           aria-label="Ask"
-          className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-oa-primary text-oa-primary-fg transition-opacity hover:opacity-90 disabled:cursor-default ${FOCUS}`}
+          className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-oa-primary text-oa-primary-fg transition-opacity hover:opacity-90 disabled:cursor-default ${FOCUS}`}
         >
           <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true">
             <path d="M7 11.5v-9M3.2 6.2 7 2.4l3.8 3.8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -1161,7 +1161,7 @@ export function AskWorkspace({
       <aside className="hidden lg:block">
         {/* At most a screen tall, never at least one: a fixed height here held a short page (signed out, the examples
             only) a screen tall, with an empty band before the footer. A long list still scrolls inside the rail. */}
-        <div className="sticky top-7 flex max-h-[calc(100dvh-5.5rem)] flex-col">
+        <div className="sticky top-[calc(var(--oa-bar-h,0px)+1.75rem)] flex max-h-[calc(100dvh-var(--oa-bar-h,0px)-5.5rem)] flex-col">
           <Rail signedIn={signedIn} conversations={conversations} current={conversationId} onOpen={(id) => void open(id)} onNew={startNew} onSignIn={() => void signIn()} allowance={allowance} plan={plan} />
         </div>
       </aside>
@@ -1197,9 +1197,9 @@ export function AskWorkspace({
         {empty ? (
           <div className="sm:pt-[5vh]">
             {/* The box is the page: the title sits right on top of it and everything else is below. */}
-            <h1 className="mb-3 text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">Ask about a stock, an idea or your portfolio</h1>
+            <h1 className="mb-3 text-balance text-[22px] font-semibold leading-7 tracking-[-0.04em] text-oa-fg sm:text-[28px] sm:leading-[34px]">Ask about a stock, an idea or your portfolio</h1>
             {parsedContext ? (
-              <div className="sticky top-[52px] z-20 -mx-1 mb-1 bg-[linear-gradient(to_bottom,var(--oa-page)_80%,transparent)] px-1 pb-2 pt-1 lg:top-0 lg:pt-3">
+              <div className="sticky top-[var(--oa-bar-h,0px)] z-20 -mx-1 mb-1 bg-[linear-gradient(to_bottom,var(--oa-page)_80%,transparent)] px-1 pb-2 pt-1 lg:pt-3">
                 <ContextPin
                   context={parsedContext}
                   messages={messages}
@@ -1254,7 +1254,7 @@ export function AskWorkspace({
             <h1 className="sr-only">Ask</h1>
             {/* The item this conversation started from stays in view while it scrolls, under the phone's top bar. */}
             {parsedContext && !pinHidden ? (
-              <div ref={pinRef} className="sticky top-[52px] z-20 -mx-1 bg-[linear-gradient(to_bottom,var(--oa-page)_80%,transparent)] px-1 pb-3 pt-1 lg:top-0 lg:pt-3">
+              <div ref={pinRef} className="sticky top-[var(--oa-bar-h,0px)] z-20 -mx-1 bg-[linear-gradient(to_bottom,var(--oa-page)_80%,transparent)] px-1 pb-3 pt-1 lg:pt-3">
                 <ContextPin context={parsedContext} messages={messages} dismissLabel="Hide this" onDismiss={() => setPinHidden(true)} />
               </div>
             ) : null}
@@ -1265,7 +1265,7 @@ export function AskWorkspace({
                   <section
                     key={exchange.question.id}
                     ref={latest ? lastRef : undefined}
-                    className={`scroll-mt-[calc(var(--ask-pin-h,0px)+4rem)] py-6 lg:scroll-mt-[calc(var(--ask-pin-h,0px)+1.5rem)] first:pt-1 ${latest ? "min-h-[calc(100dvh-17rem)] lg:min-h-[calc(100dvh-13rem)]" : ""}`}
+                    className={`scroll-mt-[calc(var(--ask-pin-h,0px)+4rem)] py-6 lg:scroll-mt-[calc(var(--ask-pin-h,0px)+var(--oa-bar-h,0px)+1.5rem)] first:pt-1 ${latest ? "min-h-[calc(100dvh-17rem)] lg:min-h-[calc(100dvh-13rem-var(--oa-bar-h,0px))]" : ""}`}
                   >
                     {/* ph-no-capture keeps the question text out of session replay and autocapture. */}
                     <h2 className="ph-no-capture mb-4 line-clamp-4 whitespace-pre-wrap text-pretty text-[20px] font-medium leading-7 tracking-tight text-oa-fg sm:text-[22px]">

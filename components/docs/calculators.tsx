@@ -78,7 +78,7 @@ function Field({
 
 function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (id: T) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-md bg-oa-bg p-0.5">
+    <div role="group" aria-label={label} className="inline-flex rounded-md border border-oa-border bg-oa-side p-0.5">
       {options.map((option) => (
         <button
           key={option.id}
@@ -86,7 +86,7 @@ function Toggle<T extends string>({ value, options, onChange, label }: { value: 
           aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}
           className={`h-7 cursor-pointer rounded px-2.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
-            value === option.id ? "bg-oa-card font-medium text-oa-fg shadow-[0_0_0_1px_var(--oa-border)]" : "text-oa-muted-fg hover:text-oa-fg"
+            value === option.id ? "bg-oa-raised font-medium text-oa-fg" : "text-oa-muted-fg hover:text-oa-fg"
           }`}
         >
           {option.label}

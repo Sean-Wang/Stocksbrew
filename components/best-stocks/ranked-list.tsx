@@ -19,8 +19,8 @@ function CallWord({ call }: { call: RankedStock["call"] }) {
   const color = CALL_COLOR[call];
   return (
     <span
-      className="inline-flex h-6 items-center whitespace-nowrap rounded-full border px-2 text-[12.5px] font-semibold"
-      style={{ color, borderColor: `color-mix(in srgb, ${color} 40%, transparent)`, background: `color-mix(in srgb, ${color} 9%, transparent)` }}
+      className="inline-flex h-6 items-center whitespace-nowrap rounded-md px-2 text-[13px] font-semibold"
+      style={{ color, background: `color-mix(in srgb, ${color} 11%, transparent)` }}
     >
       {CALL_PLAIN[call]}
     </span>
@@ -32,7 +32,7 @@ export function RankedList({ built }: { built: BuiltList }) {
   const cols = "grid-cols-[1.25rem_minmax(0,1fr)_auto] md:grid-cols-[2rem_minmax(0,1fr)_5.5rem_6rem_6.5rem]";
   return (
     <div>
-      <div aria-hidden="true" className={`hidden ${cols} gap-x-4 border-b border-oa-border bg-oa-bg px-4 py-1.5 text-[12.5px] leading-4 text-oa-muted-fg md:grid`}>
+      <div aria-hidden="true" className={`hidden ${cols} gap-x-4 border-b border-oa-border px-4 py-2 text-[13px] leading-4 text-oa-muted-fg md:grid`}>
         <span>#</span>
         <span>Stock</span>
         <span className="text-right">Price</span>

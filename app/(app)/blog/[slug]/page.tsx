@@ -93,18 +93,18 @@ export default function BlogPostPage({ params }: Props) {
         ]}
       />
       <article>
-        <nav aria-label="Breadcrumb" className="oa-mono mb-3 flex flex-wrap items-center gap-x-1.5 text-[11.5px] uppercase tracking-[0.06em] text-oa-muted-fg">
+        <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-x-1.5 text-[13px] text-oa-muted-fg">
           <Link prefetch={false} href="/blog" className={`rounded hover:text-oa-fg ${FOCUS}`}>
             Blog
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="text-oa-label">{post.category}</span>
+          <span>{post.category}</span>
         </nav>
 
         <header className="mb-8 border-b border-oa-border pb-6">
-          <h1 className="text-balance text-[30px] font-medium leading-[1.12] tracking-tight text-oa-fg sm:text-[38px]">{post.title}</h1>
-          <p className="mt-3 text-pretty text-[17.5px] leading-7 text-oa-muted-fg">{post.lede ?? post.description}</p>
-          <p className="oa-mono mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] leading-4 text-oa-muted-fg">
+          <h1 className="text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.042em] text-oa-fg sm:text-[44px] sm:leading-[1.05]">{post.title}</h1>
+          <p className="mt-4 text-pretty text-[18px] leading-7 text-oa-muted-fg">{post.lede ?? post.description}</p>
+          <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] leading-4 text-oa-muted-fg">
             <span>
               By{" "}
               <a href={AUTHOR_PATH} rel="author" className="underline decoration-oa-border underline-offset-2 hover:text-oa-fg">
@@ -128,7 +128,7 @@ export default function BlogPostPage({ params }: Props) {
 
         {showFaqs ? (
           <section id="faq" aria-labelledby="faq-h" className="mt-12 scroll-mt-24 border-t border-oa-border pt-7">
-            <h2 id="faq-h" className="text-[23px] font-medium leading-8 tracking-tight text-oa-fg">
+            <h2 id="faq-h" className="text-[26px] font-semibold leading-8 tracking-[-0.035em] text-oa-fg">
               Questions
             </h2>
             <dl className="mt-3">
@@ -143,7 +143,7 @@ export default function BlogPostPage({ params }: Props) {
         ) : null}
 
         <footer className="mt-12 flex flex-col gap-6">
-          <div className="oa-surface border border-oa-border bg-oa-card px-4 py-3">
+          <div className="border-y border-oa-border py-4">
             <p className="oa-caption mb-1">How this was made</p>
             <p className="text-pretty text-[14.5px] leading-6 text-oa-fg/85">
               Tarun reviewed this article for product accuracy and usefulness. A model may have helped with structure or editing. Material facts should be checked
@@ -174,10 +174,10 @@ export default function BlogPostPage({ params }: Props) {
               <h2 id="more-h" className="oa-label mb-2">
                 Read next
               </h2>
-              <ul className="oa-surface border border-oa-border bg-oa-card">
+              <ul className="border-y border-oa-border">
                 {more.map((item) => (
                   <li key={item.slug} className="border-b border-oa-border last:border-b-0">
-                    <Link prefetch={false} href={`/blog/${item.slug}`} className={`group block px-4 py-2.5 hover:bg-oa-accent ${FOCUS}`}>
+                    <Link prefetch={false} href={`/blog/${item.slug}`} className={`group block px-2 py-3 hover:bg-oa-accent ${FOCUS}`}>
                       <span className="block text-[15px] font-medium leading-6 text-oa-fg group-hover:underline">{item.title}</span>
                       <span className="line-clamp-1 block text-[13.5px] leading-5 text-oa-muted-fg">{item.description}</span>
                     </Link>
@@ -185,9 +185,9 @@ export default function BlogPostPage({ params }: Props) {
                 ))}
                 {compares.map((link) => (
                   <li key={link.href} className="border-b border-oa-border last:border-b-0">
-                    <AppLink href={link.href} className={`group flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-oa-accent ${FOCUS}`}>
+                    <AppLink href={link.href} className={`group flex items-center justify-between gap-3 px-2 py-3 hover:bg-oa-accent ${FOCUS}`}>
                       <span className="text-[15px] font-medium leading-6 text-oa-fg group-hover:underline">stocksbrew {link.label.replace(/^stocksbrew\s+/i, "")}</span>
-                      <span className="oa-mono text-[10.5px] uppercase tracking-[0.06em] text-oa-label">Comparison</span>
+                      <span className="text-[12.5px] text-oa-muted-fg">Comparison</span>
                     </AppLink>
                   </li>
                 ))}
@@ -195,16 +195,16 @@ export default function BlogPostPage({ params }: Props) {
             </section>
           ) : null}
 
-          <div className="oa-surface flex flex-col gap-3 border border-oa-border bg-oa-bg px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="oa-surface flex flex-col gap-4 bg-oa-secondary px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-[16px] font-medium leading-6 text-oa-fg">Try it on a stock you know</p>
               <p className="text-[14px] leading-5 text-oa-muted-fg">Search any US stock for financials, earnings, filings and news. Free to read.</p>
             </div>
             <div className="flex shrink-0 gap-2">
-              <Link prefetch={false} href="/explore" className={`inline-flex h-9 items-center rounded-lg bg-oa-fg px-3.5 text-[14px] font-medium text-oa-page hover:opacity-90 ${FOCUS}`}>
+              <Link prefetch={false} href="/explore" className={`inline-flex h-9 items-center rounded-lg bg-oa-action px-3.5 text-[14px] font-medium text-oa-action-fg hover:opacity-90 ${FOCUS}`}>
                 Search a stock
               </Link>
-              <Link prefetch={false} href="/docs" className={`inline-flex h-9 items-center rounded-lg border border-oa-border bg-oa-card px-3.5 text-[14px] font-medium text-oa-fg hover:bg-oa-accent ${FOCUS}`}>
+              <Link prefetch={false} href="/docs" className={`oa-btn-outline inline-flex h-9 items-center rounded-lg px-3.5 text-[14px] font-medium ${FOCUS}`}>
                 Read the docs
               </Link>
             </div>

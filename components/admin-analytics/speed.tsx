@@ -16,12 +16,12 @@ import { Box, DeviceIcon, GroupHead } from "./parts";
 
 const TONE: Record<Rating, string> = {
   good: "text-signal-bullish",
-  "needs-work": "text-amber-700 dark:text-amber-400",
+  "needs-work": "text-oa-label",
   poor: "text-signal-bearish",
 };
-const STROKE: Record<Rating, string> = { good: "var(--signal-bullish)", "needs-work": "#d97706", poor: "var(--signal-bearish)" };
-const FILL: Record<Rating, string> = { good: "bg-signal-bullish", "needs-work": "bg-amber-500", poor: "bg-signal-bearish" };
-const OPS_TONE: Record<OpsStatus, string> = { ok: "text-oa-fg", unknown: "text-oa-fg", warn: "text-amber-700 dark:text-amber-400", fail: "text-signal-bearish" };
+const STROKE: Record<Rating, string> = { good: "var(--signal-bullish)", "needs-work": "var(--oa-label)", poor: "var(--signal-bearish)" };
+const FILL: Record<Rating, string> = { good: "bg-signal-bullish", "needs-work": "bg-oa-label", poor: "bg-signal-bearish" };
+const OPS_TONE: Record<OpsStatus, string> = { ok: "text-oa-fg", unknown: "text-oa-fg", warn: "text-oa-label", fail: "text-signal-bearish" };
 
 const NAMES: Record<MetricId, string> = { lcp: "Largest paint", inp: "Tap response", cls: "Layout shift", ttfb: "First byte", fcp: "First paint" };
 const SHORT: Record<MetricId, string> = { lcp: "LCP", inp: "INP", cls: "CLS", ttfb: "TTFB", fcp: "FCP" };
@@ -43,7 +43,7 @@ function href(range: SpeedRange, device: DeviceFilter): string {
 
 function Segmented<T extends string>({ label, items, current, link }: { label: string; items: Record<T, string>; current: T; link: (id: T) => string }) {
   return (
-    <nav aria-label={label} className="inline-flex h-9 shrink-0 items-stretch rounded-md border border-oa-border bg-oa-bg p-0.5 lg:h-8">
+    <nav aria-label={label} className="inline-flex h-9 shrink-0 items-stretch gap-0.5 lg:h-8">
       {(Object.keys(items) as T[]).map((id) => (
         <Link
           key={id}
@@ -51,8 +51,8 @@ function Segmented<T extends string>({ label, items, current, link }: { label: s
           prefetch={false}
           replace
           aria-current={id === current ? "page" : undefined}
-          className={`inline-flex items-center rounded px-2.5 text-[13.5px] transition-colors ${
-            id === current ? "bg-oa-card font-medium text-oa-fg shadow-[0_0_0_1px_var(--oa-border)]" : "text-oa-muted-fg hover:text-oa-fg"
+          className={`inline-flex items-center rounded-[7px] px-2.5 text-[13.5px] transition-colors ${
+            id === current ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
           }`}
         >
           {items[id]}

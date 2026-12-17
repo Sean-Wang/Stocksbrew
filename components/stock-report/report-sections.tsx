@@ -1,10 +1,10 @@
 "use client";
 
-import { LockIcon } from "./primitives";
+import { tabsOf } from "./primitives";
 import { memo, type ComponentType } from "react";
 
 import type { SectionId } from "./primitives";
-import { SectionTabs } from "./section-tabs";
+import { SectionPanels } from "./section-tabs";
 import {
   EarningsSection,
   FinancialsSection,
@@ -35,27 +35,27 @@ const VIEWS: Record<SectionId, ComponentType<{ data: SectionData; signals?: Sign
 };
 
 /**
- * The deeper report, one part at a time, drawn in the browser from
- * `SectionData` (types.ts). The server sends the first tab's markup and the
- * data once; the other tabs are drawn from that data (section-tabs.tsx), so
- * their markup never travels.
+ * The deeper report, one part at a time, drawn in the browser from `SectionData` (types.ts). The server sends the
+ * overview's markup and the data once; the other tabs are drawn from that data (section-tabs.tsx), so their markup
+ * never travels.
  */
 export function ReportSections({
   sections,
+  overview,
   data,
   signals = null,
 }: {
-  sections: Array<{ id: SectionId; label: string; count: number | null; tone?: TabTone | null; locked?: boolean }>;
+  sections: Array<{ id: SectionId; label: string; locked?: boolean }>;
+  /** Whether the overview has a deeper section of its own (its tab is always there: it is the page). */
+  overview: boolean;
   data: SectionData;
   /** The page's good and watch signals by id (lib/stock-signals.ts), one shared result for every tab. */
   signals?: SignalsProp;
 }) {
   return (
-    <SectionTabs
-      // No mark after each tab's label (owner rule 1: nothing repeated on every tab); the header's good and to-watch
-      // chips already say it once.
-      // A tab whose detail is held back for this reader carries a small lock (owner, Nov 30), the only mark a tab has.
-      sections={sections.map((section) => (section.locked ? { ...section, mark: <span className="text-oa-muted-fg" aria-label="Locked"><LockIcon size={12} /></span> } : section))}
+    <SectionPanels
+      tabs={tabsOf(sections)}
+      sections={sections.map((section) => section.id).filter((id) => id !== "overview" || overview)}
       renderPanel={(id) => {
         const View = VIEWS[id as SectionId];
         return View ? <View data={data} signals={signals} /> : null;

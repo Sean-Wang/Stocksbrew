@@ -9,7 +9,7 @@ export function MarketsPageFrame({ children }: { children: React.ReactNode }) {
   return (
     <main className={`oa-landing ${uiFont.variable} min-w-0 flex-grow overflow-x-clip`}>
       <OaSiteHeader />
-      <div className="oa-page-frame mx-auto flex w-full max-w-[76rem] flex-col gap-4 px-2 pb-24 pt-3 sm:px-6 sm:pt-4 lg:pb-10 lg:pt-6">{children}</div>
+      <div className="oa-page-frame mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-2 pb-24 pt-3 sm:px-6 sm:pt-4 lg:pb-10 lg:pt-6">{children}</div>
     </main>
   );
 }
@@ -17,16 +17,16 @@ export function MarketsPageFrame({ children }: { children: React.ReactNode }) {
 /** "Markets / ETFs / SPY" */
 export function Crumbs({ items }: { items: Array<{ label: string; href?: string }> }) {
   return (
-    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12.5px] leading-4 text-oa-muted-fg">
+    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] leading-4 text-oa-muted-fg">
       {items.map((item, index) => (
         <React.Fragment key={item.label}>
           {index > 0 ? <span aria-hidden="true">/</span> : null}
           {item.href ? (
-            <AppLink href={item.href} className="underline decoration-oa-border underline-offset-2 outline-none hover:text-oa-fg focus-visible:text-oa-fg">
+            <AppLink href={item.href} className="rounded outline-none hover:text-oa-fg hover:underline focus-visible:text-oa-fg focus-visible:underline">
               {item.label}
             </AppLink>
           ) : (
-            <span aria-current="page" className="text-oa-fg">
+            <span aria-current="page" className="text-oa-fg first-letter:uppercase">
               {item.label}
             </span>
           )}
@@ -47,11 +47,11 @@ export function Stat({ label, value, sub, title }: StatProps) {
   if (!hasValue(value)) return null;
   return (
     <div
-      className="flex min-w-0 grow basis-1/2 flex-col gap-0.5 px-4 py-3 shadow-[1px_0_0_0_var(--oa-border),0_1px_0_0_var(--oa-border)] sm:basis-1/3 lg:basis-[calc(100%/var(--stat-cols))]"
+      className="flex min-w-0 grow basis-1/2 flex-col gap-0.5 px-4 py-3.5 shadow-[1px_0_0_0_var(--oa-border),0_1px_0_0_var(--oa-border)] sm:basis-1/3 lg:basis-[calc(100%/var(--stat-cols))]"
       title={title}
     >
       <dt className="oa-caption truncate">{label}</dt>
-      <dd className="oa-mono truncate text-[15px] font-medium leading-[22px] tabular-nums text-oa-fg">{value}</dd>
+      <dd className="truncate text-[18px] font-semibold leading-6 tracking-[-0.03em] tabular-nums text-oa-fg">{value}</dd>
       {sub ? <dd className="truncate text-[12.5px] leading-4 text-oa-muted-fg">{sub}</dd> : null}
     </div>
   );
@@ -69,12 +69,13 @@ export function StatGrid({ children }: { children: React.ReactNode }) {
   if (shown === 0) return null;
   const cols = Math.ceil(shown / Math.ceil(shown / 6));
   return (
-    <dl
-      className="oa-surface flex flex-wrap overflow-hidden border border-oa-border bg-oa-card"
-      style={{ "--stat-cols": cols } as React.CSSProperties}
-    >
-      {children}
-    </dl>
+    // Straight on the page between two hairlines; the grid is wider than its frame by one cell's padding on the left, so
+    // the first label lines up with the text above it.
+    <div className="overflow-hidden border-y border-oa-border">
+      <dl className="-ml-2 flex flex-wrap sm:-ml-4" style={{ "--stat-cols": cols } as React.CSSProperties}>
+        {children}
+      </dl>
+    </div>
   );
 }
 

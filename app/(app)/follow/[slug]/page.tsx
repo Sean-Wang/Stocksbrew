@@ -79,8 +79,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const TH =
-  "oa-mono px-3 py-2 text-[11px] font-normal uppercase tracking-[0.08em] text-oa-muted-fg";
-const TD = "px-3 py-1.5 align-middle";
+  "px-3 py-2 text-[13px] font-normal text-oa-muted-fg";
+const TD = "px-3 py-2 align-middle";
 
 /** Every `ticker` in a profile (positions, changes, options, trades), for one existence read. */
 function tickersIn(value: unknown, out: string[] = []): string[] {
@@ -98,7 +98,7 @@ function tickersIn(value: unknown, out: string[] = []): string[] {
 function StaleNote({ line }: { line: string | null }) {
   if (!line) return null;
   return (
-    <p role="note" className="oa-surface mt-3 border border-oa-border border-l-[3px] border-l-oa-primary bg-oa-card px-4 py-2.5 text-pretty text-[15px] font-medium leading-[22px] text-oa-fg">
+    <p role="note" className="mx-2 mt-4 rounded-lg bg-oa-secondary px-4 py-3 sm:mx-0 text-pretty text-[15px] font-medium leading-[22px] text-oa-fg">
       {line}
     </p>
   );
@@ -170,18 +170,18 @@ function ChangeBadge({ position }: { position: FundPosition }) {
   if (!position.change) return null;
   if (position.change === "held")
     return (
-      <span className="oa-mono text-[11px] text-oa-muted-fg">No change</span>
+      <span className="text-[13px] text-oa-muted-fg">No change</span>
     );
   if (position.change === "new")
     return (
-      <span className={`oa-mono text-[11px] uppercase tracking-[0.06em] ${UP}`}>
+      <span className={`text-[13px] font-medium ${UP}`}>
         New
       </span>
     );
   const up = position.change === "added";
   const pct = position.shares_delta_pct;
   return (
-    <span className={`oa-mono text-[11.5px] ${up ? UP : DOWN}`}>
+    <span className={`oa-mono text-[13px] ${up ? UP : DOWN}`}>
       {up ? "Added" : "Trimmed"}
       {pct != null
         ? ` ${fmtFrac(pct / 100, Math.abs(pct) >= 100 ? 0 : 1)}`
@@ -199,7 +199,6 @@ function PortfolioRows({
   offset: number;
   pages: StockPageSet;
 }) {
-  const top = rows.reduce((max, row) => Math.max(max, row.weight ?? 0), 0) || 1;
   return (
     <>
       {rows.map((position, index) => (
@@ -207,7 +206,7 @@ function PortfolioRows({
           key={`${position.cusip}-${index}`}
           className="border-t border-oa-border"
         >
-          <td className={`${TD} oa-mono w-8 text-[11.5px] text-oa-muted-fg`}>
+          <td className={`${TD} oa-mono w-8 text-[12.5px] text-oa-muted-fg`}>
             {offset + index + 1}
           </td>
           <td className={`${TD} max-w-[11rem] sm:max-w-[13rem]`}>
@@ -229,22 +228,9 @@ function PortfolioRows({
             ) : null}
           </td>
           <td className={`${TD} w-[7.5rem]`}>
-            <div className="flex items-center justify-end gap-2">
-              <span
-                aria-hidden="true"
-                className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-oa-bg sm:block"
-              >
-                <span
-                  className="block h-full rounded-full bg-oa-primary/70"
-                  style={{
-                    width: `${Math.max(3, ((position.weight ?? 0) / top) * 100)}%`,
-                  }}
-                />
-              </span>
-              <span className="oa-mono tabular-nums text-[13px] text-oa-fg">
-                {fmtWeight(position.weight)}
-              </span>
-            </div>
+            <span className="oa-mono block text-right text-[14px] font-medium tabular-nums text-oa-fg">
+              {fmtWeight(position.weight)}
+            </span>
           </td>
           <td
             className={`${TD} oa-mono hidden text-right text-[12.5px] text-oa-fg sm:table-cell`}
@@ -262,7 +248,7 @@ function PortfolioRows({
             <ChangeBadge position={position} />
           </td>
           <td
-            className={`${TD} oa-mono hidden whitespace-nowrap text-right text-[11.5px] text-oa-muted-fg lg:table-cell`}
+            className={`${TD} oa-mono hidden whitespace-nowrap text-right text-[12.5px] text-oa-muted-fg lg:table-cell`}
           >
             {position.held_since
               ? `${position.held_since_is_floor ? "≤ " : ""}${quarterLabel(position.held_since)}`
@@ -276,7 +262,7 @@ function PortfolioRows({
 
 function PortfolioHead() {
   return (
-    <thead className="bg-oa-bg">
+    <thead>
       <tr>
         <th className={`${TH} text-left`}>#</th>
         <th className={`${TH} text-left`}>Holding</th>
@@ -311,11 +297,11 @@ function ChangeList({
     <div className="min-w-0 px-4 py-3">
       <p className="flex items-baseline justify-between gap-2">
         <span
-          className={`oa-mono text-[11px] uppercase tracking-[0.08em] ${tone}`}
+          className={`text-[14px] font-semibold ${tone}`}
         >
           {title}
         </span>
-        <span className="oa-mono text-[11.5px] text-oa-muted-fg">{count}</span>
+        <span className="oa-mono text-[13px] text-oa-muted-fg">{count}</span>
       </p>
       {rows.length === 0 ? (
         <p className="mt-1.5 text-[13px] text-oa-muted-fg">None.</p>
@@ -421,7 +407,7 @@ function FundView({
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-2 sm:px-0">
         <div className="min-w-0">
           <p className="text-[12.5px] leading-4 text-oa-muted-fg">
             <Link prefetch={false} href="/follow" className="underline decoration-oa-border underline-offset-2 hover:text-oa-fg">
@@ -430,7 +416,7 @@ function FundView({
             / Funds
           </p>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
-            <h1 className="text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">
+            <h1 className="text-balance text-[26px] font-semibold leading-8 tracking-[-0.045em] text-oa-fg sm:text-[34px] sm:leading-10">
               {profile.fund}
             </h1>
             <p className="text-[15px] leading-6 text-oa-muted-fg">{profile.manager}</p>
@@ -456,7 +442,7 @@ function FundView({
 
       <StaleNote line={fundStaleLine(profile)} />
 
-      <div className="mt-4">
+      <div className="mt-8">
         <Panel
           title={`Latest filing · ${latest.quarter}`}
           right={
@@ -523,7 +509,7 @@ function FundView({
       </div>
 
       {changes ? (
-        <div className="mt-4 scroll-mt-20" id="changes">
+        <div className="mt-8 scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)]" id="changes">
           <Panel
             title={`What changed in ${latest.quarter}`}
             right={
@@ -584,7 +570,7 @@ function FundView({
         </div>
       ) : null}
 
-      <div className="mt-4 scroll-mt-20" id="portfolio">
+      <div className="mt-8 scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)]" id="portfolio">
         <Panel
           title="Portfolio"
           right={
@@ -594,7 +580,7 @@ function FundView({
             </span>
           }
         >
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto px-1">
             <table className="w-full border-collapse">
               <PortfolioHead />
               <tbody>
@@ -610,7 +596,7 @@ function FundView({
                 </span>
                 <span className="hidden group-open:inline">Show fewer</span>
               </summary>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto px-1">
                 <table className="w-full border-collapse">
                   <tbody>
                     <PortfolioRows rows={rest} offset={20} pages={pages} />
@@ -629,7 +615,7 @@ function FundView({
       </div>
 
       {/* The hypothetical record comes after what the fund owns: holdings first, the backtest second. */}
-      <div className="mt-4">
+      <div className="mt-8">
         <RecordPanel
           performance={profile.performance}
           name={profile.fund}
@@ -639,7 +625,7 @@ function FundView({
       </div>
 
       {profile.options.length > 0 ? (
-        <div className="mt-4">
+        <div className="mt-8">
           <Panel
             title="Options in the filing"
             right={<span>not counted in weights or the record</span>}
@@ -652,7 +638,7 @@ function FundView({
                 >
                   <span className="flex min-w-0 items-baseline gap-2">
                     <span
-                      className={`oa-mono text-[10.5px] uppercase tracking-[0.06em] ${option.put_call === "call" ? UP : DOWN}`}
+                      className={`text-[13px] capitalize ${option.put_call === "call" ? UP : DOWN}`}
                     >
                       {option.put_call}
                     </span>
@@ -671,7 +657,7 @@ function FundView({
         </div>
       ) : null}
 
-      <ShowMore label="Show every filing since the first one" className="mt-4">
+      <ShowMore label="Show every filing since the first one" className="mt-8">
         <Panel
           title="Filing history"
           right={
@@ -681,9 +667,9 @@ function FundView({
             </span>
           }
         >
-          <div className="max-h-[420px] overflow-auto">
+          <div className="max-h-[420px] overflow-auto px-1">
             <table className="w-full border-collapse">
-              <thead className="sticky top-0 bg-oa-bg">
+              <thead className="sticky top-0 bg-oa-page">
                 <tr>
                   <th className={`${TH} text-left`}>Quarter</th>
                   <th className={`${TH} text-left`}>Filed</th>
@@ -752,7 +738,7 @@ function FundView({
         </Panel>
 
         {activity.length > 1 ? (
-          <div className="mt-4">
+          <div className="mt-8">
             <Panel title="Earlier filings, quarter by quarter">
               <MovesStream events={activity} emptyText="" showName={false} />
             </Panel>
@@ -760,7 +746,7 @@ function FundView({
         ) : null}
       </ShowMore>
 
-      <p className="mt-4 max-w-[78ch] text-[12.5px] leading-5 text-oa-muted-fg">
+      <p className="mt-8 max-w-[78ch] px-2 text-[13px]  sm:px-0 leading-5 text-oa-muted-fg">
         {profile.style ? `About ${profile.fund}: ${profile.style} ` : ""}
         A 13F is up to 45 days old when filed and shows long US stock positions only. Not investment advice.
       </p>
@@ -799,7 +785,7 @@ function CongressView({
             </span>
             <span className="sm:hidden">
               {fmtDate(trade.disclosure_date, false)}
-              <span className="block text-[10.5px] text-oa-muted-fg">
+              <span className="block text-[12px] text-oa-muted-fg">
                 {trade.disclosure_date.slice(0, 4)}
               </span>
             </span>
@@ -817,16 +803,16 @@ function CongressView({
               </span>
               {trade.asset_type === "OP" ? (
                 <span
-                  className="oa-mono shrink-0 rounded border border-oa-border px-1 text-[9.5px] uppercase tracking-wider text-oa-muted-fg"
+                  className="shrink-0 rounded-md bg-oa-secondary px-1.5 text-[12.5px] leading-[18px] text-oa-muted-fg"
                   title="An options trade. Options are left out of the record."
                 >
                   Option
                 </span>
               ) : null}
             </div>
-            <p className="oa-mono mt-0.5 truncate text-[11.5px] text-oa-muted-fg sm:hidden">
+            <p className="oa-mono mt-0.5 truncate text-[12.5px] text-oa-muted-fg sm:hidden">
               <span
-                className={`uppercase tracking-[0.06em] ${buy ? UP : DOWN}`}
+                className={`${buy ? UP : DOWN}`}
               >
                 {buy ? "Bought" : trade.partial ? "Sold part" : "Sold"}
               </span>{" "}
@@ -835,7 +821,7 @@ function CongressView({
             </p>
           </td>
           <td
-            className={`${TD} oa-mono hidden whitespace-nowrap text-[11px] uppercase tracking-[0.06em] sm:table-cell ${buy ? UP : DOWN}`}
+            className={`${TD} oa-mono hidden whitespace-nowrap text-[13px] sm:table-cell ${buy ? UP : DOWN}`}
           >
             {buy ? "Bought" : trade.partial ? "Sold part" : "Sold"}
           </td>
@@ -870,7 +856,7 @@ function CongressView({
     });
 
   const head = (
-    <thead className="bg-oa-bg">
+    <thead>
       <tr>
         <th className={`${TH} text-left`}>Filed</th>
         <th className={`${TH} text-left`}>Asset</th>
@@ -886,7 +872,7 @@ function CongressView({
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-2 sm:px-0">
         <div className="min-w-0">
           <p className="text-[12.5px] leading-4 text-oa-muted-fg">
             <Link prefetch={false} href="/follow?tab=congress" className="underline decoration-oa-border underline-offset-2 hover:text-oa-fg">
@@ -895,7 +881,7 @@ function CongressView({
             / Congress
           </p>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
-            <h1 className="text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">
+            <h1 className="text-balance text-[26px] font-semibold leading-8 tracking-[-0.045em] text-oa-fg sm:text-[34px] sm:leading-10">
               {profile.name}
             </h1>
             <p className="flex items-center gap-2 text-[15px] leading-6 text-oa-muted-fg">
@@ -924,7 +910,7 @@ function CongressView({
 
       <StaleNote line={memberStaleLine(profile)} />
 
-      <div className="mt-4">
+      <div className="mt-8">
         <Panel
           title="Latest report"
           right={
@@ -978,7 +964,7 @@ function CongressView({
         </Panel>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-8">
         <RecordPanel
           performance={profile.performance}
           name={profile.name}
@@ -987,7 +973,7 @@ function CongressView({
         />
       </div>
 
-      <div className="mt-4 scroll-mt-20" id="trades">
+      <div className="mt-8 scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)]" id="trades">
         <Panel
           title="Reported trades"
           right={
@@ -997,7 +983,7 @@ function CongressView({
             </span>
           }
         >
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto px-1">
             <table className="w-full border-collapse">
               {head}
               <tbody>{rows(first)}</tbody>
@@ -1011,7 +997,7 @@ function CongressView({
                 </span>
                 <span className="hidden group-open:inline">Show fewer</span>
               </summary>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto px-1">
                 <table className="w-full border-collapse">
                   <tbody>{rows(rest)}</tbody>
                 </table>
@@ -1027,7 +1013,7 @@ function CongressView({
         </Panel>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-8">
         <Panel
           title="Reports"
           right={<span>{profile.reports_count}</span>}
@@ -1059,7 +1045,7 @@ function CongressView({
 
       </div>
 
-      <p className="mt-4 text-[12px] leading-5 text-oa-muted-fg">
+      <p className="mt-8 px-2 text-[13px] leading-5 text-oa-muted-fg sm:px-0">
         Amounts are reported as brackets and many trades belong to a spouse or a managed account. Not investment advice.
       </p>
     </>

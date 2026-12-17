@@ -21,7 +21,7 @@ import type { ImportRow } from "@/lib/import/resolve";
 import { trackImportParsed, trackImportSaved, trackImportStarted } from "@/lib/product-analytics";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
-const PRIMARY = `inline-flex h-10 items-center justify-center gap-2 rounded border border-oa-primary bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg hover:brightness-110 disabled:opacity-60 ${FOCUS}`;
+const PRIMARY = `inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-oa-action bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg hover:opacity-90 disabled:opacity-60 ${FOCUS}`;
 
 type Stage = "input" | "review" | "thesis";
 

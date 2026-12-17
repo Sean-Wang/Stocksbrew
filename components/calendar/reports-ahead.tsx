@@ -2,7 +2,8 @@ import * as React from "react";
 import Link from "next/link";
 
 import { earningsHref } from "@/components/calendar/calendar-view";
-import { FOCUS, NUM, Panel, fmtDay } from "@/components/oa/kit";
+import { FOCUS, NUM, fmtDay } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { StockLogo } from "@/components/stock-logo";
 import { weekdayName } from "@/lib/calendar-shared";
 import type { ReportAhead } from "@/lib/calendar";
@@ -21,7 +22,7 @@ function Tile({ report }: { report: ReportAhead }) {
       prefetch={false}
       href={earningsHref(report.ticker)}
       title={report.estimated ? `${report.company}: expected around ${fmtDay(report.date, true)}, not announced yet` : `${report.company}: reports on ${weekdayName(report.date, true)}, ${fmtDay(report.date, true)}`}
-      className={`flex min-w-0 flex-col gap-0.5 rounded-md px-3 py-2 hover:bg-oa-accent ${FOCUS}`}
+      className={`flex min-w-0 flex-col gap-0.5 rounded-lg px-2 py-2 hover:bg-oa-accent ${FOCUS}`}
     >
       <span className={`${NUM} inline-flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-oa-fg`}>
         <StockLogo ticker={report.ticker} size={16} atOnce />
@@ -52,8 +53,8 @@ function Group({ title, rows }: { title: string; rows: ReportAhead[] }) {
   if (!shown.length) return null;
   return (
     <div>
-      <h3 className="oa-caption px-3 pb-1 pt-3">{title}</h3>
-      <div className="grid grid-cols-3 gap-x-1 lg:grid-cols-6">
+      <h3 className="oa-caption pb-1 pt-2">{title}</h3>
+      <div className="-mx-2 grid grid-cols-3 gap-x-1 lg:grid-cols-6">
         {shown.map((report) => (
           <Tile key={report.ticker} report={report} />
         ))}
@@ -69,8 +70,8 @@ function Group({ title, rows }: { title: string; rows: ReportAhead[] }) {
 export function ReportsAhead({ confirmed, expected }: { confirmed: ReportAhead[]; expected: ReportAhead[] }) {
   if (!confirmed.length && !expected.length) return null;
   return (
-    <Panel label="Big reports ahead" className="mt-5" flush>
-      <div className="pb-2">
+    <Panel label="Big reports ahead" className="mt-8">
+      <div>
         <Group title="Dates set" rows={confirmed} />
         <Group title="Expected, not announced yet" rows={expected} />
       </div>

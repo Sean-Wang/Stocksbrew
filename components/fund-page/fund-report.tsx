@@ -4,10 +4,9 @@ import { MarketStatusInline } from "@/components/market-status";
 import { StockLogo } from "@/components/stock-logo";
 import { TrackButton } from "@/components/track-button";
 import { PricePanel } from "@/components/stock-report/price-panel";
-import { NUM, Panel, TONE_COLOR } from "@/components/stock-report/primitives";
+import { NUM, OpenPanel, TONE_COLOR } from "@/components/stock-report/primitives";
 import { compactMoney, fmtDate, moneyFormatter, priceStamp, signedPct } from "@/components/stock-report/format";
 import { AppLink } from "@/components/oa/app-link";
-import { VsBar } from "@/components/oa/kit/vs-bar";
 import { dayPossessive } from "@/lib/day-words";
 import { packChartRanges, type ChartRange } from "@/lib/stock-chart";
 import type { FundPageData } from "@/lib/funds/page";
@@ -68,8 +67,7 @@ function figuresOf(data: FundPageData): Figure[] {
       key: "year",
       value: signedPct(year.fundPct, 1),
       label: "Past year",
-      // The fund against the S&P 500 as two bars (owner VISUALS CHECK), not a second number in words.
-      line: <VsBar value={year.fundPct} versus={year.sp500Pct} labels={[data.ticker, "S&P 500"]} format={(n) => n.toFixed(1)} suffix="%" signed className="mt-1 w-full" />,
+      line: `S&P 500 ${signedPct(year.sp500Pct, 1)}`,
       tone: year.fundPct >= 0 ? "up" : "down",
       title: `Total return with dividends, ${fmtDate(year.from)} to ${fmtDate(year.to)}`,
     });
@@ -84,7 +82,7 @@ function HoldingRows({ rows }: { rows: FundHoldingRow[] }) {
         <li key={row.ticker}>
           <AppLink
             href={`/stock/${encodeURIComponent(row.ticker)}`}
-            className="flex min-h-11 items-center gap-3 px-3.5 py-2 transition-colors hover:bg-oa-accent sm:px-4"
+            className="flex min-h-11 items-center gap-3 py-2 transition-colors hover:bg-oa-accent"
           >
             <StockLogo ticker={row.ticker} size={24} circle eager />
             <span className="oa-mono w-14 shrink-0 text-[14px] font-semibold text-oa-fg">{row.ticker}</span>
@@ -97,46 +95,30 @@ function HoldingRows({ rows }: { rows: FundHoldingRow[] }) {
   );
 }
 
-function SectorBars({ rows, ticker }: { rows: FundSectorRow[]; ticker: string }) {
-  const max = Math.max(1, ...rows.flatMap((row) => [row.pct, row.benchmarkPct ?? 0]));
+/** Each sector's share of the fund beside its share of the S&P 500, as two columns of figures. */
+function SectorTable({ rows, ticker }: { rows: FundSectorRow[]; ticker: string }) {
+  const compared = rows.some((row) => row.benchmarkPct !== null);
+  const cols = compared ? "grid-cols-[minmax(0,1fr)_4.5rem_4.5rem]" : "grid-cols-[minmax(0,1fr)_4.5rem]";
   return (
-    <ul role="list" data-fold className="flex flex-col gap-2.5 px-3.5 py-3 sm:px-4">
-      {rows.map((row) => (
-        <li key={row.sector} className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)] items-center gap-x-3 text-[13px] leading-4 max-sm:grid-cols-1 max-sm:gap-y-1">
-          <span className="flex min-w-0 items-center gap-2 text-oa-fg">
-            <SectorIcon id={row.sector} size={15} />
-            <span className="truncate">{row.sector}</span>
-          </span>
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="flex items-center gap-2" title={`${ticker}: ${pctText(row.pct)}`}>
-              <span className="h-2 rounded-full bg-oa-primary" style={{ width: `${(row.pct / max) * 82}%`, minWidth: row.pct > 0 ? 2 : 0 }} />
-              <span className={`${NUM} shrink-0 text-oa-fg`}>{pctText(row.pct)}</span>
+    <>
+      <div className={`grid ${cols} items-center gap-x-3 border-b border-oa-border py-2 text-[13px] leading-5 text-oa-muted-fg`}>
+        <span>Sector</span>
+        <span className="text-right">{ticker}</span>
+        {compared ? <span className="text-right">S&amp;P 500</span> : null}
+      </div>
+      <ul role="list" data-fold className="divide-y divide-oa-border">
+        {rows.map((row) => (
+          <li key={row.sector} className={`grid min-h-11 ${cols} items-center gap-x-3 py-2 text-[14px] leading-5`}>
+            <span className="flex min-w-0 items-center gap-2.5 text-oa-fg">
+              <SectorIcon id={row.sector} size={16} />
+              <span className="truncate">{row.sector}</span>
             </span>
-            {row.benchmarkPct !== null ? (
-              <span className="flex items-center gap-2" title={`S&P 500: ${pctText(row.benchmarkPct)}`}>
-                <span className="h-2 rounded-full bg-[color-mix(in_srgb,var(--oa-fg)_22%,transparent)]" style={{ width: `${(row.benchmarkPct / max) * 82}%`, minWidth: row.benchmarkPct > 0 ? 2 : 0 }} />
-                <span className={`${NUM} shrink-0 text-oa-muted-fg`}>{pctText(row.benchmarkPct)}</span>
-              </span>
-            ) : null}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function SectorKey({ ticker }: { ticker: string }) {
-  return (
-    <span className="flex items-center gap-3 font-sans text-[12px] normal-case tracking-normal">
-      <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-oa-primary" />
-        {ticker}
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-[color-mix(in_srgb,var(--oa-fg)_22%,transparent)]" />
-        S&amp;P 500
-      </span>
-    </span>
+            <span className={`${NUM} text-right font-medium text-oa-fg`}>{pctText(row.pct)}</span>
+            {compared ? <span className={`${NUM} text-right text-oa-muted-fg`}>{row.benchmarkPct !== null ? pctText(row.benchmarkPct) : ""}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -165,13 +147,13 @@ export function FundReport({
 
   return (
     <div className="mx-auto w-full max-w-[84rem] px-2 pb-10 pt-3 sm:px-6 sm:pt-6 lg:pb-8">
-      <div className="grid grid-cols-1 gap-4">
-        <Panel>
-          <header className="px-3.5 pb-3 pt-3 sm:px-4 sm:pt-3.5">
+      <div className="grid grid-cols-1 gap-9 px-2 sm:px-0">
+        <section className="min-w-0 text-oa-fg">
+          <header className="pb-5">
             <div className="flex min-w-0 items-center gap-3">
               <StockLogo ticker={ticker} market="US" size={36} eager />
               <div className="min-w-0 flex-1">
-                <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[20px] font-semibold leading-7 tracking-tight text-oa-fg sm:text-[24px] sm:leading-8">
+                <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[22px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[28px] sm:leading-9">
                   <span className="min-w-0">{data.name}</span>
                   <span className="oa-mono text-[14px] font-semibold text-oa-muted-fg">{ticker}</span>
                 </h1>
@@ -192,7 +174,7 @@ export function FundReport({
             <div className="mt-3">
               {quote ? (
                 <p className="flex flex-wrap items-baseline gap-x-2.5">
-                  <span className={`${NUM} text-[36px] font-semibold leading-[44px] text-oa-fg sm:text-[42px] sm:leading-[48px]`}>{money(quote.price)}</span>
+                  <span className={`${NUM} oa-figure text-[44px] font-semibold leading-[50px] text-oa-fg sm:text-[56px] sm:leading-[62px]`}>{money(quote.price)}</span>
                   {quote.changePct != null ? (
                     <span className={`${NUM} text-[16px] font-medium`} style={{ color: TONE_COLOR[tone] }}>
                       {quote.changeAbs != null ? `${quote.changeAbs >= 0 ? "+" : "−"}${Math.abs(quote.changeAbs).toFixed(2)} ` : ""}({signedPct(quote.changePct, 2)})
@@ -203,13 +185,13 @@ export function FundReport({
                 <p className="text-[15px] leading-6 text-oa-muted-fg">We don&apos;t have a price for {ticker} yet.</p>
               )}
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                {stamp ? <p className="text-[12px] leading-4 text-oa-muted-fg">{stamp}</p> : null}
+                {stamp ? <p className="text-[13px] leading-5 text-oa-muted-fg">{stamp}</p> : null}
                 {data.dailyPriced ? (
-                  <p className="text-[12px] leading-4 text-oa-muted-fg">Priced once a day</p>
+                  <p className="text-[13px] leading-5 text-oa-muted-fg">Priced once a day</p>
                 ) : (
                   <MarketStatusInline nowIso={nowIso} surface="stock" />
                 )}
-                <p className="text-[12px] leading-4 text-oa-muted-fg">No call on funds</p>
+                <p className="text-[13px] leading-5 text-oa-muted-fg">No call on funds</p>
               </div>
             </div>
             <div className="oa-track-outline mt-3 sm:hidden [&_button]:w-full">
@@ -230,13 +212,13 @@ export function FundReport({
                 <div
                   key={figure.key}
                   title={figure.title}
-                  className={`min-w-0 px-3.5 py-3 sm:px-4 ${index % 2 === 1 ? "border-l border-oa-border" : ""} ${index >= 2 ? "max-md:border-t max-md:border-oa-border" : ""} ${index > 0 ? "md:border-l md:border-oa-border" : ""}`}
+                  className={`min-w-0 py-4 pr-3 ${index % 2 === 1 ? "border-l border-oa-border pl-4" : ""} ${index >= 2 ? "max-md:border-t max-md:border-oa-border" : ""} ${index > 0 ? "md:border-l md:border-oa-border md:pl-5" : ""}`}
                 >
-                  <p className={`${NUM} text-[22px] font-semibold leading-7 sm:text-[24px] sm:leading-8`} style={{ color: figure.tone ? TONE_COLOR[figure.tone] : "var(--oa-fg)" }}>
+                  <p className={`${NUM} text-[22px] font-semibold leading-7 tracking-[-0.035em] sm:text-[26px] sm:leading-8`} style={{ color: figure.tone ? TONE_COLOR[figure.tone] : "var(--oa-fg)" }}>
                     {figure.value}
                   </p>
                   <p className="text-[13px] leading-5 text-oa-fg">{figure.label}</p>
-                  {figure.line ? <div className="text-[12.5px] leading-[18px] text-oa-muted-fg">{figure.line}</div> : null}
+                  {figure.line ? <div className="text-[13px] leading-5 text-oa-muted-fg">{figure.line}</div> : null}
                 </div>
               ))}
             </div>
@@ -253,24 +235,24 @@ export function FundReport({
               />
             </div>
           ) : null}
-        </Panel>
+        </section>
 
         {inside.top.length || inside.sectors ? (
           <FundFold
             hidden={Math.max(inside.top.length, inside.sectors?.length ?? 0) - FOLD_ROWS}
             label={foldLabel(inside.top.length, inside.sectors?.length ?? 0)}
-            className={`grid grid-cols-1 gap-4 ${both ? "lg:grid-cols-2" : ""}`}
+            className={`grid grid-cols-1 gap-x-10 gap-y-9 ${both ? "lg:grid-cols-2" : ""}`}
           >
             {/* Whole rows only, both panels level (owner rules 4 and 5), and one "Show all" under the pair. */}
             {inside.top.length ? (
-              <Panel className="h-full" label={`Top ${inside.top.length} holdings`} meta={inside.companyCount > inside.top.length ? `of ${inside.companyCount.toLocaleString("en-US")} companies` : undefined}>
+              <OpenPanel label={`Top ${inside.top.length} holdings`} meta={inside.companyCount > inside.top.length ? `of ${inside.companyCount.toLocaleString("en-US")} companies` : undefined}>
                 <HoldingRows rows={inside.top} />
-              </Panel>
+              </OpenPanel>
             ) : null}
             {inside.sectors ? (
-              <Panel className="h-full" label="Sectors against the S&P 500" meta={<SectorKey ticker={ticker} />}>
-                <SectorBars rows={inside.sectors} ticker={ticker} />
-              </Panel>
+              <OpenPanel label="Sectors against the S&P 500">
+                <SectorTable rows={inside.sectors} ticker={ticker} />
+              </OpenPanel>
             ) : null}
           </FundFold>
         ) : null}
@@ -278,7 +260,7 @@ export function FundReport({
         {overlap ? <Suspense fallback={null}>{overlap}</Suspense> : null}
 
         {doc?.asOf ? (
-          <p className="px-1 text-[12.5px] leading-[18px] text-oa-muted-fg" title="SEC Form N-PORT">
+          <p className="text-[13px] leading-5 text-oa-muted-fg" title="SEC Form N-PORT">
             Holdings as of {fmtDate(doc.asOf)}
             {doc.filedAt ? `, filed ${fmtDate(doc.filedAt)}` : ""}.
           </p>
@@ -292,8 +274,8 @@ export function FundReport({
 export function FundOverlapPanel({ ticker, overlap }: { ticker: string; overlap: { pct: number; stocks: FundHoldingRow[] } | null }) {
   if (!overlap || overlap.pct <= 0) return null;
   return (
-    <Panel label="Overlap with your stocks">
-      <div className="flex flex-col gap-3 px-3.5 py-3 sm:px-4">
+    <OpenPanel label="Overlap with your stocks">
+      <div className="flex flex-col gap-3 py-2">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className={`${NUM} text-[24px] font-semibold leading-8 text-oa-fg`}>{pctText(overlap.pct)}</span>
           <span className="text-[14px] leading-5 text-oa-muted-fg">
@@ -306,7 +288,7 @@ export function FundOverlapPanel({ ticker, overlap }: { ticker: string; overlap:
               <AppLink
                 href={`/stock/${encodeURIComponent(row.ticker)}`}
                 title={row.name}
-                className="flex items-center gap-2 rounded-full border border-oa-border px-2.5 py-1 text-[13px] transition-colors hover:bg-oa-accent"
+                className="flex items-center gap-2 rounded-lg border border-oa-border-strong px-2.5 py-1.5 text-[13px] transition-colors hover:bg-oa-accent"
               >
                 <StockLogo ticker={row.ticker} size={18} circle eager />
                 <span className="oa-mono font-semibold text-oa-fg">{row.ticker}</span>
@@ -316,6 +298,6 @@ export function FundOverlapPanel({ ticker, overlap }: { ticker: string; overlap:
           ))}
         </ul>
       </div>
-    </Panel>
+    </OpenPanel>
   );
 }

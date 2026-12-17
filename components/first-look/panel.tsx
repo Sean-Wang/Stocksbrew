@@ -20,7 +20,7 @@ import { ReasonRow } from "./reason-tile";
  * open (lib/first-look/state.ts), or anyone signed in on `?first-look=1`, which writes nothing until they tap.
  */
 
-const HEADING = "text-[15px] font-semibold leading-6 text-oa-fg";
+const HEADING = "text-[18px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg";
 
 function GhostCard({ logo = true }: { logo?: boolean }) {
   return (
@@ -32,7 +32,7 @@ function GhostCard({ logo = true }: { logo?: boolean }) {
           <Bar className="h-3 w-24" />
         </span>
       </span>
-      <Bar className="mt-3 h-6 w-20" />
+      <Bar className="mt-3 h-8 w-20" />
       <Bar className="mt-2 h-3.5 w-full" />
       <Bar className="mt-1.5 h-3.5 w-2/3" />
     </div>

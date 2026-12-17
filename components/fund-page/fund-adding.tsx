@@ -104,7 +104,7 @@ export function FundAdding({
 
   return (
     <div className="mx-auto w-full max-w-[40rem] px-4 pb-[72px] pt-6 sm:px-6 sm:pt-10">
-      <section className="oa-surface border border-oa-border bg-oa-card px-4 py-4 text-oa-fg sm:px-5 sm:py-5" aria-live="polite">
+      <section className="border-y border-oa-border py-6 text-oa-fg" aria-live="polite">
         <div className="flex min-w-0 items-start gap-3">
           <StockLogo ticker={ticker} market="US" size={40} eager />
           <div className="min-w-0 flex-1">
@@ -114,7 +114,7 @@ export function FundAdding({
         </div>
         {busy ? (
           <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-oa-accent" role="progressbar" aria-label={`Adding ${ticker}`}>
-            <div className="h-full w-1/3 animate-[fund-adding_1.6s_ease-in-out_infinite] rounded-full bg-oa-primary motion-reduce:animate-none" />
+            <div className="h-full w-1/3 animate-[fund-adding_1.6s_ease-in-out_infinite] rounded-full bg-oa-fg motion-reduce:animate-none" />
           </div>
         ) : null}
         <div className={`mt-4 flex flex-wrap items-center gap-2 ${view.tone === "missing" ? "hidden" : ""}`}>
@@ -122,7 +122,7 @@ export function FundAdding({
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex h-9 items-center rounded-md bg-oa-primary px-3.5 text-[14px] font-medium text-oa-primary-fg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring"
+              className="inline-flex h-10 items-center rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg sm:h-9 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring"
             >
               Open {ticker}
             </button>
@@ -130,7 +130,7 @@ export function FundAdding({
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex h-9 items-center rounded-md bg-oa-primary px-3.5 text-[14px] font-medium text-oa-primary-fg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring"
+              className="inline-flex h-10 items-center rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg sm:h-9 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring"
             >
               Try again
             </button>

@@ -110,8 +110,8 @@ export function StockLogo({
       height={size}
       loading={eager || atOnce ? "eager" : "lazy"}
       decoding="async"
-      // React 18 does not know fetchPriority; pass the lowercase attribute.
-      {...(eager ? { fetchpriority: "high" } : {})}
+      // Camel case: the React that Next bundles for the app router (an 18.3 canary) warns about the lowercase attribute.
+      fetchPriority={eager ? "high" : undefined}
       draggable={false}
       onError={fail}
       // Block, shape, ring, backdrop and fit are one short class (.oa-logo in app/globals.css): long tables print hundreds of these.

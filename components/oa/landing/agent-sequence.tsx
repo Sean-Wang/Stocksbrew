@@ -20,14 +20,14 @@ import { fmtPrice } from "./shared";
 
 
 /** Every step's parts have fixed heights, so the ghost holds exactly the strip's place while it loads. */
-const STEP = "relative flex min-w-0 gap-3 px-4 py-3 sm:px-5 lg:flex-col lg:gap-2.5 lg:py-5 lg:pl-0 lg:pr-4";
+const STEP = "relative flex min-w-0 gap-4 py-4 lg:flex-col lg:gap-4 lg:py-7 lg:pr-5";
 /** A label of at most four words, on one line. */
-const WORDS = "h-[21px] truncate text-[14.5px] font-medium leading-[21px] text-oa-fg";
+const WORDS = "h-[22px] truncate text-[16px] font-semibold leading-[22px] tracking-[-0.02em] text-oa-fg";
 const VISUAL = "mt-1.5 h-[58px] lg:mt-2 lg:flex lg:flex-col lg:justify-end";
 
 function StepIcon({ name }: { name: NavIconName }) {
   return (
-    <span aria-hidden="true" className="relative z-[1] inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-oa-border bg-oa-bg text-oa-primary">
+    <span aria-hidden="true" className="relative z-[1] inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-oa-border bg-oa-page text-oa-primary">
       <NavIcon name={name} className="size-[17px]" />
     </span>
   );
@@ -37,8 +37,8 @@ function StepIcon({ name }: { name: NavIconName }) {
 function Connector() {
   return (
     <>
-      <span aria-hidden="true" className="absolute -bottom-3 left-[calc(1rem+15.5px)] top-11 w-px bg-oa-border sm:left-[calc(1.25rem+15.5px)] lg:hidden" />
-      <span aria-hidden="true" className="absolute left-8 right-0 top-[2.25rem] hidden h-px bg-oa-border lg:block" />
+      <span aria-hidden="true" className="absolute -bottom-4 left-[15.5px] top-12 w-px bg-oa-border lg:hidden" />
+      <span aria-hidden="true" className="absolute left-8 right-0 top-[2.75rem] hidden h-px bg-oa-border lg:block" />
     </>
   );
 }
@@ -99,7 +99,7 @@ function EventStep({ sequence }: { sequence: AgentSequence }) {
   return (
     <Step icon="movers" words={sequence.event.label}>
       {figure ? (
-        <p title={sourceTitle(figure, sequence.today)} className={`oa-mono text-[28px] font-semibold leading-8 tracking-[-0.02em] tabular-nums ${toneOf(figure.tone)}`}>
+        <p title={sourceTitle(figure, sequence.today)} className={`oa-figure text-[34px] leading-[1.15] ${toneOf(figure.tone)}`}>
           {figure.value}
           <span className="sr-only"> ({figure.label.toLowerCase()})</span>
         </p>
@@ -149,7 +149,7 @@ function ProposalStep({ sequence }: { sequence: AgentSequence }) {
   const { level, actionType } = sequence.proposal;
   return (
     <Step icon={actionType === "practice_ticket" ? "practice" : "alerts"} words={sequence.proposal.label}>
-      <p className="oa-mono text-[18px] font-semibold leading-[22px] tabular-nums text-oa-fg">{sequence.proposal.value}</p>
+      <p className="oa-figure text-[20px] leading-[22px] text-oa-fg">{sequence.proposal.value}</p>
       {level && sequence.next.price !== null ? <LevelBar now={sequence.next.price} level={level} /> : null}
     </Step>
   );
@@ -164,8 +164,8 @@ function DecisionStep({ sequence }: { sequence: AgentSequence }) {
     <Step icon="agents" words="You decide">
       <p className="sr-only">On your agent page you accept or dismiss it; nothing happens until you accept. {sequence.does}</p>
       <span aria-hidden="true" className="pointer-events-none flex cursor-default select-none items-center gap-1.5">
-        <span className="inline-flex h-6 items-center rounded-full border border-oa-fg/25 px-2.5 text-[12px] font-medium text-oa-fg">Accept</span>
-        <span className="inline-flex h-6 items-center rounded-full border border-oa-border px-2.5 text-[12px] text-oa-muted-fg">Dismiss</span>
+        <span className="inline-flex h-6 items-center rounded-md border border-oa-border-strong px-2.5 text-[12px] font-medium text-oa-fg">Accept</span>
+        <span className="inline-flex h-6 items-center rounded-md border border-oa-border px-2.5 text-[12px] text-oa-muted-fg">Dismiss</span>
       </span>
     </Step>
   );
@@ -191,7 +191,7 @@ function NextStep({ sequence }: { sequence: AgentSequence }) {
                 <span
                   aria-hidden="true"
                   className={`block size-[15px] rounded-full border-2 ${
-                    entry.next ? "border-dashed border-oa-muted-fg bg-oa-card" : entry.found ? "border-oa-primary bg-oa-primary" : "border-oa-border bg-oa-card"
+                    entry.next ? "border-dashed border-oa-muted-fg bg-oa-page" : entry.found ? "border-oa-primary bg-oa-primary" : "border-oa-border-strong bg-oa-page"
                   }`}
                 />
                 <span className={`oa-mono text-[11px] leading-[14px] tabular-nums ${entry.next ? "text-oa-fg" : "text-oa-muted-fg"}`}>
@@ -214,7 +214,7 @@ function Header({ sequence }: { sequence: AgentSequence }) {
   const { price, dayPct, at } = sequence.next;
   return (
     // On the narrowest phones the label wraps under the stock rather than over its price.
-    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border px-4 py-2 sm:px-5">
+    <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border py-2">
       <div className="flex min-w-0 items-center gap-2.5">
         <StockLogo ticker={sequence.ticker} size={28} eager />
         <span className="oa-mono text-[15px] font-semibold text-oa-fg">{sequence.ticker}</span>
@@ -241,8 +241,8 @@ function ExampleLabel() {
   );
 }
 
-const CARD = "oa-surface border border-oa-border bg-oa-card";
-const STEPS = "grid grid-cols-1 lg:grid-cols-5 lg:px-5";
+const CARD = "border-y border-oa-border";
+const STEPS = "grid grid-cols-1 lg:grid-cols-5";
 
 /** The strip itself, also the landing loop's fallback on a day with no stored case (./agent-loop.tsx). */
 export function SequenceStrip({ sequence }: { sequence: AgentSequence }) {

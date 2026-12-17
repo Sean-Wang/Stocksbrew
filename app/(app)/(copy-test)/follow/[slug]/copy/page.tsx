@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import { CopyChart } from "@/components/copy-trades/copy-chart";
 import { PositionBars, YearTable } from "@/components/copy-trades/parts";
 import { JsonLd, breadcrumbLd } from "@/components/docs/json-ld";
-import { AppPage, CardGrid, Empty, Panel, ShowMore, StatStrip, type StatItem } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
+import { AppPage, Empty, ShowMore, type StatItem } from "@/components/oa/kit";
 import {
   COPY_BIASES,
   COPY_HUB_PATH,
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function Head({ record }: { record: CopyRecord }) {
   const who = whoLine(record);
   return (
-    <header className="mb-3 px-2 sm:mb-4 sm:px-0">
+    <header className="mb-6 px-2 sm:px-0">
       <nav aria-label="You are here" className="mb-1 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-5 text-oa-muted-fg [&_a:hover]:text-oa-fg [&_a]:underline [&_a]:decoration-oa-border [&_a]:underline-offset-2">
         <Link href="/follow" prefetch={false}>Follow</Link>
         <span aria-hidden="true">/</span>
@@ -62,13 +63,13 @@ function Head({ record }: { record: CopyRecord }) {
         <Link href={`/follow/${encodeURIComponent(record.slug)}`} prefetch={false}>{record.name}</Link>
       </nav>
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h1 className="text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">
+        <h1 className="text-balance text-[26px] font-semibold leading-8 tracking-[-0.045em] text-oa-fg sm:text-[34px] sm:leading-10">
           What if you had copied {record.name}?
         </h1>
         {who && who !== record.name ? <p className="text-[15px] leading-6 text-oa-muted-fg">{who}</p> : null}
       </div>
       {isFullRecord(record) && stoppedMonth(record) ? (
-        <p className="mt-1 text-pretty text-[14px] leading-5 text-oa-fg">
+        <p className="mt-2 text-pretty text-[14px] leading-5 text-oa-fg">
           This record ended in {stoppedMonth(record)}, when {endReason(record)}. It is shown here but not ranked.
         </p>
       ) : null}
@@ -100,36 +101,35 @@ function RuleText({ record, extra }: { record: CopyRecord; extra?: string }) {
 /** The rule on a page with nothing to test: shown in full, there is nothing else to read. */
 function RuleBox({ record }: { record: CopyRecord }) {
   return (
-    <div className="oa-surface border border-oa-border bg-oa-card px-4 py-3 text-[14px] leading-[21px]">
+    <Panel className="text-[14px] leading-[21px]">
       <RuleText record={record} />
-    </div>
+    </Panel>
   );
 }
 
 /** The limits in one line, always on show, and the full method one tap away. */
 function HowTested({ record, coverage }: { record: CopyRecordFull; coverage: string }) {
   return (
-    <div className="oa-surface border border-oa-border bg-oa-card px-4 pt-3 text-[14px] leading-[21px]">
+    <Panel className="mt-9 text-[14px] leading-[21px]">
       <p className="text-pretty text-oa-muted-fg">{COPY_LIMITS[record.kind]}</p>
-      <ShowMore always label="How we tested this" less="Hide how we tested this" className="[&>button]:mt-1.5">
-        <div className="mt-2 border-t border-oa-border pb-3 pt-2">
+      <ShowMore always label="How we tested this" less="Hide how we tested this">
+        <div className="mt-3 border-t border-oa-border pt-3">
           <RuleText record={record} extra={coverage} />
         </div>
       </ShowMore>
-    </div>
+    </Panel>
   );
 }
 
-/** The verdict before anything else: the result, its yearly pace and its worst fall side by side, and the dates. */
+/** The verdict before anything else, straight on the page: the result, its yearly pace and its worst fall side by side, and the dates. */
 function Verdict({ record }: { record: CopyRecordFull }) {
   const verdict = copyVerdict(record);
   if (!verdict) return null;
   return (
-    <section aria-label="The verdict" className="oa-surface border border-oa-border bg-oa-card px-4 pb-3 pt-3.5 sm:px-5 sm:pb-3.5 sm:pt-4">
-      <p className="oa-label">The verdict</p>
-      <h2 className="mt-1 max-w-[46rem] text-pretty text-[17px] font-semibold leading-[24px] tracking-[-0.01em] text-oa-fg sm:text-[19px] sm:leading-[26px]">{verdict.headline}</h2>
-      {verdict.detail ? <p className="mt-1.5 max-w-[46rem] text-pretty text-[15px] leading-[22px] text-oa-fg">{verdict.detail}</p> : null}
-      <p className="mt-2 text-[12.5px] leading-[18px] text-oa-muted-fg">
+    <section aria-label="The verdict" className="mx-2 border-t border-oa-border pt-4 sm:mx-0">
+      <h2 className="max-w-3xl text-pretty text-[20px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[22px]">{verdict.headline}</h2>
+      {verdict.detail ? <p className="mt-2 max-w-3xl text-pretty text-[15px] leading-[22px] text-oa-fg">{verdict.detail}</p> : null}
+      <p className="mt-2 text-[13px] leading-[18px] text-oa-muted-fg">
         {verdict.span} · {record.kind === "fund" ? "SEC 13F filings" : CHAMBER_SOURCE[chamberOf(record)].reports} and daily closes
       </p>
     </section>
@@ -169,6 +169,21 @@ function stats(record: CopyRecordFull): StatItem[] {
   return items;
 }
 
+/** The test's figures in a row, on the page itself. Five of them leave the last one two columns wide on a phone, where its line is the longest. */
+function Figures({ items }: { items: StatItem[] }) {
+  return (
+    <dl className="mx-2 mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-oa-border pt-5 sm:mx-0 sm:grid-cols-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+      {items.map((item, index) => (
+        <div key={index} className="min-w-0 max-sm:last:odd:col-span-2">
+          <dt className="text-[13px] leading-5 text-oa-muted-fg">{item.label}</dt>
+          <dd className="oa-figure mt-0.5 text-[26px] leading-8 text-oa-fg sm:text-[30px] sm:leading-9">{item.value}</dd>
+          {item.sub ? <dd className="mt-1 text-pretty text-[13px] leading-[18px] text-oa-muted-fg">{item.sub}</dd> : null}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** How much of what they disclosed the copy could actually buy, said once and plainly. */
 function coverageLine(record: CopyRecordFull): string {
   const { coverage, trades } = record;
@@ -190,48 +205,44 @@ function coverageLine(record: CopyRecordFull): string {
 
 function FullView({ record, pages }: { record: CopyRecordFull; pages: StockPageSet }) {
   const hold = holdSentence(record);
-  const scale = Math.max(...record.best.map((item) => Math.abs(item.pnl)), ...record.worst.map((item) => Math.abs(item.pnl)), 0);
   const noun = record.kind === "fund" ? "filings" : "reports";
   return (
     <>
       <Verdict record={record} />
+      <Figures items={stats(record)} />
 
-      <div className="mt-3">
-        <Panel label="What $10,000 became" right={<span>Closes to {fmtDate(record.end_date)}</span>}>
-          <CopyChart curve={record.curve} name={record.name} holdLabel={record.hold ? record.hold_label : null} />
-          {hold || record.ended ? (
-            <p className="mt-3 border-t border-oa-border pt-3 text-pretty text-[14px] leading-[21px] text-oa-muted-fg">
-              {hold}
-              {record.ended
-                ? ` The test stops on ${fmtDate(record.end_date)}, when ${endReason(record)}, so there was nothing left to follow.`
-                : ""}
-            </p>
-          ) : null}
-        </Panel>
-      </div>
+      <Panel label="What $10,000 became" right={<span>Closes to {fmtDate(record.end_date)}</span>} className="mt-9">
+        {/* The figures above say where each line ended; the legend says them again only for the day under the pointer. */}
+        <CopyChart curve={record.curve} name={record.name} holdLabel={record.hold ? record.hold_label : null} shownAtEnd={record.hold ? 3 : 2} />
+        {hold || record.ended ? (
+          <p className="mt-4 max-w-3xl text-pretty text-[14px] leading-[21px] text-oa-muted-fg">
+            {hold}
+            {record.ended
+              ? ` The test stops on ${fmtDate(record.end_date)}, when ${endReason(record)}, so there was nothing left to follow.`
+              : ""}
+          </p>
+        ) : null}
+      </Panel>
 
-      <StatStrip stats={stats(record)} className="mt-3" />
-
-      <CardGrid className="mt-3">
+      <CardGrid className="mt-9">
         <Panel label="The moves that made the most" flush fill>
-          <PositionBars positions={record.best} pages={pages} scale={scale} tone="up" stoppedAt={record.stopped ? record.end_date : null} />
+          <PositionBars positions={record.best} pages={pages} tone="up" stoppedAt={record.stopped ? record.end_date : null} />
         </Panel>
         <Panel label="The moves that cost the most" flush fill>
-          <PositionBars positions={record.worst} pages={pages} scale={scale} tone="down" stoppedAt={record.stopped ? record.end_date : null} />
+          <PositionBars positions={record.worst} pages={pages} tone="down" stoppedAt={record.stopped ? record.end_date : null} />
         </Panel>
       </CardGrid>
 
-      <div className="mt-3">
-        <Panel label="Year by year" flush>
+      <Panel label="Year by year" flush className="mt-9">
+        {/* The table's cells pad 12px and a flush section clips at 16: without these 4px the years lose their first digit. */}
+        <div className="px-1">
           <YearTable record={record} />
-        </Panel>
-      </div>
+        </div>
+      </Panel>
 
-      <div className="mt-3">
-        <HowTested record={record} coverage={coverageLine(record)} />
-      </div>
+      <HowTested record={record} coverage={coverageLine(record)} />
 
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 px-2 text-[14px] sm:px-0">
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 px-2 text-[14px] sm:px-0">
         <Link href={`/follow/${encodeURIComponent(record.slug)}`} prefetch={false} className="font-medium text-oa-primary hover:underline">
           See {record.name}&apos;s latest {noun} →
         </Link>
@@ -266,12 +277,12 @@ export default async function CopyPage({ params }: Props) {
       ) : (
         <>
           <RuleBox record={record} />
-          <div className="oa-surface mt-3 border border-oa-border bg-oa-card">
+          <div className="mx-2 mt-6 border-y border-oa-border sm:mx-0">
             <Empty title="Nothing to test yet">
               We could not build a copy of {record.name}: {record.not_ranked_because ?? "there is no record"}.
             </Empty>
           </div>
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 px-2 text-[14px] sm:px-0">
+          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 px-2 text-[14px] sm:px-0">
             <Link href={`/follow/${encodeURIComponent(record.slug)}`} prefetch={false} className="font-medium text-oa-primary hover:underline">
               See {record.name}&apos;s profile →
             </Link>

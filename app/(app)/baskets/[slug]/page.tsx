@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { FollowBasketButton } from "@/components/baskets-plain/follow-button";
 import { BacktestBlock, BasketForm, MemberList, RuleCard } from "@/components/baskets-plain/parts";
+import { Panel as Section } from "@/components/backtest/results";
 import { AppPage, Empty, PageHead, Panel, SourceLine, fmtStampET } from "@/components/oa/kit";
 import { BasketActions } from "@/components/screener/basket-actions";
 import { readFollowedBaskets } from "@/lib/baskets-plain/follow";
@@ -90,36 +91,34 @@ export default async function BasketPage({ params, searchParams }: Props) {
 
           {follow ? <div className="mt-4 sm:hidden">{follow}</div> : null}
 
-          <Panel
-            flush
-            className="mt-5"
-            label={loaded.shown.length > 0 ? `The ${loaded.shown.length === 1 ? "company" : `${loaded.shown.length} companies`} and why each is in` : "The companies"}
+          <Section
+            open
+            className="mt-8"
+            title={loaded.shown.length > 0 ? `The ${loaded.shown.length === 1 ? "company" : `${loaded.shown.length} companies`} and why each is in` : "The companies"}
           >
             {loaded.shown.length > 0 ? (
               <MemberList members={loaded.shown} total={loaded.match.members.length} />
             ) : (
               <Empty title="Nothing fits every condition today.">Loosen one of the conditions, or try one of the examples on the baskets page.</Empty>
             )}
-          </Panel>
+          </Section>
 
           {symbols.length > 0 ? (
-            <div className="mt-3 px-2 sm:px-0">
+            <div className="mt-4 px-2 sm:px-0">
               <BasketActions symbols={symbols} compareLimit={limitFor("compare", viewer.plan)} watchLabel={`Add ${symbols.length === 1 ? "it" : `all ${symbols.length}`} to your watchlist`} />
             </div>
           ) : null}
 
-          <section className="mt-6">
-            <h2 className="oa-label mb-2 px-2 sm:px-0">The backtest</h2>
+          <section className="mt-10 border-t border-oa-border pt-4">
+            <h2 className="mb-3 px-2 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:px-0 sm:text-[19px]">The backtest</h2>
             {loaded.backtest ? (
               <BacktestBlock test={loaded.backtest} />
             ) : (
-              <Panel>
-                <p className="text-[14px] leading-5 text-oa-muted-fg">
+              <p className="px-2 text-[14px] leading-5 text-oa-muted-fg sm:px-0">
                   {symbols.length < 2
                     ? "A backtest needs at least two companies, so there is none for this basket."
                     : "We do not hold enough shared price history for these companies to test them together."}
-                </p>
-              </Panel>
+              </p>
             )}
           </section>
         </>

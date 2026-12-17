@@ -2,8 +2,8 @@ import * as React from "react";
 import Link from "next/link";
 
 import { NUM } from "@/components/oa/kit";
-import { SignedBar, ToneGlyph } from "@/components/oa/kit/tone";
-import { VsBar } from "@/components/oa/kit/vs-bar";
+import { FlushBody, SECTION_TITLE } from "@/components/markets/open-panel";
+import { ToneGlyph } from "@/components/oa/kit/tone";
 import { CallTag } from "@/components/screener/shared";
 import { StockLogo } from "@/components/stock-logo";
 import { pickPlaceWord, type ComparePick, type PickPlace, type PickReason } from "@/lib/compare-pick";
@@ -11,19 +11,16 @@ import { shortCompanyName } from "@/lib/plain-copy";
 
 /**
  * "Our pick of these", right after the compare table (owner, Nov 12: "after this table in comparison we need winner and
- * reasons why winner"). The pick, its verdict and up to three reasons, each one line with a bar per stock on that
+ * reasons why winner"). The pick, its verdict and up to three reasons, each one line with every stock's figure on that
  * measure; where it loses; then the rest in order with the one thing each would need. When the top is too close to
  * call, each of the close ones gets what it leads on instead. The scoring is lib/compare-pick.ts.
  */
 
-const LEAD_BAR = "var(--signal-bullish)";
-const OTHER_BAR = "color-mix(in srgb, var(--oa-muted-fg) 42%, transparent)";
-
-/** One line and a bar per stock, the best of all of them in green; `who` names the stock the line is about (too close). */
+/** One line and each stock's figure, the best of them in green; `who` names the stock the line is about (too close). */
 function Reason({ reason, who }: { reason: PickReason; who?: string }) {
   const spoken = reason.bars.map((bar) => `${bar.symbol} ${bar.text}`).join(", ");
   return (
-    <div className="flex min-w-0 flex-col gap-2 bg-oa-card px-4 py-3">
+    <div className="flex min-w-0 flex-col gap-2 bg-oa-page px-4 py-3">
       <p className="text-pretty text-[14.5px] leading-5 text-oa-fg">
         {who ? (
           <span className="mr-1.5 inline-flex items-center gap-1.5 align-[-3px]">
@@ -34,24 +31,19 @@ function Reason({ reason, who }: { reason: PickReason; who?: string }) {
         {reason.text}
       </p>
       <span className="sr-only">{spoken}.</span>
-      <div aria-hidden="true" className="mt-auto flex flex-col gap-1" title={reason.mark ? `The tick is the ${reason.mark.label}, ${reason.mark.text}` : undefined}>
+      <div aria-hidden="true" className="mt-auto flex flex-wrap gap-x-5 gap-y-1">
         {reason.bars.map((bar) => (
-          <div key={bar.symbol} className="grid grid-cols-[3.25rem_minmax(0,1fr)_4rem] items-center gap-2">
-            <span className={`${NUM} truncate text-[12px] leading-4 ${bar.lead ? "font-semibold text-oa-fg" : "text-oa-muted-fg"}`}>{bar.symbol}</span>
-            {/* Wrapped so a figure with no bar ("no growth") keeps its grid cell. */}
-            <span className="min-w-0">
-              <SignedBar
-                value={bar.value}
-                domain={reason.domain}
-                color={bar.lead ? LEAD_BAR : OTHER_BAR}
-                mark={reason.mark?.value ?? null}
-                markColor="color-mix(in srgb, var(--oa-fg) 55%, transparent)"
-                className="h-1.5"
-              />
-            </span>
-            <span className={`${NUM} whitespace-nowrap text-right text-[12px] leading-4 ${bar.lead ? "font-semibold text-oa-fg" : "text-oa-muted-fg"}`}>{bar.text}</span>
-          </div>
+          <span key={bar.symbol} className={`${NUM} inline-flex items-baseline gap-1.5 whitespace-nowrap text-[13px] leading-5 ${bar.lead ? "font-semibold text-signal-bullish" : "text-oa-muted-fg"}`}>
+            <span className={bar.lead ? "text-oa-fg" : ""}>{bar.symbol}</span>
+            {bar.text}
+          </span>
         ))}
+        {/* The index once: the line above often names it already. */}
+        {reason.mark && !reason.text.includes(reason.mark.text) ? (
+          <span className={`${NUM} whitespace-nowrap text-[13px] leading-5 text-oa-muted-fg`}>
+            {reason.mark.label} {reason.mark.text}
+          </span>
+        ) : null}
       </div>
     </div>
   );
@@ -119,46 +111,54 @@ export function PickCard({ pick, names }: { pick: ComparePick; names: Record<str
     // What each of the close two leads on, then every stock in order (the close two have nothing they'd need).
     const items = pick.close.flatMap((item) => item.reasons.map((reason) => ({ reason, who: item.symbol })));
     return (
-      <section aria-label="Too close to call" className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
-        <header className="flex items-center gap-3 px-4 py-3">
+      <section aria-label="Too close to call" className="mx-2 min-w-0 border-t border-oa-border sm:mx-0">
+        <FlushBody>
+        <header className="flex items-center gap-3 px-4 py-4">
           <span className="flex shrink-0">
             {pick.close.map((item) => (
-              <span key={item.symbol} className="-ml-2 rounded-full ring-2 ring-oa-card first:ml-0">
+              <span key={item.symbol} className="-ml-2 rounded-full ring-2 ring-oa-page first:ml-0">
                 <StockLogo ticker={item.symbol} size={28} circle />
               </span>
             ))}
           </span>
           <div className="min-w-0">
-            <h2 className="text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg">{pick.title}</h2>
-            {/* No pick here: the line under the title says what the card is instead (council, Nov 12). */}
+            <h2 className={`text-balance ${SECTION_TITLE}`}>{pick.title}</h2>
+            {/* No pick here: the line under the title says what this is instead (council, Nov 12). */}
             <p className="text-[13.5px] leading-5 text-oa-muted-fg">No clear pick between {pick.close.length === 2 ? "these two" : `these ${pick.close.length}`}</p>
           </div>
         </header>
         <ReasonGrid items={items} />
         <RunnerUps places={pick.ranking} hideScores={pick.callRuled} />
+        </FlushBody>
       </section>
     );
   }
 
   const top = pick.ranking[0]!;
   const name = names[top.symbol];
-  // Two stocks: their two scores as one bar pair in the header (owner VISUALS CHECK: two numbers get a bar), so the
-  // runner-up row does not print its score again.
+  // Two stocks: both scores sit together in the header, so the runner-up row does not print its score again.
   const second = pick.ranking.length === 2 && !pick.callRuled ? pick.ranking[1]! : null;
   return (
-    <section aria-label="Our pick of these" className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
-      <header className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 hover:bg-oa-accent">
+    <section aria-label="Our pick of these" className="mx-2 min-w-0 border-t border-oa-border sm:mx-0">
+      <FlushBody>
+      <header className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 hover:bg-oa-accent">
         <StockLogo ticker={top.symbol} size={32} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg">{pick.title}</h2>
+          <h2 className={`text-balance ${SECTION_TITLE}`}>{pick.title}</h2>
           <p className="text-[13.5px] leading-5 text-oa-muted-fg">Our pick of these{name ? `: ${shortCompanyName(name)}` : ""}</p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-3 max-sm:basis-full max-sm:pl-11">
           <CallTag call={top.call} />
           {second ? (
             // Above the header's link so its hover title shows; the rest of the header still opens the stock.
-            <span title="Our pick score of these, out of 100" className="relative z-[1] w-48 max-sm:flex-1">
-              <VsBar value={top.score} versus={second.score} labels={[top.symbol, second.symbol]} suffix="/100" />
+            <span title="Our pick score of these, out of 100" className={`${NUM} relative z-[1] inline-flex items-baseline gap-2 whitespace-nowrap text-[13px] text-oa-muted-fg`}>
+              <span className="text-oa-fg">
+                {top.symbol} <span className="text-[20px] font-semibold tracking-[-0.035em]">{top.score}</span>
+              </span>
+              <span>
+                {second.symbol} <span className="text-[15px] font-medium">{second.score}</span>
+              </span>
+              <span>of 100</span>
             </span>
           ) : (
             <Score place={top} hidden={pick.callRuled} />
@@ -182,6 +182,7 @@ export function PickCard({ pick, names }: { pick: ComparePick; names: Record<str
         </p>
       ) : null}
       <RunnerUps places={pick.ranking.slice(1)} hideScores={pick.callRuled || second !== null} />
+      </FlushBody>
     </section>
   );
 }

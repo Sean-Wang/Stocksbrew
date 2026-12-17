@@ -104,7 +104,7 @@ export function MarketStatusTab({ nowIso }: { nowIso: string }) {
   const headline = poked && copy.quip ? copy.quip : copy.headline;
 
   const ctaClass =
-    "group inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-oa-primary px-4 text-[13px] font-medium text-oa-primary-fg transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transform-none active:translate-y-0";
+    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg transition-opacity hover:opacity-90";
   const cta = copy.cta.external ? (
     <a
       href={copy.cta.href}
@@ -114,9 +114,6 @@ export function MarketStatusTab({ nowIso }: { nowIso: string }) {
       className={`${ctaClass} w-full sm:w-auto`}
     >
       {copy.cta.label}
-      <span className="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden>
-        →
-      </span>
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   ) : (
@@ -126,9 +123,6 @@ export function MarketStatusTab({ nowIso }: { nowIso: string }) {
       className={`${ctaClass} w-full sm:w-auto`}
     >
       {copy.cta.label}
-      <span className="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden>
-        →
-      </span>
     </Link>
   );
 
@@ -142,38 +136,38 @@ export function MarketStatusTab({ nowIso }: { nowIso: string }) {
       <div className="t-acc" data-open={open ? "true" : "false"}>
         <div id="market-status-panel" className="t-acc-panel" role="region" aria-label="Market status">
           <div className="t-acc-panel-inner">
-            <div className="mb-2.5 w-[min(34rem,calc(100vw-2rem))] rounded-[22px] border border-oa-border bg-oa-card p-4 shadow-[0_18px_50px_rgba(15,23,42,0.18)] sm:p-5">
+            <div className="mb-2.5 w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-oa-border-strong bg-oa-raised p-4 shadow-[0_18px_50px_rgba(15,23,42,0.18)] sm:p-5">
               <div className="flex items-start gap-4">
                 {copy.quip ? (
                   <button
                     type="button"
                     onClick={poke}
                     aria-label="One more thing"
-                    className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-oa-border bg-oa-bg text-oa-fg transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transform-none active:translate-y-0"
+                    className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg bg-oa-secondary text-oa-fg transition-colors hover:bg-oa-accent"
                   >
                     <CssIcon name={iconName} size={22} />
                   </button>
                 ) : (
                   <div
                     aria-hidden
-                    className="grid size-11 shrink-0 place-items-center rounded-full border border-oa-border bg-oa-bg text-oa-fg"
+                    className="grid size-11 shrink-0 place-items-center rounded-lg bg-oa-secondary text-oa-fg"
                   >
                     <CssIcon name={iconName} size={22} />
                   </div>
                 )}
 
                 <div className="min-w-0 flex-1">
-                  <span className="rounded-full bg-oa-accent px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oa-muted-fg">
+                  <span className="text-[13px] leading-5 text-oa-muted-fg">
                     {copy.badge}
                   </span>
-                  <p className="mt-2 text-[16px] font-medium leading-snug text-oa-fg sm:text-[17px]">
+                  <p className="mt-0.5 text-[17px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg sm:text-[18px]">
                     {headline}
                   </p>
 
                   {showClock ? (
                     <div className="mt-4">
                       <CountdownClock msLeft={session.msToOpen} />
-                      <p className="mt-2.5 text-[12.5px] text-oa-muted-fg">
+                      <p className="mt-2.5 text-[13px] text-oa-muted-fg">
                         Market opens {formatNextOpenPhrase(new Date(nowMs))}
                       </p>
                     </div>
@@ -193,7 +187,7 @@ export function MarketStatusTab({ nowIso }: { nowIso: string }) {
           onClick={() => setOpen((current) => !current)}
           aria-expanded={open}
           aria-controls="market-status-panel"
-          className="mx-auto flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-oa-border bg-oa-card px-3.5 text-[12.5px] font-medium text-oa-fg shadow-[0_10px_30px_rgba(15,23,42,0.16)] transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transform-none active:translate-y-0"
+          className="mx-auto flex h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-oa-border-strong bg-oa-raised px-3.5 text-[13px] font-medium text-oa-fg shadow-[0_10px_30px_rgba(15,23,42,0.16)] transition-colors hover:bg-oa-accent"
         >
           <CssIcon name={iconName} size={15} />
           <span>
@@ -252,7 +246,7 @@ export function MarketStatusInline({
       <span
         tabIndex={0}
         aria-describedby={`market-status-tip-${surface}`}
-        className="t-tt-trigger inline-flex cursor-default items-center gap-1.5 text-[12px] leading-4 text-oa-muted-fg"
+        className="t-tt-trigger inline-flex cursor-default items-center gap-1.5 text-[13px] leading-5 text-oa-muted-fg"
       >
         <span aria-hidden className="relative flex size-2 shrink-0">
           {open ? (

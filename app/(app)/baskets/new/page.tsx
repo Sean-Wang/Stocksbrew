@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { BasketForm, CannotList, ExampleCards } from "@/components/baskets-plain/parts";
 import { BASKET_EXAMPLES } from "@/lib/baskets-plain/examples";
-import { AppPage, Delta, NUM, PageHead, Panel, fmtDay } from "@/components/oa/kit";
+import { Panel as Section } from "@/components/backtest/results";
+import { AppPage, Delta, NUM, PageHead, fmtDay } from "@/components/oa/kit";
 import { readFollowedBaskets, sinceFollow } from "@/lib/baskets-plain/follow";
 import { BASKET_BENCHMARK, getExamplePreviews } from "@/lib/baskets-plain/server";
 import { parseBasketRequest, settleLeftover, type BasketCannot } from "@/lib/baskets-plain/parse";
@@ -32,15 +33,15 @@ async function YourBaskets({ uid }: { uid: string }) {
   const rows = await getScreenerRows(symbols).catch(() => new Map());
   const bench = rows.get(BASKET_BENCHMARK) ?? null;
   return (
-    <Panel flush label="Baskets you follow" right={<span>Price change since you followed, dividends not counted</span>} className="mt-5">
-      <ul>
+    <Section open title="Baskets you follow" aside="Price change since you followed, dividends not counted" className="mt-10">
+      <ul className="border-y border-oa-border">
         {followed.map((entry) => {
           const since = sinceFollow(entry, rows, bench);
           const gap = since.pct !== null && since.benchmarkPct !== null ? since.pct - since.benchmarkPct : null;
           return (
-            <li key={entry.slug} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-oa-border px-4 py-3 last:border-0">
+            <li key={entry.slug} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-oa-border px-2 py-3.5 last:border-0 sm:px-0">
               <div className="min-w-0">
-                <Link prefetch={false} href={`/baskets/${entry.slug}`} className="text-[14.5px] font-medium text-oa-fg hover:underline">
+                <Link prefetch={false} href={`/baskets/${entry.slug}`} className="text-[15px] font-semibold text-oa-fg hover:underline">
                   {entry.title}
                 </Link>
                 <p className="text-[12.5px] leading-[18px] text-oa-muted-fg">
@@ -56,7 +57,7 @@ async function YourBaskets({ uid }: { uid: string }) {
           );
         })}
       </ul>
-    </Panel>
+    </Section>
   );
 }
 
@@ -88,10 +89,10 @@ export default async function NewBasketPage({ searchParams }: Props) {
     <AppPage>
       <JsonLd data={toolPageLd("/baskets/new")} />
       <PageHead title="Build a basket" />
-      <Panel>
+      <div className="px-2 sm:px-0">
         <BasketForm value={raw} autoFocus={!raw} placeholders={BASKET_EXAMPLES} />
         {problem ? (
-          <div role="alert" className="mt-3 border-t border-oa-border pt-3">
+          <div role="alert" className="mt-4 border-l-2 border-oa-label pl-4">
             <p className="text-[14.5px] font-medium leading-5 text-oa-fg">{problem.message}</p>
             {problem.read ? <p className="mt-1 text-[13.5px] leading-5 text-oa-muted-fg">What I understood: {problem.read}</p> : null}
             <CannotList items={problem.lines} className="mt-2" />
@@ -100,18 +101,18 @@ export default async function NewBasketPage({ searchParams }: Props) {
             </p>
           </div>
         ) : null}
-      </Panel>
+      </div>
 
       {/* Ready-made baskets: what it makes, before anyone types (no explainer cards: owner, Nov 30). */}
-      <div className="mt-5">
+      <div className="mt-6">
         <ExampleCards previews={previews} />
       </div>
 
       {viewer.uid ? <YourBaskets uid={viewer.uid} /> : null}
 
-      <p className="mt-5 px-2 text-[13.5px] leading-5 text-oa-muted-fg sm:px-0">
+      <p className="mt-8 px-2 text-[13.5px] leading-5 text-oa-muted-fg sm:px-0">
         Prefer a basket our research wrote by hand?{" "}
-        <Link prefetch={false} href="/themes" className="text-oa-fg underline decoration-oa-border underline-offset-4 hover:decoration-oa-primary">
+        <Link prefetch={false} href="/themes" className="font-medium text-oa-primary hover:underline">
           See the idea baskets
         </Link>
         .

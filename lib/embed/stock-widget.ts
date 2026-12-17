@@ -172,14 +172,16 @@ export function sparkPath(values: readonly number[], w: number, h: number, pad =
 }
 
 /**
- * Light and dark, the site's "brew" tokens (app/globals.css .oa-app), as plain CSS variables. The page says
+ * Studio (light) and Night (dark), the site's --oa-* tokens (app/globals.css) as plain CSS variables; the two places
+ * change together. Night sets its figures in the reader's own monospace: the frame loads no fonts. The page says
  * `color-scheme: light dark` whatever the theme: a frame whose colour scheme differs from the page around it gets an
  * opaque canvas (white on a dark site, black on a light one), which shows in the card's rounded corners. Accepting
  * both lets the frame take the host page's scheme, so the canvas stays transparent. Every colour here is explicit.
  */
 const THEMES: Record<WidgetTheme, string> = {
-  light: "--bg:#fffdf9;--fg:#1c1915;--muted:#564f44;--border:rgba(28,25,21,.12);--wash:rgba(28,25,21,.04);--primary:#9a4816;--up:#1f6b45;--down:#b3261e;--flat:#564f44",
-  dark: "--bg:#1f1b16;--fg:#f2ecdf;--muted:#beb5a6;--border:rgba(242,236,223,.14);--wash:rgba(242,236,223,.05);--primary:#d9843f;--up:#58c98a;--down:#f0796b;--flat:#beb5a6",
+  light:
+    "--bg:#ffffff;--fg:#171b20;--muted:#5f676d;--border:rgba(28,46,46,.16);--wash:#f4f6f5;--primary:#a54a23;--up:#067554;--down:#ba393f;--flat:#5f676d;--up-tint:#e6f6ee;--down-tint:#fff0ee;--flat-tint:#f0f1ef;--line-up:#0a966d;--line-down:#d4494e;--figure:inherit",
+  dark: "--bg:#171c20;--fg:#eff2f5;--muted:#a1aab3;--border:rgba(169,191,211,.22);--wash:#20272c;--primary:#f7b277;--up:#64dbaf;--down:#ff9196;--flat:#a1aab3;--up-tint:#13392f;--down-tint:#391e25;--flat-tint:#262e35;--line-up:#49d3a7;--line-down:#ff7f86;--figure:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace",
 };
 
 const MARK =
@@ -201,20 +203,20 @@ a.card:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .logo{position:relative;overflow:hidden;width:36px;height:36px;border-radius:8px;flex:none;background:var(--wash);object-fit:cover}
 .logo::after{content:attr(data-i);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--lb);color:${LOGO_FALLBACK_INK};font:600 13px/1 ui-monospace,monospace}
 .id{min-width:0;flex:1}
-.tk{font-weight:650;font-size:15px;letter-spacing:-.01em}
+.tk{font-weight:620;font-size:15px;letter-spacing:-.02em}
 .nm{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .px{text-align:right;flex:none;font-variant-numeric:tabular-nums}
-.pr{font-weight:650;font-size:17px;letter-spacing:-.01em}
+.pr{font-family:var(--figure);font-weight:620;font-size:20px;line-height:24px;letter-spacing:-.05em}
 .mv{font-size:12.5px;color:var(--muted);white-space:nowrap}
 .mv b{font-weight:600}
 .up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--flat)}
 .spark{flex:1 1 34px;min-height:26px;position:relative}
 .spark svg{position:absolute;inset:0;width:100%;height:100%}
 .call{font-size:13px;line-height:18px;color:var(--fg)}
-.pill{display:inline-block;margin-right:6px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:20px;vertical-align:1px;white-space:nowrap}
-.pill.up{background:color-mix(in srgb,var(--up) 14%,transparent)}
-.pill.down{background:color-mix(in srgb,var(--down) 14%,transparent)}
-.pill.flat{background:color-mix(in srgb,var(--flat) 14%,transparent)}
+.pill{display:inline-block;margin-right:6px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;line-height:20px;vertical-align:1px;white-space:nowrap}
+.pill.up{background:var(--up-tint)}
+.pill.down{background:var(--down-tint)}
+.pill.flat{background:var(--flat-tint)}
 .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
 .brand{display:inline-flex;align-items:center;gap:5px;color:var(--fg);font-weight:600;letter-spacing:-.01em}
 .brand svg{color:var(--primary)}
@@ -243,7 +245,7 @@ export function renderStockWidget(stock: WidgetStock, theme: WidgetTheme, origin
   const sparkTone = toneOf(stock.sparkPct);
   const d = stock.spark ? sparkPath(stock.spark, 300, 34) : null;
   const spark = d
-    ? `<div class="spark"><svg viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--${sparkTone === "flat" ? "muted" : sparkTone})" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`
+    ? `<div class="spark"><svg viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--${sparkTone === "flat" ? "muted" : `line-${sparkTone}`})" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`
     : "";
   const call = stock.call
     ? `<p class="call"><span class="pill ${CALL_TONE[stock.call]}">${escapeHtml(CALL_PLAIN[stock.call])}</span>${stock.reason ? escapeHtml(stock.reason) : ""}</p>`

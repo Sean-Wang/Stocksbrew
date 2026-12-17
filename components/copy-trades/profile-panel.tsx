@@ -34,11 +34,11 @@ export async function ProfileCopyPanel({ slug, title, fallback }: { slug: string
   return (
     <Panel title={title} right={<span>Closes to {fmtDate(record.end_date)}</span>}>
       {lead ? <p className="px-4 pt-3 text-pretty text-[15px] leading-[22px] text-oa-fg">{lead}</p> : null}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 px-4 pt-3 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 pt-4 sm:grid-cols-4">
         {cells.map((cell) => (
           <div key={cell.label}>
             <dt className="oa-caption">{cell.label}</dt>
-            <dd className={`${NUM} mt-0.5 text-[16px] font-medium ${cell.tone ?? "text-oa-fg"}`}>{cell.value}</dd>
+            <dd className={`${NUM} mt-0.5 text-[22px] font-semibold leading-8 tracking-[-0.035em] ${cell.tone ?? "text-oa-fg"}`}>{cell.value}</dd>
           </div>
         ))}
       </dl>
@@ -49,7 +49,7 @@ export async function ProfileCopyPanel({ slug, title, fallback }: { slug: string
       <p className="border-t border-oa-border px-4 py-3 text-pretty text-[13px] leading-5 text-oa-muted-fg">
         A test before costs and taxes, not a real account. Companies that were later delisted or bought out are skipped, which flatters it.{" "}
         <Link href={copyHref(record.slug)} prefetch={false} className="font-medium text-oa-primary hover:underline">
-          See the full copy test, year by year →
+          See the full copy test, year by year
         </Link>
       </p>
     </Panel>

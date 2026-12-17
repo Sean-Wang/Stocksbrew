@@ -82,12 +82,12 @@ export function HoldingChip({
     </>
   );
   // The chip's look is .hchip in app/globals.css: a directory row prints three of these.
-  const shape = "hchip";
+  const shape = "hchip !border-transparent !bg-oa-secondary";
   return ticker && linked ? (
     <Link prefetch={false}
       href={stockHref(ticker)}
       title={title ?? name ?? ticker}
-      className="hchip hchip-link"
+      className="hchip hchip-link !border-transparent !bg-oa-secondary hover:!bg-oa-accent"
     >
       {inner}
     </Link>
@@ -125,7 +125,7 @@ export function ReturnCell({
     return (
       <span className={`flex flex-col ${side}`}>
         <span
-          className="oa-mono text-[12px] text-oa-muted-fg"
+          className="oa-mono text-[13px] text-oa-muted-fg"
           title="The record is too short for this window"
         >
           n/a

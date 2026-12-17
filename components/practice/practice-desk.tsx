@@ -6,7 +6,6 @@ import { EquityChart } from "@/components/backtest/equity-chart";
 import { longDay, money, plainPct, signedMoney, signedPct, toneOf } from "@/components/backtest/format";
 import { Panel } from "@/components/backtest/results";
 import { OaButton } from "@/components/oa/button";
-import { PairBar } from "@/components/oa/kit/tone";
 import { StockLogo } from "@/components/stock-logo";
 import type { PracticePayload, PracticeTradeResponse } from "@/lib/practice-store";
 import { currentFirebaseUser, signedInNow, signInWithGoogle } from "@/lib/sign-in";
@@ -101,9 +100,9 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
           {/* The lead: what the account is worth, then what is in it. */}
           <section className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
             {example ? (
-              <div className="flex items-center justify-between gap-3 border-b border-dashed border-oa-primary bg-oa-bg px-4 py-2">
+              <div className="flex items-center justify-between gap-3 border-b border-oa-border px-4 py-3">
                 <p className="min-w-0 text-[14px] leading-5 text-oa-fg">
-                  <span className="oa-mono mr-2 rounded-sm bg-oa-primary px-1.5 py-0.5 text-[12.5px] font-medium uppercase tracking-[0.04em] text-oa-primary-fg">Example</span>
+                  <span className="mr-2 font-semibold text-oa-primary">Example</span>
                   A made-up account at real closing prices. Not yours, not saved.
                 </p>
                 <OaButton onClick={signIn} loading={busy} className="shrink-0 max-sm:hidden">
@@ -114,33 +113,27 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
             <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 sm:grid-cols-[auto_auto_auto_auto] sm:items-end sm:justify-start sm:gap-x-10">
               <div className="col-span-2 sm:col-span-1">
                 <p className="oa-caption">Account value</p>
-                <p className="oa-mono mt-1 text-[30px] font-medium leading-9 tabular-nums text-oa-fg sm:text-[32px]">{money(view.equity)}</p>
+                <p className="oa-figure mt-1 text-[38px] leading-[46px] text-oa-fg sm:text-[44px] sm:leading-[52px]">{money(view.equity)}</p>
               </div>
               <div className="col-span-2 sm:col-span-1">
                 <p className="oa-caption">Profit or loss</p>
-                <p className={`oa-mono mt-1 text-[17px] font-medium leading-7 tabular-nums ${toneOf(view.total_pnl)}`}>
+                <p className={`oa-mono mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] tabular-nums ${toneOf(view.total_pnl)}`}>
                   {signedMoney(view.total_pnl)} <span className="text-[14px] font-normal">{signedPct(view.total_return, 2)}</span>
                 </p>
               </div>
               <div>
                 <p className="oa-caption">vs {bench.symbol}</p>
-                <p className={`oa-mono mt-1 text-[17px] font-medium leading-7 tabular-nums ${gap === null ? "text-oa-muted-fg" : toneOf(gap)}`}>
+                <p className={`oa-mono mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] tabular-nums ${gap === null ? "text-oa-muted-fg" : toneOf(gap)}`}>
                   {gap === null ? "–" : `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${(Math.abs(gap) * 100).toFixed(2)} pts`}
+                  {" "}
+                  {/* The fund's own return as text (owner, Dec 3: no comparison bars); yours is beside the profit. */}
+                  {bench.return !== null ? <span className="whitespace-nowrap text-[14px] font-normal text-oa-muted-fg">{bench.symbol} {signedPct(bench.return, 2)}</span> : null}
                 </p>
               </div>
               <div>
                 <p className="oa-caption">Cash</p>
-                <p className="oa-mono mt-1 text-[17px] font-medium leading-7 tabular-nums text-oa-fg">{money(view.cash, 0)}</p>
+                <p className="oa-mono mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] tabular-nums text-oa-fg">{money(view.cash, 0)}</p>
               </div>
-              {/* Your return and the fund's, named and on one scale from zero, under the figures (owner VISUALS CHECK;
-                  council, Nov 12). */}
-              <PairBar
-                value={view.total_return}
-                versus={bench.return}
-                labels={["You", bench.symbol]}
-                texts={[signedPct(view.total_return, 2), signedPct(bench.return, 2)]}
-                className="col-span-2 mb-1 mt-1 w-full max-w-sm sm:col-span-4"
-              />
             </div>
             <p className="border-t border-oa-border px-4 py-2 text-[12.5px] leading-[18px] text-oa-muted-fg">
               {/* An untouched account is its starting money to the dollar: the figures above already say it. */}
@@ -151,7 +144,7 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
               {bench.return !== null && bench.value !== null && money(bench.value) !== money(view.equity) ? `The same money in ${bench.symbol} would be ${money(bench.value)}.` : ""}
             </p>
 
-            <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-oa-border bg-oa-bg px-4 py-2">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-oa-border px-4 pb-2 pt-3.5">
               <h2 className="oa-label">Positions</h2>
               {/* No positions, nothing valued: the day would only repeat the start date above (owner rule 1). */}
               {view.price_as_of && view.rows.length > 0 ? <p className="text-[12.5px] text-oa-muted-fg">valued at the close on {longDay(view.price_as_of)}</p> : null}
@@ -178,10 +171,10 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
                 </thead>
                 <tbody>
                   {view.rows.map((row) => (
-                    <tr key={row.symbol} className="h-11 border-b border-oa-border last:border-0 hover:bg-oa-accent">
+                    <tr key={row.symbol} className="h-14 border-b border-oa-border last:border-0 hover:bg-oa-accent">
                       <td className="py-1 pl-4 pr-2">
                         <span className="oa-mono inline-flex items-center gap-1.5 font-medium text-oa-fg">
-                          <StockLogo ticker={row.symbol} size={16} />
+                          <StockLogo ticker={row.symbol} size={24} />
                           {row.symbol}
                         </span>
                         <span className="oa-mono block text-[12.5px] tabular-nums text-oa-muted-fg sm:hidden">{shares(row.shares)} sh</span>
@@ -265,8 +258,8 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
           </Panel>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
-          <form id="ticket" ref={ticketRef} onSubmit={submit} className="oa-surface scroll-mt-20 overflow-hidden border border-oa-border bg-oa-card">
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--oa-bar-h,0px)+1rem)]">
+          <form id="ticket" ref={ticketRef} onSubmit={submit} className="oa-surface scroll-mt-[calc(var(--oa-bar-h,52px)+1.75rem)] overflow-hidden border border-oa-border bg-oa-card">
             <div className="flex min-h-11 items-center justify-between border-b border-oa-border px-3.5 py-2">
               <h2 className="oa-label">Order ticket</h2>
               <span className="text-[12.5px] text-oa-muted-fg">Paper money</span>

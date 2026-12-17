@@ -43,8 +43,9 @@ export function Disclosure({
         id={panelId}
         role="region"
         aria-labelledby={buttonId}
-        className="grid transition-[grid-template-rows] duration-300 ease-out"
-        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+        className="grid transition-[grid-template-rows,visibility] duration-300 ease-out motion-reduce:transition-none"
+        // Hidden, not only clipped: a link in a closed answer must not take the focus.
+        style={{ gridTemplateRows: open ? "1fr" : "0fr", visibility: open ? "visible" : "hidden" }}
       >
         <div className="overflow-hidden">
           <p className="pb-4 pr-8 text-sm leading-6 text-oa-muted-fg">{children}</p>

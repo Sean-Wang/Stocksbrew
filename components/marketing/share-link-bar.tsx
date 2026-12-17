@@ -7,8 +7,8 @@ type Props = {
   title: string;
 };
 
-const PILL =
-  "inline-flex h-8 items-center rounded-full border border-oa-border bg-oa-bg px-3.5 text-[13px] font-medium text-oa-muted-fg transition-colors hover:border-oa-fg/30 hover:text-oa-fg";
+const BUTTON =
+  "oa-btn-outline inline-flex h-8 items-center rounded-lg px-3 text-[13.5px] font-medium transition-colors";
 
 export function ShareLinkBar({ url, title }: Props) {
   const [copied, setCopied] = useState(false);
@@ -27,20 +27,20 @@ export function ShareLinkBar({ url, title }: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-[22px] border border-oa-border bg-oa-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] sm:flex-row sm:items-center sm:justify-between">
+    <section className="flex flex-col gap-3 border-y border-oa-border py-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <p className="oa-mono text-[10px] uppercase tracking-[0.12em] text-oa-muted-fg">Share this page</p>
-        <p className="oa-mono mt-1 truncate text-[13px] text-oa-fg/70">{absolute}</p>
+        <p className="text-[13px] text-oa-muted-fg">Share this page</p>
+        <p className="oa-mono mt-1 truncate text-[13px] text-oa-fg">{absolute}</p>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
-        <button type="button" onClick={() => void copyLink()} className={PILL}>
+        <button type="button" onClick={() => void copyLink()} className={BUTTON}>
           {copied ? "Copied" : "Copy link"}
         </button>
         <a
           href={`https://www.reddit.com/submit?url=${encoded}&title=${text}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={PILL}
+          className={BUTTON}
         >
           Reddit ↗
         </a>
@@ -48,7 +48,7 @@ export function ShareLinkBar({ url, title }: Props) {
           href={`https://twitter.com/intent/tweet?url=${encoded}&text=${text}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={PILL}
+          className={BUTTON}
         >
           Post ↗
         </a>

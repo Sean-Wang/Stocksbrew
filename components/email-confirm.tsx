@@ -9,7 +9,7 @@ import { captureEvent } from "@/lib/posthog";
 
 type State = { kind: "working" } | { kind: "done"; first: boolean; tickers: string[] } | { kind: "linked" } | { kind: "error"; gone: boolean };
 
-const TITLE = "text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7";
+const TITLE = "text-balance text-[22px] font-semibold leading-7 tracking-[-0.04em] text-oa-fg sm:text-[28px] sm:leading-[34px]";
 const LEDE = "mt-1 max-w-4xl text-pretty text-[14px] leading-5 text-oa-muted-fg";
 const LINK = "text-[14px] font-semibold text-oa-primary underline-offset-2 hover:underline";
 

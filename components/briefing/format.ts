@@ -33,6 +33,17 @@ export function longDay(day: string): string {
   return `${WEEKDAYS[new Date(ms).getUTCDay()]}, ${MONTHS[Number(match[2]) - 1]} ${Number(match[3])}`;
 }
 
+const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const FULL_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "2026-12-17" -> "Thursday, December 17". */
+export function fullDay(day: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(day ?? "");
+  if (!match) return "";
+  const ms = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return `${FULL_WEEKDAYS[new Date(ms).getUTCDay()]}, ${FULL_MONTHS[Number(match[2]) - 1]} ${Number(match[3])}`;
+}
+
 export function shortDay(day: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(day ?? "");
   return match ? `${MONTHS[Number(match[2]) - 1]} ${Number(match[3])}` : "";

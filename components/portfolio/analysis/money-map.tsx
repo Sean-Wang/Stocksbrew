@@ -76,7 +76,7 @@ export function MoneyMap({ tiles, className = "" }: { tiles: ConcentrationTile[]
                 <StockLogo ticker={tile.ticker} size={big ? 22 : 18} circle atOnce />
                 <span className="oa-mono truncate text-[13px] font-semibold text-oa-fg">{tile.ticker}</span>
               </span>
-              <span className={`oa-mono font-medium tabular-nums text-oa-fg ${big ? "text-[24px] leading-7" : "text-[14px] leading-5"}`}>{pctWord(tile.weight)}</span>
+              <span className={`text-oa-fg ${big ? "oa-figure text-[26px] leading-8" : "oa-mono text-[14px] font-medium leading-5 tabular-nums"}`}>{pctWord(tile.weight)}</span>
             </span>
           ) : logoOnly ? (
             <span className="flex h-full w-full items-center justify-center">

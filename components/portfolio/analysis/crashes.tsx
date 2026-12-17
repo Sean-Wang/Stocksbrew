@@ -39,7 +39,7 @@ function Episodes({ module }: { module: CrashModule }) {
               {/* The year once: "Late-2018 sell-off" already says it. */}
               {episode.name.includes(episode.start.slice(0, 4)) && !/^\d{4}\s/.test(episode.name) ? null : <span className={NUM}>{episode.start.slice(0, 4)}</span>}
             </p>
-            <p className={`${NUM} text-[26px] font-medium leading-8`} style={{ color: episode.book < 0 ? DOWN : UP }}>
+            <p className={`oa-figure text-[26px] leading-8`} style={{ color: episode.book < 0 ? DOWN : UP }}>
               {signedPct(episode.book, 0)}
             </p>
             {episode.sp !== null ? <VsLine text={`S&P ${signedPct(episode.sp, 0)}`} verdict={verdict} /> : null}

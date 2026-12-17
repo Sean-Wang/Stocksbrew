@@ -79,12 +79,12 @@ export function monthName(month: string): string {
 
 /**
  * One module: a quiet title and its panels on the 12-column grid. Each child says its own span (SPAN); rows align
- * at the top. The scroll margin clears the sticky section links (and, on a phone, the app bar above them).
+ * at the top. The scroll margin clears the app bar and the section links that stick under it.
  */
 export function Module({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-label={title} className="scroll-mt-28 lg:scroll-mt-16">
-      <h2 className="mb-2 px-2 text-[15px] font-medium leading-5 text-oa-fg sm:px-0">{title}</h2>
+    <section id={id} aria-label={title} className="scroll-mt-[calc(var(--oa-bar-h,52px)+3.5rem)]">
+      <h2 className="mb-3 px-2 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:px-0 sm:text-[19px]">{title}</h2>
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12 lg:gap-4">{children}</div>
     </section>
   );
@@ -112,7 +112,7 @@ export function FigureStrip({ cells, cols, label, className = "" }: { cells: Cel
         {cells.map((cell) => (
           <div key={cell.key} className="-mb-px -mr-px flex min-w-0 flex-col gap-1 border-b border-r border-oa-border px-4 py-3">
             <dt className="text-[12.5px] leading-4 text-oa-muted-fg">{cell.label}</dt>
-            <dd className={`${NUM} text-[28px] font-medium leading-9 tracking-[-0.01em] ${cell.tone === undefined ? "text-oa-fg" : toneClass(cell.tone)}`}>{cell.figure}</dd>
+            <dd className={`oa-figure text-[28px] leading-9 ${cell.tone === undefined ? "text-oa-fg" : toneClass(cell.tone)}`}>{cell.figure}</dd>
             {cell.line ? <dd className="text-[13px] leading-[18px] text-oa-muted-fg">{cell.line}</dd> : null}
             {cell.vs ? (
               <dd>
@@ -145,7 +145,7 @@ export function FigureCard({
   return (
     <div className={`${CARD} gap-1 px-4 py-3 ${className}`}>
       <p className="text-[12.5px] leading-4 text-oa-muted-fg">{label}</p>
-      <p className={`${NUM} text-[28px] font-medium leading-9 tracking-[-0.01em] ${tone === undefined ? "text-oa-fg" : toneClass(tone)}`}>{figure}</p>
+      <p className={`oa-figure text-[28px] leading-9 ${tone === undefined ? "text-oa-fg" : toneClass(tone)}`}>{figure}</p>
       {line ? <p className="text-[13px] leading-[18px] text-oa-muted-fg">{line}</p> : null}
       {children}
     </div>
@@ -168,8 +168,8 @@ export function ChartCard({
 }) {
   return (
     <div className={`${CARD} ${className}`}>
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border px-4 py-2">
-        <h3 className="min-w-0 text-[14px] font-medium leading-5 text-oa-fg">{title}</h3>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pb-1 pt-2.5">
+        <h3 className="min-w-0 text-[15px] font-semibold leading-5 text-oa-fg">{title}</h3>
         {aside ? <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-oa-muted-fg">{aside}</div> : null}
       </div>
       <div className={`flex min-h-0 flex-1 flex-col ${flush ? "" : "p-4"}`}>{children}</div>
@@ -204,15 +204,15 @@ export function Key({ color, children, line = false }: { color: string; children
 }
 
 const VERDICT_TONE: Record<Verdict["tone"], string> = {
-  good: "bg-[color-mix(in_srgb,var(--signal-bullish)_12%,transparent)] text-[color:var(--signal-bullish)]",
-  bad: "bg-[color-mix(in_srgb,var(--signal-bearish)_11%,transparent)] text-[color:var(--signal-bearish)]",
+  good: "bg-oa-up-tint text-[color:var(--signal-bullish)]",
+  bad: "bg-oa-down-tint text-[color:var(--signal-bearish)]",
   flat: "bg-oa-bg text-oa-fg",
 };
 
 /** A verdict word in a small pill: green when it reads well, red when it does not, plain when it is a fact. */
 export function VerdictChip({ verdict, className = "" }: { verdict: Verdict; className?: string }) {
   return (
-    <span className={`inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-medium leading-4 ${VERDICT_TONE[verdict.tone]} ${className}`}>
+    <span className={`inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-md px-2 text-[12.5px] font-medium leading-4 ${VERDICT_TONE[verdict.tone]} ${className}`}>
       {verdict.word}
     </span>
   );

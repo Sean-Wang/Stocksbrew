@@ -231,7 +231,7 @@ function Chips({ chips }: { chips: ShareChip[] }) {
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Holdings that moved">
       {chips.slice(0, 6).map((chip, index) => (
-        <li key={index} className="flex items-center gap-2 rounded-lg border border-oa-border bg-oa-card py-1 pl-1 pr-2.5">
+        <li key={index} className="flex items-center gap-2 rounded-lg border border-oa-border py-1 pl-1 pr-2.5">
           {chip.ticker ? <StockLogo ticker={chip.ticker} size={24} atOnce /> : <span aria-hidden className="w-1" />}
           <span className={`text-[13.5px] text-oa-fg ${chip.ticker ? "oa-mono" : ""}`}>{chip.label}</span>
           <span className={`oa-mono text-[13.5px] tabular-nums ${toneText(chip.tone)}`}>{chip.display}</span>
@@ -295,7 +295,7 @@ export function ShareCardView({ card, path, className = "" }: { card: ShareCard;
             ) : null}
           </div>
           {card.bars ? (
-            <div className="min-w-0 rounded-lg border border-oa-border bg-oa-card p-3 sm:p-4">
+            <div className="min-w-0 border-t border-oa-border pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
               <Bars bars={card.bars} />
             </div>
           ) : null}
@@ -314,7 +314,7 @@ export function ShareCardView({ card, path, className = "" }: { card: ShareCard;
       <div className={`grid gap-5 px-4 pb-4 pt-4 sm:px-6 sm:pb-5 ${panel ? "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] md:items-center" : ""}`}>
         <div className="flex min-w-0 flex-col gap-2.5">
           <div className="flex flex-col gap-1">
-            <p className={`text-[52px] font-bold leading-none tracking-[-0.045em] sm:text-[64px] ${figure.tone === "flat" ? "text-oa-fg" : toneText(figure.tone)}`}>{figure.value}</p>
+            <p className={`oa-figure text-[48px] leading-none sm:text-[56px] ${figure.tone === "flat" ? "text-oa-fg" : toneText(figure.tone)}`}>{figure.value}</p>
             <p className="text-pretty text-[15px] leading-5 text-oa-muted-fg">{keep(figure.label)}</p>
           </div>
           <p className="text-pretty text-[19px] font-semibold leading-[1.25] tracking-[-0.01em] text-oa-fg sm:text-[21px]">{keep(card.headline)}</p>
@@ -326,7 +326,7 @@ export function ShareCardView({ card, path, className = "" }: { card: ShareCard;
           ) : null}
         </div>
         {panel ? (
-          <div className="min-w-0 rounded-lg border border-oa-border bg-oa-card p-3 sm:p-4">
+          <div className="min-w-0 border-t border-oa-border pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
             <Panel card={card} />
           </div>
         ) : null}

@@ -10,7 +10,7 @@ export function StocksbrewLogo({
   wordmarkClassName = "",
 }: StocksbrewLogoProps) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 ${className}`}>
       <svg
         aria-hidden="true"
         width={markSize}
@@ -18,6 +18,7 @@ export function StocksbrewLogo({
         viewBox="0 0 56 56"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
+        className="shrink-0"
       >
         <path
           d="M38 10C26.5 10 17.4 14.8 15.6 23.3C14.1 30.1 16.8 35.8 22.2 38.2"
@@ -32,7 +33,7 @@ export function StocksbrewLogo({
           strokeLinecap="round"
         />
       </svg>
-      <span className={wordmarkClassName}>stocksbrew</span>
+      <span className={`leading-none ${wordmarkClassName}`}>stocksbrew</span>
     </span>
   );
 }

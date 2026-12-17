@@ -6,12 +6,12 @@ export default function CalendarLoading() {
     <SkeletonFrame label="Loading the calendar">
       <PageHeadGhost lede={0} />
       <ChipRowGhost count={5} className="mb-3 !flex-nowrap overflow-hidden" />
-      <Bar className="mb-3 h-[52px] w-full rounded-md lg:hidden" />
-      <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
+      <Bar className="mb-3 h-[52px] w-full rounded-lg lg:hidden" />
+      <div className="overflow-hidden rounded-xl border border-oa-border">
         <div className="grid lg:grid-cols-[1fr_1fr_1.7fr_1fr_1fr]">
           {Array.from({ length: 5 }, (_, day) => (
             <div key={day} className={`border-b border-oa-border last:border-b-0 lg:border-b-0 lg:border-r lg:last:border-r-0 ${day > 1 ? "max-lg:hidden" : ""}`}>
-              <div className="flex h-10 items-center justify-between border-b border-oa-border bg-oa-bg px-3">
+              <div className="flex h-10 items-center justify-between border-b border-oa-border px-3">
                 <Bar className="h-3.5 w-20" />
                 <Bar className="h-3 w-14" />
               </div>

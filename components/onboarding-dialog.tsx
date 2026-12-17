@@ -302,13 +302,13 @@ export function OnboardingDialog({
       : `Add ${picked.length === 1 ? "1 stock" : `${picked.length} stocks`} and see our calls`;
 
   return (
-    <div className={`oa-app ${uiFont.variable} fixed inset-0 z-[150] flex items-end justify-center bg-black/55 sm:items-center sm:px-4 sm:py-8`}>
+    <div className={`oa-app ${uiFont.variable} fixed inset-0 z-[150] flex items-end justify-center bg-black/45 dark:bg-black/65 sm:items-center sm:px-4 sm:py-8`}>
       <section
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-oa-border bg-oa-card text-oa-fg shadow-[0_24px_64px_rgba(0,0,0,0.28)] sm:max-h-[min(44rem,90dvh)] sm:max-w-[34rem] sm:rounded-2xl"
+        className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-oa-border-strong bg-oa-card text-oa-fg shadow-[0_24px_64px_-20px_rgba(0,0,0,0.4)] sm:max-h-[min(44rem,90dvh)] sm:max-w-[34rem] sm:rounded-xl"
       >
         <header className="flex items-start gap-3 px-5 pb-3 pt-5 sm:px-7 sm:pt-6">
           <div className="min-w-0 flex-1">
@@ -322,7 +322,7 @@ export function OnboardingDialog({
                 Back
               </button>
             ) : null}
-            <h2 id="onboarding-title" ref={headingRef} tabIndex={-1} className="text-[22px] font-semibold leading-7 tracking-[-0.01em] outline-none sm:text-[24px]">
+            <h2 id="onboarding-title" ref={headingRef} tabIndex={-1} className="text-[22px] font-semibold leading-7 tracking-[-0.04em] outline-none sm:text-[26px] sm:leading-8">
               {title}
             </h2>
             <p className="mt-1.5 text-[14.5px] leading-[1.45] text-oa-muted-fg">{lede}</p>
@@ -332,7 +332,7 @@ export function OnboardingDialog({
             aria-label="Close"
             disabled={Boolean(busy)}
             onClick={leave}
-            className="-mr-1.5 -mt-1 grid size-9 shrink-0 place-items-center rounded-full text-oa-muted-fg transition-colors hover:bg-oa-accent hover:text-oa-fg disabled:opacity-50"
+            className="-mr-1.5 -mt-1 grid size-9 shrink-0 place-items-center rounded-lg text-oa-muted-fg transition-colors hover:bg-oa-accent hover:text-oa-fg disabled:opacity-50"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-[18px]">
               <path d="M6 6l12 12M18 6 6 18" />
@@ -342,13 +342,13 @@ export function OnboardingDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-7">
           {step === "choose" ? (
-            <ul className="flex flex-col gap-2.5">
+            <ul className="divide-y divide-oa-border border-y border-oa-border">
               {CHOICES.map((choice) => (
                 <li key={choice.id}>
                   <button
                     type="button"
                     onClick={() => choose(choice.id)}
-                    className="w-full rounded-xl border border-oa-border bg-oa-bg px-4 py-3.5 text-left transition-colors hover:border-[color-mix(in_srgb,var(--ink)_24%,transparent)] hover:bg-oa-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_45%,transparent)]"
+                    className="w-full px-2 py-4 text-left transition-colors hover:bg-oa-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-ring"
                   >
                     <span className="block text-[16px] font-semibold leading-6">{choice.title}</span>
                     <span className="mt-0.5 block text-[14px] leading-5 text-oa-muted-fg">{choice.detail}</span>
@@ -390,9 +390,9 @@ export function OnboardingDialog({
                       disabled={Boolean(busy)}
                       onClick={() => toggle(entry)}
                       aria-label={`Remove ${entry.ticker}`}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-oa-border bg-oa-bg pl-1 pr-2.5 text-[13px] transition-colors hover:bg-oa-accent disabled:opacity-60"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-oa-border-strong pl-1.5 pr-2.5 text-[13px] transition-colors hover:bg-oa-accent disabled:opacity-60"
                     >
-                      <StockLogo ticker={entry.ticker} size={22} circle eager />
+                      <StockLogo ticker={entry.ticker} size={20} eager />
                       <span className="oa-mono font-medium">{entry.ticker}</span>
                       <span aria-hidden className="text-oa-muted-fg">×</span>
                     </button>
@@ -466,7 +466,7 @@ function KindSwitch({ kind, onChange, disabled }: { kind: Kind; onChange: (kind:
     refs.current[next]?.focus();
   }
   return (
-    <div role="radiogroup" aria-label="Do you own these stocks?" onKeyDown={onKeyDown} className="inline-flex h-9 shrink-0 rounded-lg border border-oa-border bg-oa-bg p-0.5">
+    <div role="radiogroup" aria-label="Do you own these stocks?" onKeyDown={onKeyDown} className="inline-flex h-9 shrink-0 gap-0.5">
       {options.map((option, position) => (
         <button
           key={option.id}
@@ -479,8 +479,8 @@ function KindSwitch({ kind, onChange, disabled }: { kind: Kind; onChange: (kind:
           tabIndex={kind === option.id ? 0 : -1}
           disabled={disabled}
           onClick={() => onChange(option.id)}
-          className={`flex-1 whitespace-nowrap rounded-md px-3 text-[13.5px] font-medium transition-colors disabled:opacity-60 ${
-            kind === option.id ? "bg-oa-card text-oa-fg shadow-[var(--oa-shadow)]" : "text-oa-muted-fg hover:text-oa-fg"
+          className={`flex-1 whitespace-nowrap rounded-lg px-3 outline-none focus-visible:ring-2 focus-visible:ring-oa-ring text-[13.5px] font-medium transition-colors disabled:opacity-60 ${
+            kind === option.id ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:text-oa-fg"
           }`}
         >
           {option.label}
@@ -537,7 +537,7 @@ function StockSearch({
   const q = query.trim();
   return (
     <div>
-      <label className="flex h-11 items-center gap-2.5 rounded-xl border border-oa-border bg-oa-bg px-3.5 transition-colors focus-within:border-[color-mix(in_srgb,var(--ink)_28%,transparent)]">
+      <label className="flex h-11 items-center gap-2.5 rounded-lg border border-oa-border-strong bg-oa-page px-3.5 transition-colors focus-within:border-oa-fg">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-[18px] shrink-0 text-oa-muted-fg">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
@@ -621,7 +621,7 @@ function PopularGrid({
     return (
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-busy="true" aria-label="Loading popular stocks">
         {POPULAR.map((ticker) => (
-          <li key={ticker} className="h-[58px] animate-pulse rounded-xl border border-oa-border bg-oa-bg" />
+          <li key={ticker} className="h-[58px] animate-pulse rounded-lg border border-oa-border bg-oa-bg motion-reduce:animate-none" />
         ))}
       </ul>
     );
@@ -637,10 +637,10 @@ function PopularGrid({
               aria-pressed={on}
               disabled={busy}
               onClick={() => onToggle(entry)}
-              className={`flex h-[58px] w-full items-center gap-2.5 rounded-xl border px-3 text-left transition-colors disabled:opacity-60 ${
+              className={`flex h-[58px] w-full items-center gap-2.5 rounded-lg border px-3 outline-none focus-visible:ring-2 focus-visible:ring-oa-ring text-left transition-colors disabled:opacity-60 ${
                 on
                   ? "border-[color-mix(in_srgb,var(--oa-primary)_60%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_12%,transparent)]"
-                  : "border-oa-border bg-oa-bg hover:bg-oa-accent"
+                  : "border-oa-border hover:bg-oa-accent"
               }`}
             >
               <StockLogo ticker={entry.ticker} size={28} eager />

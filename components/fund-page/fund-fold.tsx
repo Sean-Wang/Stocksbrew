@@ -23,7 +23,7 @@ export function FundFold({ hidden, label, className = "", children }: { hidden: 
           aria-controls={id}
           data-fund-fold=""
           onClick={() => setOpen((value) => !value)}
-          className="flex h-9 w-full items-center justify-center rounded-md text-[13px] font-medium text-oa-muted-fg outline-none transition-colors hover:bg-oa-accent hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
+          className="flex h-10 w-full items-center justify-center rounded-lg text-[14px] font-medium text-oa-muted-fg outline-none transition-colors hover:bg-oa-accent hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
         >
           {open ? "Show less" : label}
         </button>

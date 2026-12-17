@@ -34,7 +34,7 @@ export function Folded({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="rounded-md px-3 py-1.5 text-[13px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
+          className="min-h-10 cursor-pointer rounded-lg px-3 py-1.5 text-[13.5px] font-medium text-oa-primary outline-none hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
         >
           {open ? (
             "Show fewer"

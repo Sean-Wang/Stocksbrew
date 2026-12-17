@@ -37,10 +37,10 @@ import {
   signedPct,
   wholeGap,
 } from "./format";
-import { Details, Missing, MoreLink, MUTED, NUM, Panel, PROSE, ReportSection, StatGrid, Tag, TONE_COLOR, ToneGlyph, Verdict, type SectionId, type Tone } from "./primitives";
+import { Details, Missing, MoreLink, MUTED, NUM, OpenPanel as Panel, PROSE, ReportSection, StatGrid, Tag, TONE_COLOR, ToneGlyph, Verdict, type SectionId, type Tone } from "./primitives";
 import type { SectionData } from "./types";
 import { SignalFigure, type SignalsProp } from "./signal-ui";
-import { moveWords, realGuidance, repeatsFigure, surpriseWords, writtenMove } from "./earnings-history";
+import { moveWords, realGuidance, reportedOnly, repeatsFigure, surpriseWords, writtenMove } from "./earnings-history";
 import {
   biggestCongress,
   biggestFunds,
@@ -62,10 +62,10 @@ import {
 import { LockedRows, TabLock } from "./tab-lock";
 import { momentumOf, trendVerdict } from "./price-trend";
 import { EpsChart, OutletMark, PriceTrendChart, RankedBars, ReturnCard, TopRows, ordinal, rankItems, type RankedItem } from "./tab-parts";
-import { keyFigureColumns, keyFigures, type KeyFigure } from "./key-figures";
+import { keyFigureColumns, keyFigures, revenueFits, type KeyFigure } from "./key-figures";
 import { pillarRows, type PillarRow } from "./pillar-rows";
 import { UnlockCard } from "@/components/oa/gate";
-import { compareWord, gapPct, median, MULTIPLE_NAMES, valuationVerdict, type MultipleKey } from "./valuation-compare";
+import { compareMultiples, compareWord, excludedMultiples, MULTIPLE_NAMES, valuationVerdict, verdictGaps, type ComparedMultiple, type MultipleKey, type SectorPair } from "./valuation-compare";
 import type { SignalId, StockSignal } from "@/lib/stock-signals";
 import Link from "next/link";
 import { AppLink } from "@/components/oa/app-link";
@@ -109,7 +109,7 @@ function Readings({ items }: { items: Array<Reading | null> }) {
   return (
     <ul className="flex flex-col">
       {rows.map((row) => (
-        <li key={row.statement} className="border-b border-oa-border px-3.5 py-2.5 text-[14px] leading-5 text-oa-fg last:border-b-0 sm:px-4">
+        <li key={row.statement} className="border-b border-oa-border py-2.5 text-[14px] leading-5 text-oa-fg last:border-b-0">
           {/* The statement only: good and watch come from the page's signals (lib/stock-signals.ts), not from a second
               set of thresholds here, so the tabs never disagree with the tally by the call. */}
           <span className="min-w-0 text-pretty">{row.statement}</span>
@@ -130,20 +130,6 @@ function balanceSheetBusiness(data: SectionData): boolean {
   return isBalanceSheetFinancial({ sector: data.stock.sector, industry: data.stock.industry, ticker: data.stock.ticker });
 }
 
-/** The multiples a reader can compare. Price to free cash flow and EV / EBITDA mean nothing for a bank. */
-function multipleRows(data: SectionData) {
-  const { facts, fundamentals } = data;
-  const balanceSheet = balanceSheetBusiness(data);
-  return valuationRows({
-    pe: fundamentals?.pe_ttm ?? facts?.quick_stats?.pe_ttm,
-    forwardPe: facts?.valuation?.forward_pe,
-    priceToSales: facts?.valuation?.price_to_sales,
-    priceToFcf: balanceSheet ? null : facts?.valuation?.price_to_fcf,
-    evToEbitda: balanceSheet ? null : facts?.valuation?.ev_to_ebitda,
-    sectorMetrics: data.intelPro?.pillars?.valuation?.metrics,
-  });
-}
-
 function hasHistory(data: SectionData): boolean {
   return chronologicalHistory(data.facts?.financial_history).filter((row) => fin(row.revenue) || fin(row.eps_diluted)).length >= 2;
 }
@@ -160,7 +146,7 @@ function scoredPillars(data: SectionData) {
 export function sectionAvailability(data: SectionData): Record<SectionId, boolean> {
   const { facts, technicals } = data;
   const hasValuation =
-    multipleRows(data).length > 0 ||
+    comparedMultiples(data).length > 0 ||
     Boolean(data.multiple) ||
     fin(facts?.analyst?.target_price);
   const hasTechnicals =
@@ -175,6 +161,8 @@ export function sectionAvailability(data: SectionData): Record<SectionId, boolea
     overview:
       realDescription(data.stock.description) ||
       Boolean(facts?.financials?.revenue) ||
+      // Key figures still has the profit when the revenue was refused (key-figures.ts `reportFacts`).
+      fin(facts?.financials?.net_income) ||
       Boolean(facts?.business_segments?.items?.length) ||
       scoredPillars(data).length > 0,
     financials: hasHistory(data) || (!balanceSheetBusiness(data) && fin(facts?.balance?.cash_and_investments) && fin(facts?.balance?.total_debt)),
@@ -227,7 +215,7 @@ export function OverviewSection({ data }: SectionProps) {
         />
       ) : data.scoreLocked ? (
         <Panel label="Fundamentals score">
-          <div className="p-3.5 sm:p-4">
+          <div className="pt-4">
             <UnlockCard plan={data.plan} ticker={stock.ticker} title={`How ${stock.ticker} scores against its sector, out of 100`} rows={2} />
           </div>
         </Panel>
@@ -235,7 +223,7 @@ export function OverviewSection({ data }: SectionProps) {
 
       {description ? (
         <Panel label="What it does" meta={[stock.exchange, stock.country].filter(Boolean).join(" · ") || undefined}>
-          <p className={`px-3.5 py-3 sm:px-4 ${PROSE}`}>{description}</p>
+          <p className={`py-3 ${PROSE}`}>{description}</p>
           <div className="border-t border-oa-border">
             <Readings items={readings} />
           </div>
@@ -254,9 +242,9 @@ export function OverviewSection({ data }: SectionProps) {
       ) : null}
 
       {segments.length || regions.length ? (
-        <div className={`grid gap-3 ${segments.length && regions.length ? "md:grid-cols-2" : ""}`}>
+        <div className={`grid gap-x-10 gap-y-6 ${segments.length && regions.length ? "md:grid-cols-2" : ""}`}>
           {segments.length ? (
-            <Panel label="Revenue by business" meta={facts?.business_segments?.period ? `period ending ${facts.business_segments.period}` : undefined}>
+            <Panel label="Revenue by business" meta={facts?.business_segments?.period ? `period ending ${facts.business_segments.period}` : undefined} bodyClassName="[&_li]:!px-0">
               <ShareRows
                 items={segments.slice(0, 6).map((item) => ({ name: item.name, sharePct: item.share_pct, value: item.value }))}
                 formatValue={(value) => compactMoney(value, currency)}
@@ -264,7 +252,7 @@ export function OverviewSection({ data }: SectionProps) {
             </Panel>
           ) : null}
           {regions.length ? (
-            <Panel label="Revenue by region" meta={facts?.geographic_mix?.period ? `period ending ${facts.geographic_mix.period}` : undefined}>
+            <Panel label="Revenue by region" meta={facts?.geographic_mix?.period ? `period ending ${facts.geographic_mix.period}` : undefined} bodyClassName="[&_li]:!px-0">
               <ShareRows
                 items={regions.slice(0, 6).map((item) => ({ name: item.name, sharePct: item.share_pct, value: item.value }))}
                 formatValue={(value) => compactMoney(value, currency)}
@@ -320,14 +308,12 @@ function ScoreHero({
   rows: Record<ScoredPillar["key"], PillarRow[]>;
   sector: string | null;
 }) {
-  const color = overall ? scoreColor(overall.verdict) : null;
   return (
     <Panel label="Fundamentals score" meta={sector ? `vs ${sector} peers` : "vs sector peers"}>
       <div className={`grid ${overall ? "md:grid-cols-[14.5rem_minmax(0,1fr)]" : ""}`}>
         {overall ? (
           <div
-            className="flex items-center gap-5 border-b border-oa-border px-5 py-5 md:flex-col md:justify-center md:gap-4 md:border-b-0 md:border-r"
-            style={{ background: `color-mix(in srgb, ${color} 7%, transparent)` }}
+            className="flex items-center gap-5 border-b border-oa-border py-5 md:flex-col md:justify-center md:gap-4 md:border-b-0 md:border-r md:pr-5"
           >
             <span className="sr-only">Overall score {Math.round(overall.score)} out of 100</span>
             <ScoreRing score={overall.score} verdict={overall.verdict} />
@@ -338,7 +324,7 @@ function ScoreHero({
           </div>
         ) : null}
         <div className="overflow-hidden">
-          <dl className="-mb-px -mr-px grid h-[calc(100%+1px)] grid-cols-2 lg:grid-cols-4">
+          <dl className="-mb-px -mr-px grid h-[calc(100%+1px)] grid-cols-2 xl:grid-cols-4">
             {pillars.map(({ key, pillar }) => (
               <div key={key} className="flex min-w-0 flex-col border-b border-r border-oa-border px-4 py-5 sm:px-5">
                 <dt className="text-[13px] font-medium capitalize leading-5 text-oa-fg">{key}</dt>
@@ -381,9 +367,9 @@ function KeyFigureTiles({ figures }: { figures: KeyFigure[] }) {
   const grid = columns === 4 ? "md:grid-cols-4" : columns === 3 ? "md:grid-cols-3" : "";
   return (
     <div className="overflow-hidden">
-      <dl className={`-mb-px -mr-px grid grid-cols-2 ${grid}`}>
+      <dl className={`grid grid-cols-2 gap-x-6 gap-y-2 ${grid}`}>
         {figures.map((figure) => (
-          <div key={figure.key} className="flex min-w-0 flex-col border-b border-r border-oa-border px-3.5 py-3 sm:px-4">
+          <div key={figure.key} className="flex min-w-0 flex-col py-3">
             <dt className="truncate text-[12.5px] leading-4 text-oa-muted-fg">{figure.label}</dt>
             <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className={`${NUM} text-[19px] font-medium leading-6 text-oa-fg`}>{figure.value}</span>
@@ -448,7 +434,7 @@ export function FinancialsSection({ data, signals }: SectionProps) {
 
   return (
     <ReportSection id="financials" lede={lede}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
         {bars.map((chart) => {
           const latest = [...chart.values].reverse().find(fin);
           return (
@@ -469,7 +455,7 @@ export function FinancialsSection({ data, signals }: SectionProps) {
                 </span>
               }
             >
-              <div className="px-3 pb-3 pt-3 sm:px-4">
+              <div className="pb-3 pt-3">
                 <MiniBars rows={rows.map((row, index) => ({ label: label(row.period), value: chart.values[index] }))} format={chart.format} />
               </div>
             </Panel>
@@ -490,7 +476,7 @@ export function FinancialsSection({ data, signals }: SectionProps) {
               )
             }
           >
-            <div className="px-3 pb-3 pt-3 sm:px-4">
+            <div className="pb-3 pt-3">
               <MiniLines
                 periods={rows.map((row) => label(row.period))}
                 format={(value) => `${value.toFixed(0)}%`}
@@ -505,7 +491,7 @@ export function FinancialsSection({ data, signals }: SectionProps) {
         ) : null}
         {fin(cashNow) && fin(debtNow) ? (
           <Panel label="Cash and debt" meta="latest balance sheet">
-            <div className="px-3.5 py-3 sm:px-4">
+            <div className="py-3">
               <CompareBars
                 rows={[
                   { label: "Cash and investments", value: cashNow, color: "var(--oa-primary)" },
@@ -535,11 +521,12 @@ export function ValuationSection({ data, signals }: SectionProps) {
   const targetLow = target?.low ?? analyst?.target_low;
   const targetHigh = target?.high ?? analyst?.target_high;
   const targetMid = target?.median ?? analyst?.target_price ?? target?.average;
-  // Each multiple beside the median of the rivals the Rivals tab lists (valuation-compare.ts).
-  const compared = rivalRows(data);
-  const anyRivals = compared.some((row) => row.rivals != null);
+  // Each multiple beside the median of the rivals the Rivals tab lists, or its sector's (valuation-compare.ts).
+  const compared = comparedMultiples(data);
+  const anyCompared = compared.some((row) => row.against);
+  const against = verdictGaps(compared);
   const lede = valuationVerdict({
-    gaps: compared.filter((row) => row.rivals != null).map((row) => ({ key: row.key, gap: gapPct(row.value, row.rivals!) })),
+    ...against,
     price: stock.price,
     target: targetMid,
   });
@@ -567,23 +554,23 @@ export function ValuationSection({ data, signals }: SectionProps) {
 
   // The multiples sit beside the analysts' targets (or their ratings), each half the width, so the table's columns stay close.
   const multiplesPanel = compared.length ? (
-    anyRivals ? (
+    anyCompared ? (
       <Panel label="Multiples" className="h-full">
-        <div className={`grid ${cols} items-end gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[12px] leading-4 text-oa-muted-fg sm:px-4`}>
+        <div className={`grid ${cols} items-end gap-x-3 border-b border-oa-border py-1.5 text-[12px] leading-4 text-oa-muted-fg`}>
           <span />
           <span className="oa-mono text-right">{stock.ticker}</span>
-          <span className="text-right">Rivals</span>
+          <span className="text-right">{against.basis === "rivals" ? "Rivals" : "Sector"}</span>
           <span className="hidden sm:block" />
         </div>
         {compared.map((row) => {
-          const word = row.rivals != null ? compareWord(row.value, row.rivals) : null;
+          const word = row.against ? compareWord(row.value, row.against.value) : null;
           // Cheaper in green, pricier in red, about the same plain (owner, Nov 30).
           const color = word === "cheaper" ? TONE_COLOR.up : word === "pricier" ? TONE_COLOR.down : TONE_COLOR.flat;
           return (
             <div
               key={row.key}
               title={MULTIPLE_NAMES[row.key].technical}
-              className={`grid ${cols} min-h-10 items-center gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[14px] leading-5 last:border-b-0 sm:px-4`}
+              className={`grid ${cols} min-h-10 items-center gap-x-3 border-b border-oa-border py-1.5 text-[14px] leading-5 last:border-b-0`}
             >
               <span className="min-w-0 text-pretty text-oa-fg">
                 {MULTIPLE_NAMES[row.key].plain}
@@ -594,9 +581,16 @@ export function ValuationSection({ data, signals }: SectionProps) {
                   </span>
                 ) : null}
               </span>
-              <span className={`${NUM} text-right font-medium text-oa-fg`}>{multiple(row.value)}</span>
-              <span className={`${NUM} text-right text-oa-muted-fg`} title={row.rivalsTitle ?? undefined}>
-                {row.rivals != null ? multiple(row.rivals) : ""}
+              <span className={`${NUM} text-right font-medium text-oa-fg`}>
+                {multiple(row.value)}
+                {/* A figure from the scorecard's day says which day, so it never reads as today's. */}
+                {row.asOf ? <span className="block text-[12px] font-normal leading-4 text-oa-muted-fg">{fmtDate(row.asOf, false)}</span> : null}
+              </span>
+              <span className={`${NUM} text-right text-oa-muted-fg`} title={row.against?.title}>
+                {row.against ? multiple(row.against.value) : ""}
+                {/* A sector figure in the rivals' column says so. */}
+                {row.against && row.against.basis !== against.basis ? <span className="block text-[12px] leading-4">sector</span> : null}
+                {row.against?.asOf ? <span className="block text-[12px] leading-4">{fmtDate(row.against.asOf, false)}</span> : null}
               </span>
               <span className="hidden text-[13px] font-medium sm:block" style={{ color }}>
                 {word ?? ""}
@@ -606,7 +600,7 @@ export function ValuationSection({ data, signals }: SectionProps) {
         })}
       </Panel>
     ) : (
-      // No rival figures: the multiples as plain facts.
+      // Nothing to compare with: the multiples as plain facts.
       <Panel label="Multiples" className="h-full">
         <StatGrid items={compared.map((row) => ({ label: MULTIPLE_NAMES[row.key].plain, value: multiple(row.value), title: MULTIPLE_NAMES[row.key].technical }))} />
       </Panel>
@@ -614,7 +608,7 @@ export function ValuationSection({ data, signals }: SectionProps) {
   ) : null;
   const targetsPanel = fin(targetMid) ? (
             <Panel className="flex h-full flex-col" bodyClassName="flex flex-1 flex-col justify-center" label="Analyst price targets" meta={targetSignal?.eligible && targetSignal.verdict !== "neutral" ? <SignalMeta signal={{ ...targetSignal, period: "to the median target" }} /> : undefined}>
-              <div className="px-3.5 py-3 sm:px-4">
+              <div className="py-3">
                 {trackLow != null && trackHigh != null && trackHigh > trackLow ? (
                   <RangeTrack low={trackLow} high={trackHigh} markers={targetMarkers} format={level} />
                 ) : null}
@@ -644,25 +638,29 @@ export function ValuationSection({ data, signals }: SectionProps) {
               label="Analyst ratings by month"
               meta={ratingsSignal?.eligible && ratingsSignal.verdict !== "neutral" ? <SignalMeta signal={{ ...ratingsSignal, period: "buy share, 3 months" }} /> : "buy · hold · sell"}
             >
-              <div className="px-3 pb-3 pt-3 sm:px-4">
+              <div className="pb-3 pt-3">
                 <RatingColumns months={trend.slice(-6)} />
               </div>
             </Panel>
     ) : null;
   const beside = targetsPanel ?? ratingsPanel;
   const after = targetsPanel ? ratingsPanel : null;
-  const pair = [multiplesPanel, beside].filter(Boolean);
 
   return (
     <ReportSection id="valuation" lede={lede}>
-      {pair.length ? <div className={`grid items-stretch gap-3 ${pair.length > 1 ? "md:grid-cols-2" : ""}`}>{pair}</div> : null}
+      {multiplesPanel || beside ? (
+        <div className={`grid items-stretch gap-x-10 gap-y-6 ${multiplesPanel && beside ? "md:grid-cols-2" : ""}`}>
+          {multiplesPanel}
+          {beside}
+        </div>
+      ) : null}
 
       {history ? (
         <Panel
           label="P/E against its own history"
           meta={`${fmtDate(history.firstDate)} to ${fmtDate(history.lastDate)}`}
         >
-          <div className="grid gap-x-6 gap-y-3 px-3.5 py-3 sm:grid-cols-[minmax(0,1fr)_13rem] sm:px-4">
+          <div className="grid gap-x-6 gap-y-3 py-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
             <div className="min-w-0">
               <Spark
                 values={history.points.map((point) => point.value)}
@@ -715,30 +713,37 @@ function rivalPeers(data: SectionData) {
   return data.peers.filter((peer) => peer.ticker !== data.stock.ticker).slice(0, 8);
 }
 
-const PEER_FIELD: Record<MultipleKey, "pe_ttm" | "forward_pe" | "price_to_sales" | "price_to_fcf" | "ev_to_ebitda"> = {
-  pe: "pe_ttm",
-  fpe: "forward_pe",
-  ps: "price_to_sales",
-  pfcf: "price_to_fcf",
-  ev: "ev_to_ebitda",
-};
-
 /**
- * The stock's multiples, each with its rivals' median (at least two rivals with a positive figure) or, failing that,
- * the sector's average from the scorecard when one is stored. A bank gets no cash-flow multiples (multipleRows).
+ * The stock's multiples as the rest of the page shows them today, each against its rivals or, with too few of those,
+ * its sector (valuation-compare.ts `compareMultiples`). The scorecard's stock and sector figures are one snapshot
+ * (lib/stock-readings.ts `valuationRows`), so they are handed over as pairs with the scorecard's day.
  */
-function rivalRows(data: SectionData): Array<{ key: MultipleKey; value: number; rivals: number | null; rivalsTitle: string | null }> {
-  const peers = rivalPeers(data);
-  return multipleRows(data)
-    .filter((row): row is typeof row & { key: MultipleKey } => row.key in MULTIPLE_NAMES)
-    .map((row) => {
-      const values = peers.map((peer) => peer[PEER_FIELD[row.key]]);
-      const mid = median(values);
-      const count = values.filter((value) => fin(value) && value > 0).length;
-      if (mid != null) return { key: row.key, value: row.value, rivals: mid, rivalsTitle: `Median of ${count} rivals` };
-      if (row.sector != null) return { key: row.key, value: row.value, rivals: row.sector, rivalsTitle: "Sector average" };
-      return { key: row.key, value: row.value, rivals: null, rivalsTitle: null };
-    });
+function comparedMultiples(data: SectionData): ComparedMultiple[] {
+  const { facts, fundamentals, intelPro } = data;
+  const pairs: Partial<Record<MultipleKey, SectorPair>> = {};
+  for (const row of valuationRows({ sectorMetrics: intelPro?.pillars?.valuation?.metrics })) {
+    if (row.sector != null && row.key in MULTIPLE_NAMES) pairs[row.key as MultipleKey] = { value: row.value, sector: row.sector };
+  }
+  return compareMultiples({
+    current: {
+      pe: fundamentals?.pe_ttm ?? facts?.quick_stats?.pe_ttm,
+      fpe: facts?.valuation?.forward_pe,
+      ps: facts?.valuation?.price_to_sales,
+      pfcf: facts?.valuation?.price_to_fcf,
+      ev: facts?.valuation?.ev_to_ebitda,
+    },
+    peers: rivalPeers(data).map((peer) => ({
+      pe: peer.pe_ttm,
+      fpe: peer.forward_pe,
+      ps: peer.price_to_sales,
+      pfcf: peer.price_to_fcf,
+      ev: peer.ev_to_ebitda,
+    })),
+    // The sector's middle P/E that Key facts and the score show beside today's P/E.
+    sectorNow: { pe: data.sectorPe },
+    snapshot: { date: intelPro?.snapshot_date, today: data.nowIso, pairs },
+    excluded: excludedMultiples({ bank: balanceSheetBusiness(data), revenueOk: revenueFits(facts) }),
+  });
 }
 
 // ─── Earnings ────────────────────────────────────────────────────────────────
@@ -775,7 +780,7 @@ export function EarningsSection({ data }: SectionProps) {
   // Figures the card already says: a write-up line that repeats one is left out.
   const shown = [lastRow?.actual, lastRow?.estimate, lastRow?.surprisePct, lastMove];
   const plain = (text: string | null | undefined) => {
-    const clean = String(text ?? "").trim();
+    const clean = reportedOnly(text);
     return clean && !repeatsFigure(clean, shown) ? clipText(clean, 220) : null;
   };
   const summary = open?.summary
@@ -783,7 +788,8 @@ export function EarningsSection({ data }: SectionProps) {
       open.summary
         .split(/(?<=[.!?])\s+(?=[A-Z"“'(])/)
         .map((sentence) => sentence.trim())
-        .filter((sentence) => sentence && !repeatsFigure(sentence, shown))
+        .map((sentence) => reportedOnly(sentence))
+        .filter((sentence): sentence is string => Boolean(sentence) && !repeatsFigure(sentence!, shown))
         .join(" ")
     : "";
   const happened = open
@@ -835,7 +841,7 @@ export function EarningsSection({ data }: SectionProps) {
     <ReportSection id="earnings">
       <Panel>
         {upcoming ? (
-          <p className="px-3.5 py-3 text-[15px] font-medium leading-6 text-oa-fg sm:px-4">
+          <p className="py-3 text-[15px] font-medium leading-6 text-oa-fg">
             Next: {fmtDate(upcoming.event_date, false)}
             <span className="font-normal text-oa-muted-fg">
               {" · "}
@@ -848,7 +854,7 @@ export function EarningsSection({ data }: SectionProps) {
         ) : null}
 
         {lastDay ? (
-          <div className={`px-3.5 py-3 sm:px-4 ${upcoming ? "border-t border-oa-border" : ""}`}>
+          <div className={`py-3 ${upcoming ? "border-t border-oa-border" : ""}`}>
             <p className="text-[12.5px] leading-4 text-oa-muted-fg">Last report · {fmtDate(lastDay, false)}</p>
             {headline ? (
               <p className="mt-1 flex items-center gap-2 text-[16px] font-medium leading-6 text-oa-fg">
@@ -877,14 +883,14 @@ export function EarningsSection({ data }: SectionProps) {
 
         {epsRows.length >= 2 ? (
           <div className="border-t border-oa-border">
-            <p className="px-3.5 pt-3 text-[14px] font-medium leading-5 text-oa-fg sm:px-4">EPS against expected</p>
+            <p className="pt-3 text-[14px] font-medium leading-5 text-oa-fg">EPS against expected</p>
             <EpsChart rows={epsRows} format={(value) => perShare(value, currency)} />
           </div>
         ) : null}
 
         {earlier.length >= 2 ? (
           <div className="border-t border-oa-border">
-            <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[12px] leading-4 text-oa-muted-fg sm:px-4">
+            <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 border-b border-oa-border py-1.5 text-[12px] leading-4 text-oa-muted-fg">
               <span>Past reports</span>
               <span className="text-right">EPS vs expected</span>
               <span className="text-right">Stock that day</span>
@@ -893,7 +899,7 @@ export function EarningsSection({ data }: SectionProps) {
               <div
                 key={row.date}
                 title={row.actual != null && row.estimate != null ? `${perShare(row.actual, currency)} vs ${perShare(row.estimate, currency)} expected` : row.estimate != null ? `${perShare(row.estimate, currency)} expected` : undefined}
-                className="grid min-h-9 grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[14px] leading-5 last:border-b-0 sm:px-4"
+                className="grid min-h-9 grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 border-b border-oa-border py-1.5 text-[14px] leading-5 last:border-b-0"
               >
                 <span className={`${NUM} text-oa-fg`}>{fmtDate(row.date, row.date.slice(0, 4) !== today.slice(0, 4))}</span>
                 <span className="text-right">
@@ -906,7 +912,7 @@ export function EarningsSection({ data }: SectionProps) {
         ) : null}
 
         {data.preLocked && data.plan !== "pro" ? (
-          <div className="border-t border-oa-border px-1.5 py-2.5 sm:px-4">
+          <div className="border-t border-oa-border py-2.5 [&>button]:px-0">
             <TabLock
               feature="pre_earnings_read"
               plan={data.plan}
@@ -917,7 +923,7 @@ export function EarningsSection({ data }: SectionProps) {
         ) : null}
 
         {writeUp ? (
-          <p className="border-t border-oa-border px-3.5 py-2.5 sm:px-4">
+          <p className="border-t border-oa-border py-2.5">
             {earnings.intelLocked ? (
               <MoreLink href="/pricing">Our write-up is part of Pro</MoreLink>
             ) : (
@@ -928,21 +934,23 @@ export function EarningsSection({ data }: SectionProps) {
       </Panel>
 
       {scenarios.length ? (
-        <div className={`grid items-stretch gap-3 ${scenarios.length === 3 ? "md:grid-cols-3" : scenarios.length === 2 ? "md:grid-cols-2" : ""}`}>
+        <div className={`grid items-stretch gap-x-10 gap-y-6 ${scenarios.length === 3 ? "md:grid-cols-3" : scenarios.length === 2 ? "md:grid-cols-2" : ""}`}>
           {scenarios.map((item) => (
-            <Panel key={item.case} label={item.case === "bull" ? "Bull case" : item.case === "bear" ? "Bear case" : "Base case"} className="flex h-full flex-col" bodyClassName="flex flex-1 flex-col px-3.5 py-3 sm:px-4">
+            <Panel key={item.case} label={item.case === "bull" ? "Bull case" : item.case === "bear" ? "Bear case" : "Base case"} className="flex h-full flex-col" bodyClassName="flex flex-1 flex-col py-3">
               <p className={`${NUM} text-[24px] font-medium leading-8`} style={{ color: item.case === "bull" ? TONE_COLOR.up : item.case === "bear" ? TONE_COLOR.down : "var(--oa-fg)" }}>
                 {Math.round(item.probability_pct)}%
               </p>
               <p className="mt-1 text-pretty text-[14px] leading-5 text-oa-fg">{clipText(item.thesis, 170)}</p>
               {item.invalidators?.length ? (
-                <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2.5">
-                  <span className="text-[12px] leading-4 text-oa-muted-fg">Breaks if</span>
-                  {item.invalidators.slice(0, 3).map((chip) => (
-                    <span key={chip} title={chip} className="max-w-full truncate rounded-full border border-oa-border px-2 py-0.5 text-[12px] leading-4 text-oa-muted-fg">
-                      {clipText(chip, 48)}
-                    </span>
-                  ))}
+                <div className="mt-3 text-[13px] leading-5 text-oa-muted-fg">
+                  <p className="font-medium">Breaks if</p>
+                  <ul className="mt-0.5 flex flex-col gap-1">
+                    {item.invalidators.slice(0, 3).map((line) => (
+                      <li key={line} className="text-pretty">
+                        {clipText(line, 140)}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ) : null}
             </Panel>
@@ -951,22 +959,22 @@ export function EarningsSection({ data }: SectionProps) {
       ) : null}
 
       {watch.length || guide.length || epsYears.length >= 2 ? (
-        <div className={`grid items-stretch gap-3 ${(watch.length || guide.length) && epsYears.length >= 2 ? "md:grid-cols-2" : ""}`}>
+        <div className={`grid items-stretch gap-x-10 gap-y-6 ${(watch.length || guide.length) && epsYears.length >= 2 ? "md:grid-cols-2" : ""}`}>
           {watch.length || guide.length ? (
             <Panel label="What to watch next report" className="flex h-full flex-col" bodyClassName="flex flex-1 flex-col">
               {watch.length ? (
-                <div className="flex flex-wrap gap-1.5 px-3.5 py-3 sm:px-4">
-                  {watch.map((chip) => (
-                    <span key={chip} className="rounded-lg border border-oa-border bg-oa-bg px-2.5 py-1 text-[13px] leading-5 text-oa-fg">
-                      {chip}
-                    </span>
+                <ul className="flex list-disc flex-col gap-1.5 py-3 pl-4 text-[14px] leading-5 text-oa-fg marker:text-oa-muted-fg">
+                  {watch.map((line) => (
+                    <li key={line} className="text-pretty">
+                      {line}
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : null}
               {guide.length ? (
                 <div className={`mt-auto ${watch.length ? "border-t border-oa-border" : ""}`}>
                   {guide.map((line) => (
-                    <p key={line.label} className="border-b border-oa-border px-3.5 py-2 text-[14px] leading-5 text-oa-fg last:border-b-0 sm:px-4">
+                    <p key={line.label} className="border-b border-oa-border py-2 text-[14px] leading-5 text-oa-fg last:border-b-0">
                       <span className="font-medium">{line.label}: </span>
                       <span className="text-pretty">{line.text}</span>
                     </p>
@@ -977,7 +985,7 @@ export function EarningsSection({ data }: SectionProps) {
           ) : null}
           {epsYears.length >= 2 ? (
             <Panel label="EPS by year" meta={`${currency} per share`} className="flex h-full flex-col" bodyClassName="flex flex-1 flex-col justify-end">
-              <div className="px-3 pb-3 pt-3 sm:px-4">
+              <div className="pb-3 pt-3">
                 <MiniBars rows={epsYears.map((row) => ({ label: shortPeriod(row.period), value: row.eps_diluted }))} format={(value) => value.toFixed(2)} />
               </div>
             </Panel>
@@ -987,7 +995,7 @@ export function EarningsSection({ data }: SectionProps) {
 
       {pre ? (
         <Panel label="Going in">
-          <div className="px-3.5 py-3 sm:px-4">
+          <div className="py-3">
             <h3 className="text-[16px] font-medium leading-6 text-oa-fg">{pre.headline}</h3>
             <p className={`mt-1 ${PROSE}`}>{pre.summary}</p>
             {pre.call?.eps_outlook && OUTLOOK_WORDS[pre.call.eps_outlook] ? (
@@ -1000,7 +1008,7 @@ export function EarningsSection({ data }: SectionProps) {
           {pre.setup?.key_bull_case?.length || pre.setup?.key_bear_case?.length ? (
             <div className="grid border-t border-oa-border md:grid-cols-2">
               {pre.setup?.key_bull_case?.length ? (
-                <div className="border-b border-oa-border px-3.5 py-3 sm:px-4 md:border-b-0 md:border-r">
+                <div className="border-b border-oa-border py-3 md:border-b-0 md:border-r md:pr-6">
                   <h4 className="oa-label">What could go right</h4>
                   <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-[14px] leading-5 text-oa-fg marker:text-oa-muted-fg">
                     {pre.setup.key_bull_case.slice(0, 3).map((item) => (
@@ -1010,7 +1018,7 @@ export function EarningsSection({ data }: SectionProps) {
                 </div>
               ) : null}
               {pre.setup?.key_bear_case?.length ? (
-                <div className="px-3.5 py-3 sm:px-4">
+                <div className="py-3 md:pl-6">
                   <h4 className="oa-label">What could go wrong</h4>
                   <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-[14px] leading-5 text-oa-fg marker:text-oa-muted-fg">
                     {pre.setup.key_bear_case.slice(0, 3).map((item) => (
@@ -1050,7 +1058,7 @@ const FUND_ACTION: Record<string, { label: string; tone: Tone | "primary" }> = {
 };
 
 /** One-line row for the ownership lists: name with a short note, the action chip, the amount and the day. */
-const OWNER_ROW = "grid min-h-10 grid-cols-[minmax(0,1fr)_auto_4.5rem] items-center gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[14px] leading-5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto_4.75rem_4.5rem] sm:px-4";
+const OWNER_ROW = "-mx-2 px-2 grid min-h-10 grid-cols-[minmax(0,1fr)_auto_4.5rem] items-center gap-x-3 border-b border-oa-border py-1.5 text-[14px] leading-5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto_4.75rem_4.5rem]";
 const OWNER_LINK = "outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent";
 
 function OwnerRowBody({ name, note, chip, amount, day }: { name: string; note?: string | null; chip: ReactNode; amount: string; day: string }) {
@@ -1073,7 +1081,7 @@ function OwnerRowBody({ name, note, chip, amount, day }: { name: string; note?: 
  */
 function OwnerSummary({ figure, line, title, tone }: { figure: string; line?: ReactNode; title?: string; tone?: Tone | null }) {
   return (
-    <div title={title} className="px-3.5 py-3 sm:px-4">
+    <div title={title} className="py-3">
       <p className={`${NUM} flex items-center gap-1.5 text-[20px] font-medium leading-7 text-oa-fg`}>
         {tone && tone !== "flat" ? <ToneGlyph tone={tone} /> : null}
         {figure}
@@ -1318,7 +1326,7 @@ export function OwnershipSection({ data }: SectionProps) {
       {/* Side by side when two groups show about as many rows, else full width (owner-summary.ts pairOwnerGroups). */}
       {pairOwnerGroups(groups).map((pair) =>
         pair.length > 1 ? (
-          <div key={pair.map((group) => group.key).join("-")} className="grid items-stretch gap-3 md:grid-cols-2">
+          <div key={pair.map((group) => group.key).join("-")} className="grid items-stretch gap-x-10 gap-y-6 md:grid-cols-2">
             {pair.map(card)}
           </div>
         ) : (
@@ -1337,7 +1345,7 @@ export function OwnershipSection({ data }: SectionProps) {
 
       {holders.length ? (
         <Panel label="Largest institutional holders">
-          <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_4.5rem] gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[11px] uppercase leading-4 tracking-[0.06em] text-oa-muted-fg sm:grid-cols-[minmax(0,1fr)_6.5rem_5rem_6rem] sm:px-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_4.5rem] gap-x-3 border-b border-oa-border py-1.5 text-[12px] leading-4 text-oa-muted-fg sm:grid-cols-[minmax(0,1fr)_6.5rem_5rem_6rem]">
             <span>Holder</span>
             <span className="text-right">Shares</span>
             <span className="text-right">Change</span>
@@ -1348,7 +1356,7 @@ export function OwnershipSection({ data }: SectionProps) {
             return (
               <div
                 key={row.name}
-                className="grid min-h-9 grid-cols-[minmax(0,1fr)_5.5rem_4.5rem] items-center gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[14px] leading-5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_6.5rem_5rem_6rem] sm:px-4"
+                className="grid min-h-9 grid-cols-[minmax(0,1fr)_5.5rem_4.5rem] items-center gap-x-3 border-b border-oa-border py-1.5 text-[14px] leading-5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_6.5rem_5rem_6rem]"
               >
                 <span className="min-w-0 truncate text-oa-fg">{row.name}</span>
                 <span className={`${NUM} text-right text-oa-fg`}>
@@ -1362,7 +1370,7 @@ export function OwnershipSection({ data }: SectionProps) {
             );
           })}
           {fin(institutions?.ownership_pct) ? (
-            <p className="border-t border-oa-border px-3.5 py-2 text-[12px] leading-4 text-oa-muted-fg sm:px-4">
+            <p className="border-t border-oa-border py-2 text-[12px] leading-4 text-oa-muted-fg">
               Institutions hold {institutions.ownership_pct.toFixed(1)}% of the shares
               {institutions.total_holders ? ` across ${Number(institutions.total_holders.replace(/,/g, "")).toLocaleString("en-US")} holders` : ""}.
             </p>
@@ -1420,7 +1428,7 @@ export function NewsSection({ data }: SectionProps) {
       )}
       {reddit ? (
         <Panel label="On Reddit" meta={<VerdictOf word={moodWord(reddit.sentiment)} className="font-sans" />}>
-          <p className="px-3.5 py-3 text-[14px] leading-5 text-oa-fg sm:px-4">
+          <p className="py-3 text-[14px] leading-5 text-oa-fg">
             {reddit.postCount} {reddit.postCount === 1 ? "post" : "posts"} mentioned {stock.ticker} recently.
             {reddit.summary ? <span className="text-oa-muted-fg"> {reddit.summary}</span> : null}{" "}
             <MoreLink href="/signals#reddit">What Reddit is talking about</MoreLink>
@@ -1453,7 +1461,7 @@ function NewsRow({ article, today }: { article: SectionData["news"][number]; tod
       href={article.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-start gap-2.5 border-b border-oa-border px-3.5 py-2 outline-none transition-colors last:border-b-0 hover:bg-oa-accent focus-visible:bg-oa-accent sm:px-4"
+      className="flex items-start gap-2.5 -mx-2 rounded-md border-b border-oa-border px-2 py-2 outline-none transition-colors last:border-b-0 hover:bg-oa-accent focus-visible:bg-oa-accent"
     >
       <span className="mt-px">
         <OutletMark outlet={article.outlet} />
@@ -1473,6 +1481,10 @@ function NewsRow({ article, today }: { article: SectionData["news"][number]; tod
 
 // ─── Technicals ──────────────────────────────────────────────────────────────
 
+function isoDay(value: string | undefined): value is string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value ?? "");
+}
+
 export function TechnicalsSection({ data, signals }: SectionProps) {
   const { stock, technicals, facts, fundamentals, currency } = data;
   const money = moneyFormatter(currency);
@@ -1490,7 +1502,20 @@ export function TechnicalsSection({ data, signals }: SectionProps) {
   if (fin(facts?.returns?.one_month_pct)) returns.push({ label: "1 month", value: facts.returns.one_month_pct, market: data.sp500?.m1 ?? undefined });
   if (fin(facts?.returns?.three_month_pct)) returns.push({ label: "3 months", value: facts.returns.three_month_pct, market: data.sp500?.m3 ?? undefined });
   // The year the S&P 500 figure uses when it has one, so the two never disagree.
-  if (pair) returns.push({ label: "1 year", value: pair.value, market: pair.versus, title: "Dividends included, for both" });
+  // It runs close to close for both, where the chart and the comparisons end on the latest quote, so the card names the
+  // close it ends on: that day's difference is why the two can sit a few tenths apart.
+  if (pair) {
+    const [from, to] = (vsMarket?.period ?? "").split(" to ");
+    const closes = isoDay(from) && isoDay(to);
+    returns.push({
+      label: closes ? `Year to ${fmtDate(to, false)} close` : "1 year",
+      value: pair.value,
+      market: pair.versus,
+      title: closes
+        ? `From the ${fmtDate(from)} close to the ${fmtDate(to)} close, dividends included, for both. The chart's year ends on the latest quote instead.`
+        : "Dividends included, for both",
+    });
+  }
   else if (fin(facts?.returns?.one_year_pct)) returns.push({ label: "1 year", value: facts.returns.one_year_pct });
   const levels = technicals?.levels;
   const chart = data.trend && data.trend.length >= 20 ? data.trend : null;
@@ -1508,7 +1533,7 @@ export function TechnicalsSection({ data, signals }: SectionProps) {
         </Panel>
       ) : momentum ? (
         <Panel label="Momentum">
-          <p className="px-3.5 py-3 text-[15px] leading-6 sm:px-4" style={momentum.tone ? { color: TONE_COLOR[momentum.tone] } : undefined}>
+          <p className="py-3 text-[15px] leading-6" style={momentum.tone ? { color: TONE_COLOR[momentum.tone] } : undefined}>
             Momentum: {momentum.word} (RSI {Math.round(momentum.rsi)})
           </p>
         </Panel>
@@ -1516,7 +1541,7 @@ export function TechnicalsSection({ data, signals }: SectionProps) {
 
       {returns.length ? (
         // Three across on every width, compact on a phone; fewer periods share the row equally.
-        <div className="grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${returns.length}, minmax(0, 1fr))` }}>
+        <div className="grid gap-x-4 sm:gap-x-10" style={{ gridTemplateColumns: `repeat(${returns.length}, minmax(0, 1fr))` }}>
           {returns.map((row) => (
             <ReturnCard key={row.label} label={row.label} value={row.value} market={row.market} title={row.title} />
           ))}
@@ -1574,7 +1599,7 @@ export function PeersSection({ data, signals }: SectionProps) {
   return (
     <ReportSection id="peers" lede={`${stock.ticker} beside ${rows.length - 1} ${stock.industry || stock.sector || "sector"} ${rows.length - 1 === 1 ? "peer" : "peers"}.`}>
       {ranks.length ? (
-        <div className={`grid items-start gap-3 ${ranks.length > 1 ? "md:grid-cols-2" : ""}`}>
+        <div className={`grid items-start gap-x-10 gap-y-6 ${ranks.length > 1 ? "md:grid-cols-2" : ""}`}>
           {ranks.map((metric) => {
             const tone = metric.signal?.eligible && metric.signal.verdict !== "neutral" ? metric.signal.verdict : null;
             return (
@@ -1596,7 +1621,7 @@ export function PeersSection({ data, signals }: SectionProps) {
         </div>
       ) : null}
       <Panel label="Comparison">
-        <div className={`grid ${cols} items-end gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[12px] leading-4 text-oa-muted-fg sm:px-4`}>
+        <div className={`grid ${cols} items-end gap-x-3 border-b border-oa-border py-1.5 text-[12px] leading-4 text-oa-muted-fg`}>
           <span>Company</span>
           <span className="text-right">Price</span>
           <span className="text-right">Today</span>
@@ -1622,7 +1647,7 @@ export function PeersSection({ data, signals }: SectionProps) {
               <span className={`${NUM} hidden text-right text-oa-fg md:block`}>{fin(row.revenue_growth_yoy_pct) ? signedPct(row.revenue_growth_yoy_pct, 0) : ""}</span>
             </>
           );
-          const base = `grid ${cols} min-h-10 items-center gap-x-3 border-b border-oa-border px-3.5 py-1.5 text-[14px] leading-5 last:border-b-0 sm:px-4`;
+          const base = `-mx-2 grid ${cols} min-h-11 items-center gap-x-3 border-b border-oa-border px-2 py-1.5 text-[14px] leading-5 last:border-b-0`;
           return row.isSelf ? (
             <div key={row.ticker} className={`${base} bg-oa-bg`}>
               {cells}
@@ -1633,7 +1658,7 @@ export function PeersSection({ data, signals }: SectionProps) {
             </Link>
           );
         })}
-        <p className="border-t border-oa-border px-3.5 py-2 text-[12px] leading-4 text-oa-muted-fg sm:px-4">
+        <p className="border-t border-oa-border py-2 text-[12px] leading-4 text-oa-muted-fg">
           <MoreLink href={`/compare?symbols=${encodeURIComponent(stock.ticker)}`}>Compare any two stocks side by side</MoreLink>
         </p>
       </Panel>

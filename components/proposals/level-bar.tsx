@@ -35,7 +35,7 @@ export function LevelBar({ now, level, withPrice = false }: { now: number; level
   const levelLeft = levelAt < nowAt;
   return (
     <span className="mt-2.5 block">
-      <span aria-hidden="true" className="relative block h-1.5 rounded-full bg-oa-accent">
+      <span aria-hidden="true" className="relative block h-1.5 rounded-full bg-oa-secondary">
         <span
           className="absolute top-0 h-1.5 rounded-full bg-[color-mix(in_srgb,var(--oa-primary)_30%,transparent)]"
           style={{
@@ -73,7 +73,7 @@ export function MoveRange({ now, pct }: { now: number; pct: number }) {
   const width = (pct * 100) / half;
   return (
     <span className="mt-2.5 block">
-      <span aria-hidden="true" className="relative block h-1.5 rounded-full bg-oa-accent">
+      <span aria-hidden="true" className="relative block h-1.5 rounded-full bg-oa-secondary">
         <span
           className="absolute top-0 h-1.5 rounded-full bg-[color-mix(in_srgb,var(--oa-primary)_30%,transparent)]"
           style={{ left: `${left}%`, width: `${width}%` }}

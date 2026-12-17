@@ -17,14 +17,15 @@ export { Delta, NUM, Sparkline, Tag, fmtDay, toneOf, toneText, type TagTone };
 
 /**
  * The page kit. Every app page is assembled from these so the product reads
- * as one terminal: compact page head, underline tabs, hairline panels, dense
- * rows, mono numbers.
+ * as one thing, Studio in the light and Night in the dark: a clear page title,
+ * underline tabs, flat panels drawn with one hairline, dense rows, tabular numbers.
  *
- * Type: 12.5 meta and caption, 14 body and table, 15 emphasis, 17 panel lead,
- * 22 page title, 28 to 34 for the one hero number on a page. Space: 4, 8, 12,
- * 16, 24, 32. Copper is for the primary button, the active tab, links and one
- * key tag; titles are ink (.oa-label), captions are muted mono (.oa-caption). If a page needs something that is not here, add it here
- * rather than styling it locally.
+ * Type: 13 meta and caption, 14 body and table, 15 emphasis, 18 panel title,
+ * 28 page title (22 on a phone), 34 to 42 for the one hero number on a page.
+ * Space: 4, 8, 12, 16, 24, 32. Filled buttons are ink; copper is for links and
+ * small marks. A panel's title sits on the panel itself: no strip, no tint and
+ * no line under it, the size does the work. If a page needs something that is
+ * not here, add it here rather than styling it locally.
  */
 
 export const FOCUS =
@@ -164,7 +165,7 @@ export function PageHead({
           <PlaceTrail crumb={crumb} />
           <div className="flex items-center gap-2.5">
             <PageIcon />
-            <h1 className="min-w-0 text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">{title}</h1>
+            <h1 className="min-w-0 text-balance text-[22px] font-semibold leading-7 tracking-[-0.04em] text-oa-fg sm:text-[28px] sm:leading-[34px]">{title}</h1>
           </div>
         </div>
         {compact ? (
@@ -291,7 +292,7 @@ export function TabBar({ tabs, current, className = "" }: { tabs: TabItem[]; cur
             aria-current={active ? "page" : undefined}
             className={`-mb-px flex h-10 shrink-0 items-center gap-2 border-b-2 text-[14px] transition-colors ${FOCUS} ${
               active
-                ? "border-oa-primary font-medium text-oa-fg"
+                ? "border-oa-fg font-semibold text-oa-fg dark:border-oa-primary"
                 : "border-transparent text-oa-muted-fg hover:text-oa-fg"
             }`}
           >
@@ -323,7 +324,7 @@ export function Segmented({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={`inline-flex h-10 shrink-0 items-stretch rounded-md border border-oa-border bg-oa-bg p-0.5 lg:h-8 ${className}`}>
+    <nav aria-label={label} className={`inline-flex h-10 shrink-0 items-stretch gap-0.5 lg:h-8 ${className}`}>
       {items.map((item) => {
         const active = item.id === current;
         return (
@@ -332,8 +333,8 @@ export function Segmented({
             href={item.href}
             prefetch={false}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex items-center gap-1.5 rounded px-2.5 text-[14px] transition-colors ${FOCUS} ${
-              active ? "bg-oa-card font-medium text-oa-fg shadow-[0_0_0_1px_var(--oa-border)]" : "text-oa-muted-fg hover:text-oa-fg"
+            className={`inline-flex items-center gap-1.5 rounded-[7px] px-2.5 text-[14px] transition-colors ${FOCUS} ${
+              active ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
             }`}
           >
             {item.label}
@@ -358,9 +359,9 @@ export function Chips({ items, current, className = "" }: { items: ChipItem[]; c
             key={item.id}
             href={item.href}
             aria-current={active ? "true" : undefined}
-            className={`inline-flex h-8 items-center gap-2 rounded-md border px-3 text-[14px] transition-colors ${FOCUS} ${
+            className={`inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-[14px] transition-colors ${FOCUS} ${
               active
-                ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg"
+                ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] font-medium text-oa-fg"
                 : "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
             }`}
           >
@@ -375,7 +376,10 @@ export function Chips({ items, current, className = "" }: { items: ChipItem[]; c
 
 /* ── Surfaces ──────────────────────────────────────────────────────────── */
 
-/** A hairline card with an optional title strip (44px). `flush` removes body padding for rows and tables. */
+/**
+ * A flat card: one hairline round it, its title straight on it (45px tall), then the content. `flush` removes body
+ * padding for rows and tables, which bring their own.
+ */
 export function Panel({
   label,
   right,
@@ -400,15 +404,15 @@ export function Panel({
   return (
     <section
       id={id}
-      className={`oa-surface min-w-0 scroll-mt-20 overflow-hidden border border-oa-border bg-oa-card ${fill ? "flex h-full flex-col" : ""} ${className}`}
+      className={`oa-surface min-w-0 scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] overflow-hidden border border-oa-border bg-oa-card ${fill ? "flex h-full flex-col" : ""} ${className}`}
     >
       {label || right ? (
-        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-oa-border px-4 py-2">
+        <div className="flex min-h-[45px] items-center justify-between gap-3 px-4 pb-1.5 pt-2.5">
           {label ? <h2 className="oa-label min-w-0 truncate">{label}</h2> : <span />}
           {right ? <div className="flex shrink-0 items-center gap-2 text-[12.5px] text-oa-muted-fg">{right}</div> : null}
         </div>
       ) : null}
-      <div className={`${flush ? "" : "p-4"} ${fill ? "flex min-h-0 flex-1 flex-col" : ""}`}>{children}</div>
+      <div className={`${flush ? "" : label || right ? "px-4 pb-4 pt-1.5" : "p-4"} ${fill ? "flex min-h-0 flex-1 flex-col" : ""}`}>{children}</div>
     </section>
   );
 }
@@ -449,21 +453,24 @@ export type StatItem = {
   tone?: "up" | "down" | "flat";
 };
 
-/** A strip of headline numbers divided by hairlines. */
+/**
+ * A strip of headline numbers straight on the page: a line above and below, a hairline between. The grid is wider than
+ * its frame by one cell's padding, so the first label lines up with the text above it.
+ */
 export function StatStrip({ stats, className = "" }: { stats: StatItem[]; className?: string }) {
   if (stats.length === 0) return null;
   return (
-    <dl
-      className={`oa-surface grid grid-cols-2 overflow-hidden border border-oa-border bg-oa-card sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none ${className}`}
-    >
-      {stats.map((stat, index) => (
-        <div key={index} className="-mb-px -mr-px border-b border-r border-oa-border px-4 py-3">
-          <dt className="oa-caption">{stat.label}</dt>
-          <dd className={`${NUM} mt-1 text-[17px] font-medium leading-6 ${toneText(stat.tone)}`}>{stat.value}</dd>
-          {stat.sub ? <dd className="mt-1 text-[12.5px] leading-[18px] text-oa-muted-fg">{stat.sub}</dd> : null}
-        </div>
-      ))}
-    </dl>
+    <div className={`overflow-hidden border-y border-oa-border ${className}`}>
+      <dl className="-mx-2 grid grid-cols-2 sm:-mx-4 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+        {stats.map((stat, index) => (
+          <div key={index} className="-mb-px -mr-px min-w-0 border-b border-r border-oa-border px-4 py-3.5">
+            <dt className="oa-caption">{stat.label}</dt>
+            <dd className={`${NUM} mt-1 text-[19px] font-semibold leading-6 tracking-[-0.035em] ${toneText(stat.tone)}`}>{stat.value}</dd>
+            {stat.sub ? <dd className="mt-0.5 text-[12.5px] leading-[18px] text-oa-muted-fg">{stat.sub}</dd> : null}
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -558,7 +565,7 @@ export function RangeBar({
   const at = value != null && Number.isFinite(value) ? Math.min(1, Math.max(0, (value - low) / (high - low))) : null;
   return (
     <span className={`block min-w-0 ${className}`}>
-      <span aria-hidden="true" className="relative block h-1.5 rounded-full bg-oa-bg">
+      <span aria-hidden="true" className="relative block h-1.5 rounded-full bg-oa-secondary">
         {at != null ? (
           <span
             className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-oa-card bg-oa-fg"
@@ -641,7 +648,7 @@ export function StreamRow({
 /** A day heading inside a stream. */
 export function StreamDay({ children }: { children: React.ReactNode }) {
   return (
-    <div className="oa-caption sticky top-[52px] z-10 border-b border-oa-border bg-oa-bg px-4 py-2 lg:top-0">
+    <div className="oa-caption sticky top-[var(--oa-bar-h,0px)] z-10 border-b border-oa-border bg-oa-card px-4 py-2">
       {children}
     </div>
   );

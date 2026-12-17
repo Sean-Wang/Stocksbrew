@@ -58,27 +58,27 @@ export default function DocsIndexPage() {
       />
 
       {/* The whole course. The first part is where a new reader starts, so it is open and numbered; the rest are lists of titles. */}
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-10">
         {SECTIONS.map((section, sectionIndex) => {
           const guides = guidesIn(section.id);
           const lead = sectionIndex === 0;
           return (
             <section key={section.id} aria-labelledby={`sec-${section.id}`} id={section.id} className="scroll-mt-24">
               <div className="mb-2">
-                <h2 id={`sec-${section.id}`} className={`${lead ? "text-[17px] leading-6" : "text-[15px] leading-[22px]"} font-semibold text-oa-fg`}>
-                  <span className="oa-mono mr-2 text-[12.5px] font-normal tabular-nums text-oa-muted-fg">{String(sectionIndex + 1).padStart(2, "0")}</span>
+                <h2 id={`sec-${section.id}`} className={`${lead ? "text-[26px] leading-8 tracking-[-0.035em]" : "text-[20px] leading-7 tracking-[-0.025em]"} font-semibold text-oa-fg`}>
+                  <span className="mr-2 font-normal tabular-nums text-oa-muted-fg">{sectionIndex + 1}</span>
                   <Link prefetch={false} href={`/docs/${section.id}`} className={`rounded hover:underline ${FOCUS}`}>
                     {section.title}
                   </Link>
                 </h2>
                 <p className="mt-0.5 max-w-[70ch] text-[14px] leading-5 text-oa-muted-fg">{section.blurb}</p>
               </div>
-              <ul className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
+              <ul className="border-y border-oa-border">
                 {guides.map((guide, guideIndex) => (
                   <li key={guide.slug} className="border-b border-oa-border last:border-b-0">
                     <Link prefetch={false}
                       href={guideHref(guide)}
-                      className={`group grid min-h-11 items-baseline gap-x-4 px-4 py-2.5 hover:bg-oa-accent ${
+                      className={`group grid min-h-11 items-baseline gap-x-4 px-2 py-3 hover:bg-oa-accent ${
                         lead ? "grid-cols-[1.25rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto]"
                       } ${FOCUS}`}
                     >
@@ -104,16 +104,16 @@ export default function DocsIndexPage() {
         })}
 
         <section aria-labelledby="sec-reference">
-          <h2 id="sec-reference" className="mb-2 text-[15px] font-semibold leading-[22px] text-oa-fg">
+          <h2 id="sec-reference" className="mb-2 text-[20px] font-semibold leading-7 tracking-[-0.025em] text-oa-fg">
             Reference
           </h2>
-          <ul className="oa-surface grid overflow-hidden border border-oa-border bg-oa-card sm:grid-cols-3">
+          <ul className="grid divide-y divide-oa-border border-y border-oa-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {[
               { href: "/docs/glossary", title: "Glossary", text: `${GLOSSARY.length} terms in plain words, each linked to the guide that goes deeper.` },
               { href: "/docs/compare", title: "Comparisons", text: "stocksbrew next to other research tools, with where each one is stronger." },
               { href: "/developers", title: "API, MCP and CLI", text: "Connect your own agent or script to your stocks and our research." },
             ].map((item) => (
-              <li key={item.href} className="-mb-px -mr-px border-b border-r border-oa-border">
+              <li key={item.href} className="min-w-0">
                 <AppLink href={item.href} className={`group block h-full px-4 py-3 hover:bg-oa-accent ${FOCUS}`}>
                   <span className="block text-[15px] font-medium leading-6 text-oa-fg group-hover:underline">{item.title}</span>
                   <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg">{item.text}</span>

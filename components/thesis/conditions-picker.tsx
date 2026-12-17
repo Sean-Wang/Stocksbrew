@@ -50,7 +50,7 @@ export function ConditionBar({
   const tip = holds ? "text-signal-bullish" : "text-signal-bearish";
   return (
     <span aria-hidden="true" className={`flex flex-col gap-0.5 ${className}`}>
-      <span className="relative block h-1.5 rounded-full bg-oa-bg">
+      <span className="relative block h-1.5 rounded-full bg-oa-secondary">
         <span className={`absolute inset-y-0 ${over === "high" ? "rounded-l-full" : over === "low" ? "rounded-r-full" : "rounded-full"} ${fill}`} style={{ left: `${left * 100}%`, width: `${width * 100}%` }} />
         {over ? <span className={`absolute top-1/2 -translate-y-1/2 text-[10px] leading-none ${tip} ${over === "high" ? "-right-2" : "-left-2"}`}>{over === "high" ? "▶" : "◀"}</span> : null}
         {scale.zero !== null ? <span className="absolute -inset-y-0.5 w-px bg-oa-muted-fg" style={{ left: `${scale.zero * 100}%` }} /> : null}
@@ -126,7 +126,7 @@ function ConditionRow({
           value={draft.metric}
           onChange={(event) => pick(event.target.value as ConditionMetric)}
           aria-label="Figure"
-          className={`h-9 min-w-0 flex-1 rounded border border-oa-border bg-oa-card px-2 text-[14px] text-oa-fg ${FOCUS}`}
+          className={`h-9 min-w-0 flex-1 rounded-lg border border-oa-border-strong bg-oa-card px-2 text-[14px] text-oa-fg ${FOCUS}`}
         >
           {/* A figure the stock has no value for is not offered; one saved earlier and no longer stored stays readable. */}
           {(option ? options : [...options, { metric: draft.metric } as MetricOption])
@@ -138,7 +138,7 @@ function ConditionRow({
             ))}
         </select>
         {spec.ops.length > 1 ? (
-          <span role="radiogroup" aria-label="Above or below" className="inline-flex h-9 shrink-0 overflow-hidden rounded border border-oa-border">
+          <span role="radiogroup" aria-label="Above or below" className="inline-flex h-9 shrink-0 overflow-hidden rounded-lg border border-oa-border-strong">
             {(["above", "below"] as const).map((op) => (
               <button
                 key={op}
@@ -147,7 +147,7 @@ function ConditionRow({
                 aria-checked={draft.op === op}
                 aria-label={op}
                 onClick={() => flip(op)}
-                className={`oa-mono w-8 text-[14px] ${FOCUS} ${draft.op === op ? "bg-[color-mix(in_srgb,var(--oa-primary)_14%,transparent)] font-medium text-oa-fg" : "bg-oa-card text-oa-muted-fg hover:text-oa-fg"}`}
+                className={`oa-mono w-8 text-[14px] ${FOCUS} ${draft.op === op ? "bg-oa-secondary font-semibold text-oa-fg" : "bg-oa-card text-oa-muted-fg hover:text-oa-fg"}`}
               >
                 {op === "above" ? ">" : "<"}
               </button>
@@ -158,7 +158,7 @@ function ConditionRow({
             ≥
           </span>
         )}
-        <span className={`inline-flex h-9 w-[5.5rem] shrink-0 items-center rounded border bg-oa-card px-2 ${valid ? "border-oa-border" : "border-signal-bearish"}`}>
+        <span className={`inline-flex h-9 w-[5.5rem] shrink-0 items-center rounded-lg border bg-oa-card px-2 focus-within:border-oa-fg ${valid ? "border-oa-border-strong" : "border-signal-bearish"}`}>
           {spec.unit === "usd" ? <span className="oa-mono text-[14px] text-oa-muted-fg">$</span> : null}
           <input
             value={draft.text}
@@ -174,7 +174,7 @@ function ConditionRow({
           type="button"
           onClick={onRemove}
           aria-label={`Remove the ${spec.label.toLowerCase()} line`}
-          className={`inline-flex size-9 shrink-0 items-center justify-center rounded text-[18px] leading-none text-oa-muted-fg hover:text-oa-fg ${FOCUS}`}
+          className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[18px] leading-none text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
         >
           ×
         </button>
@@ -265,7 +265,7 @@ export function ConditionsPicker({
       <div className="flex flex-col gap-2">
         {list}
         {drafts.length < MAX_CONDITIONS && next ? (
-          <button type="button" onClick={add} className={`inline-flex h-8 items-center self-start rounded px-0.5 text-[13px] text-oa-muted-fg hover:text-oa-fg hover:underline ${FOCUS}`}>
+          <button type="button" onClick={add} className={`inline-flex h-8 items-center self-start rounded px-0.5 text-[13.5px] font-medium text-oa-primary hover:underline ${FOCUS}`}>
             {drafts.length === 0 ? "+ Add a line" : "+ Another line"}
           </button>
         ) : null}

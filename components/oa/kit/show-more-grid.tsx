@@ -68,7 +68,7 @@ export function ShowMoreGrid({
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
         // Full width and quiet, under the grid.
-        className={`mt-2 h-9 w-full items-center justify-center rounded-md text-[13px] font-medium text-oa-muted-fg outline-none transition-colors hover:bg-oa-accent hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] ${shown}`}
+        className={`mt-2 h-9 w-full items-center justify-center rounded-lg text-[13px] font-medium text-oa-muted-fg outline-none transition-colors hover:bg-oa-accent hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] ${shown}`}
       >
         {open ? (
           "Show less"

@@ -43,7 +43,7 @@ export async function SharesPrompt({ load }: { load: HomeLoad }) {
         prefetch={false}
         data-track-links="insight_clicked"
         data-track-insight-kind="home-bring-holdings"
-        className={`inline-flex h-10 shrink-0 items-center justify-center rounded border border-oa-primary bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg hover:brightness-110 ${FOCUS}`}
+        className={`inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-oa-action bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg hover:opacity-90 ${FOCUS}`}
       >
         Bring your holdings in
       </Link>

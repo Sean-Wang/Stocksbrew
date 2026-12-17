@@ -6,7 +6,7 @@ import * as React from "react";
 import { LockCard, ProMark } from "@/components/oa/gate";
 import { SectorIcon } from "@/components/oa/sector-icon";
 import { Menu, MenuCheck, MenuLabel } from "@/components/screener/menu";
-import { CONTROL } from "@/components/screener/controls";
+import { CONTROL, CONTROL_ACTIVE } from "@/components/screener/controls";
 import { LockedChip, MissChip, PlainExamples, SortChip, TokenChip } from "@/components/screener/plain-parts";
 import { CALL_PLAIN } from "@/lib/plain-copy";
 import type { Plan } from "@/lib/entitlements";
@@ -76,8 +76,10 @@ type Props = {
   trialEligible: boolean;
   /** The sentence this screen was made from (the URL's `say`), shown in the box and as "Understood" before the chips. */
   said?: string | null;
-  /** The result count and table controls, at the end of the menus row. */
+  /** The table's own controls (columns, save, export), at the end of the menus row. */
   right?: React.ReactNode;
+  /** The ready-made lists and the result count: the toolbar's second row. */
+  lists?: React.ReactNode;
 };
 
 /** Our zones in the call words (Buy more / Keep / Sell some), for chips. */
@@ -149,12 +151,13 @@ function RangeChip({
     onChange(next);
   }
 
+  // 16px on a phone, like the search box: iOS zooms the page into any field with smaller text.
   const input =
-    "oa-mono h-6 w-[4.25rem] rounded border border-oa-border bg-oa-page px-1.5 text-right text-[12.5px] tabular-nums text-oa-fg outline-none placeholder:text-oa-muted-fg/60 focus:border-oa-primary";
+    "oa-mono h-7 w-[4.25rem] rounded-md border border-oa-border-strong bg-oa-page px-1.5 text-right text-[16px] tabular-nums text-oa-fg outline-none placeholder:text-oa-muted-fg/60 focus:border-oa-primary max-sm:placeholder:text-[14px] sm:text-[12.5px]";
   const suffix = UNIT_SUFFIX[field.unit];
   return (
     <div
-      className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-md border border-oa-fg/70 bg-oa-card pl-2.5 pr-1 text-[13px] text-oa-fg"
+      className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-lg bg-oa-secondary pl-2.5 pr-1 text-[13px] text-oa-fg"
       title={field.label}
     >
       <span className="min-w-0 truncate whitespace-nowrap font-medium">{chipName(field.id)}</span>
@@ -184,7 +187,7 @@ function RangeChip({
         }}
         className={`${input} shrink-0`}
       />
-      {suffix ? <span className="oa-mono text-[11.5px] text-oa-muted-fg">{suffix}</span> : null}
+      {suffix ? <span className="oa-mono text-[12.5px] text-oa-muted-fg">{suffix}</span> : null}
       <button
         type="button"
         onClick={onRemove}
@@ -199,7 +202,7 @@ function RangeChip({
   );
 }
 
-export function FilterBar({ view, sectors, availableFields, capCounts, plan, canCallFilters, trialEligible, said = null, right = null }: Props) {
+export function FilterBar({ view, sectors, availableFields, capCounts, plan, canCallFilters, trialEligible, said = null, right = null, lists = null }: Props) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
   const filters = view.filters;
@@ -414,6 +417,9 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
     go({ ...view, preset: null, filters: EMPTY_FILTERS }, false);
   }
 
+  // What an empty box can be asked, over the page while the box has focus.
+  const examplesOpen = focused && !query && !said && total === 0 && !view.preset;
+
   const fieldMatches = (field: NumericField) => {
     const text = fieldSearch.trim().toLowerCase();
     return !text || `${field.short} ${field.label} ${field.group}`.toLowerCase().includes(text);
@@ -424,7 +430,20 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
       <div className="flex flex-wrap items-center gap-2">
         <form
           role="search"
-          className="relative min-w-0 flex-1 basis-0 sm:basis-full"
+          // Phone: the box and the Filters button fill the first row (7rem leaves room for the button and its count).
+          className="relative min-w-0 flex-1 basis-[calc(100%-7rem)] sm:basis-[15rem]"
+          // The examples stay open while focus is anywhere in the form, so Tab can reach them.
+          onFocus={() => setFocused(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+            // Closing takes a focused example with it, so focus goes back to the box first: focusing it opens the
+            // examples, and the line after closes them again in the same update.
+            if (examplesOpen && event.target !== box.current) box.current?.focus();
+            setFocused(false);
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             void submit(query);
@@ -450,23 +469,25 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
             maxLength={PLAIN_MAX_CHARS}
             value={query}
             placeholder="Ticker, or “lowest P/E vs history”"
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            // After Escape the box still has focus, so a click brings no focus event to open the examples again.
+            onClick={() => setFocused(true)}
             onChange={(event) => {
               typing.current = true;
+              setFocused(true);
               setQuery(event.target.value);
             }}
-            className={`h-10 w-full rounded-md border border-oa-border bg-oa-card pl-8 ${reading || pending || showEnter ? "pr-[5.5rem]" : query ? "pr-9" : "pr-2.5"} text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-primary focus-visible:!outline-none sm:h-9 [&::-webkit-search-cancel-button]:hidden`}
+            // 16px on a phone: iOS zooms the page into any field with smaller text.
+            className={`h-10 w-full rounded-lg border border-oa-border-strong bg-transparent pl-8 ${reading || pending || showEnter ? "pr-[5.5rem]" : query ? "pr-9" : "pr-2.5"} text-ellipsis text-[16px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg focus-visible:!outline-none max-sm:placeholder:text-[14px] sm:h-9 sm:text-[14px] [&::-webkit-search-cancel-button]:hidden`}
           />
           {reading || pending ? (
-            <span aria-hidden="true" className="oa-mono pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11.5px] text-oa-muted-fg">
+            <span aria-hidden="true" className="oa-mono pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12.5px] text-oa-muted-fg">
               {reading ? "reading…" : "screening…"}
             </span>
           ) : showEnter ? (
             <button
               type="submit"
               aria-label="Screen for these words"
-              className="oa-mono absolute right-1.5 top-1/2 inline-flex h-7 -translate-y-1/2 items-center gap-1 rounded border border-oa-border bg-oa-page px-2 text-[11.5px] text-oa-muted-fg outline-none hover:text-oa-fg focus-visible:border-oa-primary"
+              className="oa-mono absolute right-1.5 top-1/2 inline-flex h-7 -translate-y-1/2 items-center gap-1 rounded-md bg-oa-secondary px-2 text-[12.5px] text-oa-muted-fg outline-none hover:text-oa-fg focus-visible:text-oa-fg"
             >
               Enter <span aria-hidden="true">↵</span>
             </button>
@@ -487,31 +508,29 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
               </svg>
             </button>
           ) : null}
+          {examplesOpen ? (
+            // Over the page, so the rows below never move.
+            <PlainExamples
+              onPick={(text) => {
+                // Picked with the keyboard, the example had focus and is about to go. A tap leaves it in the box already.
+                box.current?.focus();
+                setFocused(false);
+                setQuery(text);
+                void submit(text);
+              }}
+              className="absolute left-0 top-[calc(100%+6px)] z-40 flex w-full min-w-[17rem] rounded-xl border border-oa-border-strong bg-oa-raised p-1.5 shadow-[0_14px_40px_-12px_rgba(0,0,0,0.3)]"
+            />
+          ) : null}
         </form>
         <button
           type="button"
           aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen((value) => !value)}
-          className={`${CONTROL} !h-10 shrink-0 sm:hidden ${filtersOpen ? "border-oa-fg" : ""}`}
+          className={`${CONTROL} !h-10 shrink-0 sm:hidden ${filtersOpen ? CONTROL_ACTIVE : ""}`}
         >
           Filters
-          {total - (filters.q ? 1 : 0) > 0 ? <span className="oa-mono text-[12.5px] text-oa-primary">{total - (filters.q ? 1 : 0)}</span> : null}
+          {total - (filters.q ? 1 : 0) > 0 ? <span className="oa-mono text-[12.5px] font-semibold text-oa-fg">{total - (filters.q ? 1 : 0)}</span> : null}
         </button>
-
-        {needsAsk && !reading ? (
-          <p className="basis-full text-[12.5px] leading-[18px] text-oa-muted-fg">Part of this needs Ask: Enter uses one of today&apos;s questions.</p>
-        ) : null}
-
-        {!query && !said && total === 0 && !view.preset ? (
-          // Under the box: on a phone while it is focused, on wider screens while it is empty.
-          <PlainExamples
-            onPick={(text) => {
-              setQuery(text);
-              void submit(text);
-            }}
-            className={`basis-full ${focused ? "flex" : "hidden sm:flex"}`}
-          />
-        ) : null}
 
         <div className={`${filtersOpen ? "flex" : "hidden"} basis-full flex-wrap items-center gap-2 max-sm:[&_button]:h-10 sm:contents`}>
 
@@ -519,7 +538,7 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
           label={
             <>
               Sector
-              {filters.sectors.length ? <span className="oa-mono text-[11.5px] text-oa-primary">{filters.sectors.length}</span> : null}
+              {filters.sectors.length ? <span className="oa-mono text-[12.5px] font-semibold text-oa-fg">{filters.sectors.length}</span> : null}
             </>
           }
           active={filters.sectors.length > 0}
@@ -545,7 +564,7 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
           label={
             <>
               Size
-              {filters.caps.length ? <span className="oa-mono text-[11.5px] text-oa-primary">{filters.caps.length}</span> : null}
+              {filters.caps.length ? <span className="oa-mono text-[12.5px] font-semibold text-oa-fg">{filters.caps.length}</span> : null}
             </>
           }
           active={filters.caps.length > 0}
@@ -571,7 +590,7 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
               Our call
               {canCallFilters ? (
                 filters.calls.length + filters.zones.length > 0 ? (
-                  <span className="oa-mono text-[11.5px] text-oa-primary">{filters.calls.length + filters.zones.length}</span>
+                  <span className="oa-mono text-[12.5px] font-semibold text-oa-fg">{filters.calls.length + filters.zones.length}</span>
                 ) : null
               ) : (
                 <ProMark />
@@ -606,13 +625,13 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
         <Menu label={<>+ Filter</>} width="w-72">
           {(close) => (
             <div>
-              <div className="sticky top-0 border-b border-oa-border bg-oa-card p-2">
+              <div className="sticky top-0 z-[1] border-b border-oa-border bg-oa-raised p-2">
                 <input
                   autoFocus
                   value={fieldSearch}
                   onChange={(event) => setFieldSearch(event.target.value)}
                   placeholder="Find a metric"
-                  className="h-7 w-full rounded border border-oa-border bg-oa-page px-2 text-[13px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-primary"
+                  className="h-9 w-full rounded-lg border border-oa-border-strong bg-oa-page px-2.5 text-[16px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg max-sm:placeholder:text-[14px] sm:text-[13px]"
                 />
               </div>
               <div className="pb-1.5">
@@ -640,7 +659,7 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
                             className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-[13.5px] text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
                           >
                             <span className="min-w-0 truncate">{field.label.split(":")[0]!.split("(")[0]!.trim()}</span>
-                            {locked ? <ProMark /> : <span className="oa-mono shrink-0 text-[11px] text-oa-muted-fg">{field.short}</span>}
+                            {locked ? <ProMark /> : <span className="oa-mono shrink-0 text-[12px] text-oa-muted-fg">{field.short}</span>}
                           </button>
                         );
                       })}
@@ -659,7 +678,13 @@ export function FilterBar({ view, sectors, availableFields, capCounts, plan, can
         ) : null}
         </div>
 
-        {right ? <div className="flex min-h-8 basis-full items-center gap-2 max-sm:[&_button]:h-10 sm:ml-auto sm:basis-auto">{right}</div> : null}
+        {/* Phone, second row: the lists and the count come first and the table's controls end the row. */}
+        {right ? <div className="flex shrink-0 items-center gap-2 max-sm:order-1 max-sm:[&_button]:h-10 sm:ml-auto">{right}</div> : null}
+        {needsAsk && !reading ? (
+          <p className="basis-full text-[13px] leading-[18px] text-oa-muted-fg">Part of this needs Ask: Enter uses one of today&apos;s questions.</p>
+        ) : null}
+        {/* basis-16, not 0: with no width of its own this slipped onto the search row and ran under Save. */}
+        {lists ? <div className="min-w-0 max-sm:grow max-sm:basis-16 sm:basis-full">{lists}</div> : null}
       </div>
 
       {understood || shownRangeIds.length > 0 || notes ? (

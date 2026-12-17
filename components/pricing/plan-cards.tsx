@@ -27,14 +27,14 @@ export type PlanPrice = {
 };
 
 const OUTLINE_LINK =
-  "flex h-11 w-full items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--oa-fg)_22%,transparent)] bg-oa-card text-[15px] font-medium text-oa-fg outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
+  "oa-btn-outline flex h-11 w-full items-center justify-center rounded-lg text-[15px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
 
 function Points({ items }: { items: string[] }) {
   return (
-    <ul className="mt-4 space-y-2 text-[14.5px] leading-[21px] text-oa-fg">
+    <ul className="mt-7 space-y-3 text-[15px] leading-[22px] text-oa-fg">
       {items.map((item) => (
         <li key={item} className="flex gap-2.5">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-[3px] size-4 shrink-0 text-oa-primary">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-[3px] size-4 shrink-0 text-oa-muted-fg">
             <path d="m3 8.5 3.2 3L13 4.5" />
           </svg>
           <span className="text-pretty">{item}</span>
@@ -45,10 +45,9 @@ function Points({ items }: { items: string[] }) {
 }
 
 /**
- * The plan choice, as two cards side by side (stacked on a phone): what each
- * costs, how many stocks get the full report (drawn as dots), the few things
- * that come with it, and one button. Exactly one filled button: Pro's. The
- * yearly switch sits on the Pro card, since only Pro has a price to switch.
+ * The plan choice, one frame with a line between the two plans (stacked on a
+ * phone): what each costs, the few things that come with it, and one button. Exactly one filled button: Pro's. The
+ * yearly switch sits on the Pro side, since only Pro has a price to switch.
  */
 export function PlanCards({
   plan,
@@ -104,10 +103,10 @@ export function PlanCards({
   }
 
   const trial = trialEligible && market === "US";
-  const terms = trial ? "Card needed. Cancel anytime." : "Cancel anytime.";
+  const terms = trial ? `Then ${active?.price} ${active?.per} unless you cancel. Card needed.` : "Cancel anytime.";
   const periodSwitch =
     plan !== "pro" && prices.length > 1 ? (
-      <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-md border border-oa-border bg-oa-bg p-0.5">
+      <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-lg border border-oa-border bg-oa-side p-0.5">
         {prices.map((price) => (
           <button
             key={price.period}
@@ -115,8 +114,8 @@ export function PlanCards({
             role="radio"
             aria-checked={price.period === period}
             onClick={() => setPeriod(price.period)}
-            className={`h-8 rounded px-2.5 text-[13.5px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
-              price.period === period ? "bg-oa-card text-oa-fg shadow-sm" : "text-oa-muted-fg hover:text-oa-fg"
+            className={`h-8 rounded-md px-2.5 text-[13.5px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
+              price.period === period ? "bg-oa-raised text-oa-fg" : "text-oa-muted-fg hover:text-oa-fg"
             }`}
           >
             {price.period === "monthly" ? (
@@ -132,22 +131,22 @@ export function PlanCards({
       </div>
     ) : null;
 
-  const card = "oa-surface flex h-full min-w-0 flex-col border bg-oa-card p-5 sm:p-6";
+  const card = "flex min-w-0 flex-col p-6 sm:p-9";
   return (
-    <div className="oa-card-grid grid grid-cols-1 gap-3 md:grid-cols-2">
-      <section className={`${card} border-oa-border`} aria-labelledby="plan-free">
+    <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-oa-border bg-oa-card md:grid-cols-2">
+      <section className={card} aria-labelledby="plan-free">
         <div className="flex min-h-9 items-center justify-between gap-2">
-          <h2 id="plan-free" className="text-[17px] font-semibold leading-6 text-oa-fg">
+          <h2 id="plan-free" className="text-[20px] font-semibold leading-7 tracking-[-0.025em] text-oa-fg">
             Free
           </h2>
           {plan === "free" ? <span className="text-[13px] text-oa-muted-fg">Your plan</span> : null}
         </div>
         <p className="mt-2 flex items-baseline gap-2">
-          <span className="oa-mono text-[44px] font-semibold leading-[52px] tracking-[-0.02em] text-oa-fg">{market === "IN" ? "₹0" : "$0"}</span>
+          <span className="oa-figure text-[56px] leading-[64px] text-oa-fg sm:text-[64px] sm:leading-[72px]">{market === "IN" ? "₹0" : "$0"}</span>
           <span className="text-[14px] text-oa-muted-fg">forever</span>
         </p>
         <Points items={freePoints} />
-        <div className="mt-auto pt-6">
+        <div className="mt-auto pt-8">
           {plan === "anon" ? (
             <OaButton variant="outline" className="h-11 w-full text-[15px]" loading={busy === "free"} onClick={() => void startFree()}>
               Start free
@@ -161,19 +160,19 @@ export function PlanCards({
         </div>
       </section>
 
-      <section className={`${card} border-[color-mix(in_srgb,var(--oa-primary)_55%,var(--oa-border))]`} aria-labelledby="plan-pro">
+      <section className={`${card} border-t border-oa-border md:border-l md:border-t-0`} aria-labelledby="plan-pro">
         <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
-          <h2 id="plan-pro" className="text-[17px] font-semibold leading-6 text-oa-fg">
+          <h2 id="plan-pro" className="text-[20px] font-semibold leading-7 tracking-[-0.025em] text-oa-fg">
             Pro
           </h2>
           {plan === "pro" ? <span className="text-[13px] text-oa-muted-fg">Your plan</span> : periodSwitch}
         </div>
         <p className="mt-2 flex items-baseline gap-2">
-          <span className="oa-mono text-[44px] font-semibold leading-[52px] tracking-[-0.02em] text-oa-fg">{active?.price}</span>
+          <span className="oa-figure text-[56px] leading-[64px] text-oa-fg sm:text-[64px] sm:leading-[72px]">{active?.price}</span>
           <span className="text-[14px] text-oa-muted-fg">{active?.per}</span>
         </p>
         <Points items={proPoints} />
-        <div className="mt-auto pt-6">
+        <div className="mt-auto pt-8">
           {plan === "pro" ? (
             <Link prefetch={false} href="/profile" className={OUTLINE_LINK}>
               Manage your plan

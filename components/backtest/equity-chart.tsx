@@ -87,6 +87,7 @@ export function EquityChart({
 
   const line = (values: number[], fn: (value: number) => number) =>
     values.map((value, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${fn(value).toFixed(1)}`).join("");
+  const mainArea = `${line(curve.strategy, y)}L${x(count - 1).toFixed(1)},${PAD.top + MAIN_H}L${x(0).toFixed(1)},${PAD.top + MAIN_H}Z`;
   const ddArea = `${line(ddS, yd)}L${x(count - 1).toFixed(1)},${ddTop}L${x(0).toFixed(1)},${ddTop}Z`;
 
   let ticks: number[];
@@ -150,20 +151,21 @@ export function EquityChart({
       >
         {ticks.map((tick) => (
           <g key={tick}>
-            <line x1={PAD.left} x2={PAD.left + plotW} y1={y(tick)} y2={y(tick)} stroke="var(--oa-border)" strokeWidth="1" />
+            <line x1={PAD.left} x2={PAD.left + plotW} y1={y(tick)} y2={y(tick)} stroke="var(--oa-border)" strokeWidth="1" strokeDasharray="2 4" />
             <text x={PAD.left + plotW + 8} y={y(tick) + 4} className="oa-mono fill-oa-muted-fg text-[11px]">
               {tickLabel(tick)}
             </text>
           </g>
         ))}
+        <path d={mainArea} fill="var(--series-a)" opacity="0.07" />
         <path d={line(curve.benchmark, y)} fill="none" stroke="var(--series-b)" strokeWidth="1.5" strokeDasharray="5 3" strokeLinejoin="round" />
         <path d={line(curve.strategy, y)} fill="none" stroke="var(--series-a)" strokeWidth="2" strokeLinejoin="round" />
 
-        <text x={PAD.left} y={ddTop - 8} className="oa-mono fill-oa-muted-fg text-[10px] uppercase tracking-[0.08em]">
+        <text x={PAD.left} y={ddTop - 8} className="oa-mono fill-oa-muted-fg text-[11px]">
           Fall from the high
         </text>
         <line x1={PAD.left} x2={PAD.left + plotW} y1={ddTop} y2={ddTop} stroke="var(--oa-border)" strokeWidth="1" />
-        <path d={ddArea} fill="var(--series-a)" opacity="0.22" />
+        <path d={ddArea} fill="var(--series-a)" opacity="0.12" />
         <path d={line(ddS, yd)} fill="none" stroke="var(--series-a)" strokeWidth="1.25" />
         <path d={line(ddB, yd)} fill="none" stroke="var(--series-b)" strokeWidth="1.25" strokeDasharray="4 3" />
         <text x={PAD.left + plotW + 8} y={ddTop + 4} className="oa-mono fill-oa-muted-fg text-[11px]">0%</text>
@@ -201,7 +203,7 @@ export function EquityChart({
       </svg>
       {hover !== null ? (
         <div
-          className="pointer-events-none absolute top-8 z-10 w-[196px] rounded-md border border-oa-border bg-oa-card px-3 py-2 text-[12px] shadow-[0_8px_24px_-12px_rgba(40,25,5,0.45)]"
+          className="pointer-events-none absolute top-8 z-10 w-[196px] rounded-lg border border-oa-border-strong bg-oa-raised px-3 py-2 text-[12px] text-oa-fg"
           style={{ left: tipLeft }}
         >
           <p className="oa-mono text-[11px] text-oa-muted-fg">{longDay(curve.dates[at])}</p>

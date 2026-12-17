@@ -1,10 +1,10 @@
 import * as React from "react";
 
 /**
- * The OA button: a pill that physically presses. The press
+ * The OA button: flat, and it physically presses. The press
  * (`active:translate-y-px active:scale-[0.98]`) is the only geometry change
  * a pointer causes anywhere in this system. A loading button keeps its label
- * and gains a ring spinner beside it, so its width never jumps.
+ * and gains a ring spinner beside it.
  */
 
 type Variant = "primary" | "outline" | "secondary" | "ghost";
@@ -14,23 +14,21 @@ const RING =
   "focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] outline-none";
 
 const BASE =
-  "inline-flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap font-medium outline-none transition-all " +
+  "inline-flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap font-medium outline-none transition-[background-color,border-color,color,opacity,transform] " +
   RING +
   " disabled:pointer-events-none disabled:opacity-50 " +
   "active:translate-y-px active:scale-[0.98]";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "border border-[color-mix(in_srgb,var(--oa-primary)_80%,#3a3480)] " +
-    "bg-[color-mix(in_srgb,var(--oa-primary)_90%,#3a3480)] text-oa-primary-fg " +
-    "shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(58,52,128,0.30)] " +
-    "hover:bg-oa-primary hover:border-[color-mix(in_srgb,var(--oa-primary)_70%,#3a3480)]",
-  // The stand-in for a filled button when the view already has its one filled copper element.
+    // Ink, not copper: text-oa-primary-fg swaps the accent for --oa-action on this element (app/globals.css).
+    "border border-oa-primary bg-oa-primary text-oa-primary-fg hover:opacity-90",
+  // The stand-in for a filled button when the view already has its one filled element.
   outline: "oa-btn-outline",
   secondary:
-    "border border-oa-border bg-oa-secondary text-oa-secondary-fg " +
+    "border border-transparent bg-oa-secondary text-oa-secondary-fg " +
     "hover:bg-[color-mix(in_srgb,var(--oa-secondary)_95%,var(--ink))]",
-  ghost: "text-oa-muted-fg hover:text-oa-fg",
+  ghost: "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg",
 };
 
 const SIZES: Record<Size, string> = {

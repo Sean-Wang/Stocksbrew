@@ -15,7 +15,7 @@ import {
 import { fmtFrac, fmtMonthYear } from "@/lib/follow-shared";
 import { hasStockPage, type StockPageSet } from "@/lib/stock-page-set-shared";
 
-const TH = "oa-mono whitespace-nowrap px-3 py-2 text-[11px] font-normal uppercase tracking-[0.08em] text-oa-muted-fg";
+const TH = "whitespace-nowrap px-3 py-2 text-[13px] font-normal text-oa-muted-fg";
 const TD = "whitespace-nowrap px-3 py-2 align-middle";
 
 function heldText(position: CopyPosition, stoppedAt: string | null): string {
@@ -28,21 +28,18 @@ function heldText(position: CopyPosition, stoppedAt: string | null): string {
 }
 
 /**
- * The positions that made or lost the most for a $10,000 copy, as bars on one
- * shared scale (the largest gain or loss on the page is the full width), so a
- * short red bar next to a long green one means what it looks like.
+ * The positions that made or lost the most for a $10,000 copy: the stock, the
+ * dollars and how long the copy held it.
  */
 export function PositionBars({
   positions,
   pages,
-  scale,
   tone,
   stoppedAt = null,
 }: {
   positions: CopyPosition[];
   /** The tickers with a stock page; the others print without a link. */
   pages?: StockPageSet;
-  scale: number;
   tone: "up" | "down";
   /** The end date of a record that stopped, so a stock still in it reads "until the record ended", not "since". */
   stoppedAt?: string | null;
@@ -53,20 +50,16 @@ export function PositionBars({
   return (
     <ul className="divide-y divide-oa-border">
       {positions.map((position) => {
-        const width = scale > 0 ? Math.max(2, (Math.abs(position.pnl) / scale) * 100) : 0;
         return (
           <li key={position.ticker} className="px-4 py-2.5">
             <div className="flex items-center justify-between gap-3">
               <Ticker symbol={position.ticker} name={copyCompanyName(position.name, position.ticker)} size={18} wrap href={hasStockPage(pages, position.ticker) ? undefined : null} />
-              <span className={`${NUM} shrink-0 text-[14px] font-medium ${tone === "up" ? "text-signal-bullish" : "text-signal-bearish"}`}>
+              <span className={`${NUM} shrink-0 text-[15px] font-semibold ${tone === "up" ? "text-signal-bullish" : "text-signal-bearish"}`}>
                 {tone === "up" ? "+" : "−"}
                 {fmtDollars(Math.abs(position.pnl))}
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-oa-bg" aria-hidden="true">
-              <div className={`h-full rounded-full ${tone === "up" ? "bg-signal-bullish opacity-70" : "bg-signal-bearish opacity-70"}`} style={{ width: `${width}%` }} />
-            </div>
-            <p className="mt-1 text-[12.5px] leading-[18px] text-oa-muted-fg">{heldText(position, stoppedAt)}</p>
+            <p className="mt-1 text-[13px] leading-[18px] text-oa-muted-fg">{heldText(position, stoppedAt)}</p>
           </li>
         );
       })}
@@ -80,7 +73,7 @@ export function YearTable({ record }: { record: CopyRecordFull }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[20rem] border-collapse text-[13.5px]">
-        <thead className="bg-oa-bg">
+        <thead>
           <tr>
             <th className={`${TH} text-left`}>Year</th>
             <th className={`${TH} text-right`}>Copy</th>
@@ -124,7 +117,7 @@ export function UnrankedList({ rows }: { rows: CopyHubRow[] }) {
           <Link href={copyHref(row.slug)} prefetch={false} className="text-oa-fg hover:underline">
             {row.name}
           </Link>
-          <span className="text-[12.5px] text-oa-muted-fg">Not tested: {row.not_ranked_because ?? "not enough record"}</span>
+          <span className="text-[13px] text-oa-muted-fg">Not tested: {row.not_ranked_because ?? "not enough record"}</span>
         </li>
       ))}
     </ul>

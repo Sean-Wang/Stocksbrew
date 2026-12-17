@@ -84,17 +84,17 @@ function Swings({ item }: { item: StrategySummary }) {
   );
 }
 
-const TRACKING = "oa-mono rounded-sm bg-oa-secondary px-1.5 py-px text-[12.5px] uppercase tracking-[0.04em] text-oa-fg";
+const TRACKING = "oa-tag border-transparent bg-oa-secondary text-[12px] text-oa-fg";
 
 function DesktopRow({ item, tracked, showLive, liveBare }: { item: StrategySummary; tracked: boolean; showLive: boolean; liveBare: boolean }) {
   const test = item.backtest;
   const gap = backtestGap(item);
   return (
     <tr className="group border-b border-oa-border last:border-0 hover:bg-oa-accent" title={spyTitle(item)}>
-      <td className="w-full max-w-0 py-2 pl-4 pr-3">
+      <td className="w-full max-w-0 py-2.5 pl-2 pr-3">
         <Link href={`/strategies/${item.slug}`} className="block outline-none">
           <span className="flex items-center gap-2">
-            <span className="text-[15px] font-medium text-oa-fg group-hover:underline">{item.name}</span>
+            <span className="text-[15px] font-medium text-oa-fg group-hover:text-oa-primary">{item.name}</span>
             {tracked ? <span className={TRACKING}>Tracking</span> : null}
           </span>
           {/* Whole, never cut with "…" (owner rule 8): a long one wraps to a second line. */}
@@ -126,9 +126,9 @@ function DesktopRow({ item, tracked, showLive, liveBare }: { item: StrategySumma
       <td className="px-3 text-right text-[14px]">
         <Swings item={item} />
       </td>
-      <td className={`whitespace-nowrap py-2 pl-3 text-right text-[14px] text-oa-muted-fg ${showLive ? "pr-3" : "pr-4"}`}>{holdsText(item)}</td>
+      <td className={`whitespace-nowrap py-2 pl-3 text-right text-[14px] text-oa-muted-fg ${showLive ? "pr-3" : "pr-2"}`}>{holdsText(item)}</td>
       {showLive ? (
-        <td className="whitespace-nowrap py-2 pl-3 pr-4 text-right text-[13px]">
+        <td className="whitespace-nowrap py-2 pl-3 pr-2 text-right text-[13px]">
           <LiveLine live={item.live} bare={liveBare} />
         </td>
       ) : null}
@@ -140,7 +140,7 @@ function MobileCard({ item, tracked, showLive, liveBare }: { item: StrategySumma
   const test = item.backtest;
   const gap = backtestGap(item);
   return (
-    <Link href={`/strategies/${item.slug}`} className="block border-b border-oa-border px-4 py-3 last:border-0 active:bg-oa-accent">
+    <Link href={`/strategies/${item.slug}`} className="block border-b border-oa-border px-2 py-4 last:border-0 sm:px-0 active:bg-oa-accent">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[15px] font-medium leading-5 text-oa-fg">
@@ -152,20 +152,20 @@ function MobileCard({ item, tracked, showLive, liveBare }: { item: StrategySumma
         {test ? <Sparkline strategy={test.spark.strategy} benchmark={test.spark.benchmark} width={84} height={34} /> : null}
       </div>
       {test ? (
-        <dl className="mt-2 grid grid-cols-3 gap-2">
+        <dl className="mt-3 grid grid-cols-3 gap-2">
           <div>
             <dt className="oa-caption">{test.strategy.annualized_return === null ? `${yearsWords(test.period.years)} total` : "Per year"}</dt>
-            <dd className={`oa-mono text-[15px] font-medium tabular-nums ${toneOf(test.strategy.annualized_return ?? test.strategy.total_return)}`}>
+            <dd className={`oa-figure text-[20px] leading-7 ${toneOf(test.strategy.annualized_return ?? test.strategy.total_return)}`}>
               {signedPct(test.strategy.annualized_return ?? test.strategy.total_return)}
             </dd>
           </div>
           <div>
             <dt className="oa-caption">vs S&amp;P 500</dt>
-            <dd className={`oa-mono text-[15px] tabular-nums ${toneOf(gap)}`}>{gapText(gap)}</dd>
+            <dd className={`oa-figure text-[20px] leading-7 ${toneOf(gap)}`}>{gapText(gap)}</dd>
           </div>
           <div>
             <dt className="oa-caption">Worst fall</dt>
-            <dd className="oa-mono flex items-center gap-1.5 text-[15px] tabular-nums text-oa-fg">
+            <dd className="oa-figure flex items-center gap-1.5 text-[20px] leading-7 text-oa-fg">
               {signedPct(test.strategy.max_drawdown)}
               <FallGlyph fall={test.strategy.max_drawdown} />
             </dd>
@@ -225,10 +225,10 @@ export default async function StrategiesPage() {
           lede={LEDE}
           actions={
             <>
-              <Link href="/backtest" className="hidden h-9 items-center rounded-lg bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg hover:bg-oa-accent sm:inline-flex">
+              <Link href="/backtest" className="oa-btn-outline hidden h-9 items-center rounded-lg px-3 text-sm font-medium sm:inline-flex">
                 Test your own mix
               </Link>
-              <Link href="/practice" className="hidden h-9 items-center rounded-lg bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg hover:bg-oa-accent sm:inline-flex">
+              <Link href="/practice" className="oa-btn-outline hidden h-9 items-center rounded-lg px-3 text-sm font-medium sm:inline-flex">
                 Practice account
               </Link>
             </>
@@ -236,13 +236,13 @@ export default async function StrategiesPage() {
         />
 
         {items.length === 0 ? (
-          <div className="oa-surface border border-oa-border bg-oa-card px-4 py-8 text-center text-[15px] text-oa-muted-fg">
+          <div className="border-y border-oa-border px-4 py-10 text-center text-[15px] text-oa-muted-fg">
             No strategies yet. Check back after the next market close.
           </div>
         ) : (
           <div className="flex flex-col gap-6">
-            <section className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-oa-border px-4 py-2 text-[12.5px] leading-[18px] text-oa-muted-fg">
+            <section className="min-w-0">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-oa-border px-2 pb-2.5 text-[13px] leading-5 sm:px-0 text-oa-muted-fg">
                 <span className="font-medium text-oa-fg">Backtested, not traded</span>
                 {first ? (
                   <span className="oa-mono tabular-nums max-sm:hidden">
@@ -288,21 +288,21 @@ export default async function StrategiesPage() {
                     </span>
                   </>
                 )}
-                <a href="#how-to-read" className="ml-auto whitespace-nowrap text-oa-primary underline decoration-[color-mix(in_srgb,var(--oa-primary)_40%,transparent)] underline-offset-2">
+                <a href="#how-to-read" className="ml-auto whitespace-nowrap text-oa-primary font-medium hover:underline">
                   How to read<span className="max-sm:hidden"> these</span>
                 </a>
               </p>
               {/* About eight strategies in view, the rest scroll inside (owner rule 5). */}
-              <TableBox className="hidden lg:block" rowRem={3.5} head="bg-oa-bg">
+              <TableBox className="hidden lg:block" rowRem={3.75} head="[&_thead_th]:bg-oa-page">
                 <table className="w-full border-collapse">
                   <thead>
-                    <tr className="border-b border-oa-border bg-oa-bg text-left">
-                      <th className="oa-caption py-2 pl-4 pr-3">{items.length} strategies</th>
+                    <tr className="border-b border-oa-border text-left">
+                      <th className="oa-caption py-2 pl-2 pr-3">{items.length} strategies</th>
                       <th className="oa-caption whitespace-nowrap px-3 py-2">
                         <span className="inline-flex items-center gap-1.5">
-                          <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-[#b85a1e] dark:bg-[#cf7a35]" />
+                          <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-oa-primary" />
                           Rules
-                          <span aria-hidden="true" className="ml-1 w-3 border-t-2 border-dashed border-[#0e8199] dark:border-[#2f9db5]" />
+                          <span aria-hidden="true" className="ml-1 w-3 border-t-2 border-dashed border-oa-muted-fg" />
                           S&amp;P
                         </span>
                       </th>
@@ -313,8 +313,8 @@ export default async function StrategiesPage() {
                       <th className="oa-caption px-3 py-2 text-right" title="Backtested volatility as a multiple of the S&P 500's">
                         Swings
                       </th>
-                      <th className={`oa-caption py-2 pl-3 text-right ${showLive ? "pr-3" : "pr-4"}`}>Holds now</th>
-                      {showLive ? <th className="oa-caption whitespace-nowrap py-2 pl-3 pr-4 text-right">Live</th> : null}
+                      <th className={`oa-caption py-2 pl-3 text-right ${showLive ? "pr-3" : "pr-2"}`}>Holds now</th>
+                      {showLive ? <th className="oa-caption whitespace-nowrap py-2 pl-3 pr-2 text-right">Live</th> : null}
                     </tr>
                   </thead>
                   <tbody>
@@ -331,15 +331,15 @@ export default async function StrategiesPage() {
               </div>
             </section>
 
-            <section id="how-to-read" className="scroll-mt-20 px-2 sm:px-0">
+            <section id="how-to-read" className="scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] px-2 sm:px-0">
               <p className="max-w-[80ch] text-[14px] leading-[22px] text-oa-muted-fg">
                 Backtested, not traded: the pool is today&apos;s list, so companies that failed are missing, and trades fill at the next close with 0.1% cost. Research, not advice.
               </p>
               <p className="mt-4 flex flex-wrap gap-2 sm:hidden">
-                <Link href="/backtest" className="inline-flex h-10 items-center rounded-lg bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg">
+                <Link href="/backtest" className="oa-btn-outline inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium">
                   Test your own mix
                 </Link>
-                <Link href="/practice" className="inline-flex h-10 items-center rounded-lg bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg">
+                <Link href="/practice" className="oa-btn-outline inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium">
                   Practice account
                 </Link>
               </p>

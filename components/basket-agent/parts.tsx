@@ -4,7 +4,7 @@ import * as React from "react";
 import { CARD_HOVER } from "@/components/briefing/stock-card";
 import { fmtDay } from "@/components/oa/kit/cells";
 import { SignedBar } from "@/components/oa/kit/tone";
-import { VsBar } from "@/components/oa/kit/vs-bar";
+import { vsText } from "@/components/oa/kit/vs-bar";
 import { StockLogo } from "@/components/stock-logo";
 import {
   KIND_WORDS,
@@ -41,14 +41,11 @@ function toneClass(value: number | null): string {
 }
 
 const VERDICT_CHIP: Record<StatusVerdict, string> = {
-  holds: "border-oa-border bg-oa-bg text-oa-muted-fg",
-  weaker:
-    "border-[color-mix(in_srgb,var(--oa-fg)_30%,transparent)] bg-oa-card text-oa-fg",
-  broken:
-    "border-[color-mix(in_srgb,var(--signal-bearish)_45%,transparent)] bg-[color-mix(in_srgb,var(--signal-bearish)_10%,transparent)] text-signal-bearish",
-  played_out:
-    "border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] text-oa-primary",
-  unknown: "border-dashed border-oa-border bg-transparent text-oa-muted-fg",
+  holds: "border-transparent bg-oa-secondary text-oa-muted-fg",
+  weaker: "oa-tag-warn",
+  broken: "oa-tag-down",
+  played_out: "border-transparent bg-oa-secondary text-oa-fg",
+  unknown: "border-dashed border-oa-border-strong text-oa-muted-fg",
 };
 
 export function VerdictChip({
@@ -60,7 +57,7 @@ export function VerdictChip({
 }) {
   return (
     <span
-      className={`oa-mono inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded border px-1.5 text-[11.5px] font-medium uppercase tracking-[0.04em] ${VERDICT_CHIP[verdict]} ${className}`}
+      className={`oa-tag text-[12px] ${VERDICT_CHIP[verdict]} ${className}`}
     >
       {VERDICT_SHORT[verdict]}
     </span>
@@ -134,7 +131,7 @@ export function CompanyCard({
   return (
     <li
       title={title}
-      className={`oa-surface relative flex h-full min-w-0 flex-col border bg-oa-card px-3.5 pb-3 pt-3 ${interactive ? CARD_HOVER : ""} ${selected ? "border-[color-mix(in_srgb,var(--oa-fg)_40%,transparent)]" : "border-oa-border"} ${className}`}
+      className={`oa-surface relative flex h-full min-w-0 flex-col border bg-oa-card px-3.5 pb-3 pt-3 ${interactive ? CARD_HOVER : ""} ${selected ? "border-oa-fg" : "border-oa-border"} ${className}`}
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -228,7 +225,7 @@ export function Box({
       className={`oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card ${className}`}
     >
       {label || right ? (
-        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-oa-border px-4 py-2">
+        <div className="flex min-h-[45px] items-center justify-between gap-3 px-4 pb-1.5 pt-2.5">
           {label ? (
             <h2 className="oa-label min-w-0 truncate">{label}</h2>
           ) : (
@@ -241,7 +238,7 @@ export function Box({
           ) : null}
         </div>
       ) : null}
-      <div className={flush ? "" : "p-4"}>{children}</div>
+      <div className={flush ? "" : label || right ? "px-4 pb-4 pt-1.5" : "p-4"}>{children}</div>
     </section>
   );
 }
@@ -365,7 +362,7 @@ function daysLabel(days: string[], today: string): string {
 
 /**
  * The newest run's proposals are shown in full in their row (the company, its price, the fact, and for an add its
- * figure against the weakest company as two bars); older rows keep their one line.
+ * figure beside the weakest company's); older rows keep their one line.
  */
 export function RunRecord({
   runs,
@@ -385,7 +382,7 @@ export function RunRecord({
       {rows.map((row, index) => (
         <li
           key={row.key}
-          className="grid grid-cols-1 items-start gap-x-3 gap-y-1.5 px-4 py-2.5 sm:grid-cols-[9rem_minmax(0,1fr)]"
+          className="grid grid-cols-1 items-start gap-x-3 gap-y-1.5 px-2 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:px-0"
         >
           <span className="pt-0.5 text-[12.5px] leading-5 text-oa-muted-fg">
             {daysLabel(row.days, today)}
@@ -479,7 +476,7 @@ export function ReplayView({
     <div className="flex min-w-0 flex-col">
       {/* One dated label, said once: the rows below are what it would have changed (judge92: no day counts). */}
       <p
-        className="border-b border-oa-border px-4 py-3 text-[14.5px] font-medium leading-5 text-oa-fg"
+        className={`border-b border-oa-border ${kind === "page" ? "px-2 sm:px-0" : "px-4"} pb-3 pt-1 text-[14px] leading-5 text-oa-muted-fg`}
         title={replay.notes.join(" ") || undefined}
       >
         {replayLabel(replay, lead)}
@@ -491,7 +488,7 @@ export function ReplayView({
             return (
               <li
                 key={`${proposal.op}-${proposal.ticker}-${proposal.first}`}
-                className="grid gap-x-6 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center"
+                className={`grid gap-x-6 gap-y-2 ${kind === "page" ? "px-2 sm:px-0" : "px-4"} py-3 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center`}
               >
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-2.5">
@@ -539,9 +536,9 @@ export function ReplayView({
                     className="min-w-0"
                     title={`Waited ${proposal.days} ${proposal.days === 1 ? "day" : "days"} for an answer`}
                   >
-                    <span className="relative block h-2 rounded-full bg-oa-bg">
+                    <span className="relative block h-1.5 rounded-full bg-oa-secondary">
                       <span
-                        className={`absolute inset-y-0 rounded-full ${proposal.op === "drop" ? "bg-signal-bearish" : "bg-oa-primary"}`}
+                        className={`absolute inset-y-0 rounded-full ${proposal.op === "drop" ? "bg-signal-bearish" : "bg-oa-fg"}`}
                         style={{
                           left: `${(at(proposal.first) / span) * 100}%`,
                           width: `${Math.max(4, (proposal.days / span) * 100)}%`,
@@ -559,7 +556,7 @@ export function ReplayView({
           })}
         </ul>
       ) : (
-        <p className="px-4 py-3 text-[14px] leading-5 text-oa-fg">
+        <p className={`${kind === "page" ? "px-2 sm:px-0" : "px-4"} py-3 text-[14px] leading-5 text-oa-fg`}>
           It would have changed nothing.
         </p>
       )}
@@ -569,7 +566,7 @@ export function ReplayView({
 
 /**
  * A change the latest check proposes: the company, "Drop" or "Add", the one fact that decides it, and for an add its
- * figure against the weakest company as two bars on one scale.
+ * figure beside the weakest company's, in words.
  */
 /** What accepting a change does, in words: each proposal changes one company and keeps the rest. */
 export function changeTitle(
@@ -579,6 +576,11 @@ export function changeTitle(
   return change.op === "drop"
     ? `Drop ${change.ticker}, keep the other ${Math.max(0, size - 1)}`
     : `Add ${change.ticker}, keep all ${size}`;
+}
+
+/** A change's deciding figure as printed: whole from 10 up, one decimal below, a "+" only on growth. */
+function factText(value: number, kind: BasketChange["kind"]): string {
+  return vsText(value, (n) => (n >= 10 ? String(Math.round(n)) : n.toFixed(1)), "%", kind !== "value" && kind !== "dividend");
 }
 
 export function ChangeCard({
@@ -626,15 +628,10 @@ export function ChangeCard({
         {change.line}
       </p>
       {change.op === "add" && change.fact?.versus ? (
-        <VsBar
-          className="min-w-0"
-          value={change.fact.value}
-          versus={change.fact.versus.value}
-          labels={[change.ticker, change.fact.versus.ticker]}
-          suffix="%"
-          signed={change.kind !== "value" && change.kind !== "dividend"}
-          format={(n) => (n >= 10 ? String(Math.round(n)) : n.toFixed(1))}
-        />
+        <p className="min-w-0 text-[13px] leading-5 text-oa-muted-fg md:text-right">
+          <span className={`${NUM} font-semibold text-oa-fg`}>{factText(change.fact.value, change.kind)}</span> against{" "}
+          <span className={NUM}>{factText(change.fact.versus.value, change.kind)}</span> at {change.fact.versus.ticker}
+        </p>
       ) : null}
     </li>
   );

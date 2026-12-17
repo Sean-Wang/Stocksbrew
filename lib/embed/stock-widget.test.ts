@@ -88,8 +88,9 @@ describe("renderStockWidget", () => {
     expect(html).toContain("+2.3%");
     expect(html).toContain("+10.8% in 3 months");
     expect(html).not.toContain("<script");
-    expect(html).toContain("--bg:#fffdf9");
-    expect(renderStockWidget(NVDA, "dark")).toContain("--bg:#1f1b16");
+    expect(html).toContain("--bg:#ffffff");
+    expect(html).toContain('stroke="var(--line-up)"');
+    expect(renderStockWidget(NVDA, "dark")).toContain("--bg:#171c20");
     // One fixed scheme would make the browser paint the frame's canvas opaque on a page of the other scheme.
     expect(html).toContain("color-scheme:light dark");
     expect(renderStockWidget(NVDA, "dark")).toContain("color-scheme:light dark");
@@ -115,6 +116,21 @@ describe("renderStockWidget", () => {
     const html = renderStockWidget({ ...NVDA, name: 'A<b>"&', reason: "<img src=x onerror=alert(1)>" }, "light");
     expect(html).not.toContain("<img src=x");
     expect(html).toContain("A&lt;b&gt;&quot;&amp;");
+  });
+
+  it("uses only colours both themes define, and loads nothing from another site", () => {
+    const pages = (["light", "dark"] as const).flatMap((theme) => [
+      renderStockWidget(NVDA, theme),
+      renderStockWidget({ ...NVDA, call: "Hold", dayPct: 0, sparkPct: 0 }, theme),
+      renderStockWidget({ ...NVDA, call: "Trim", dayPct: -2, sparkPct: -2 }, theme),
+      renderWidgetNotFound("ZZZZ", theme),
+    ]);
+    for (const html of pages) {
+      // --lb is set on the logo itself.
+      const used = new Set([...html.matchAll(/var\(--([a-z-]+)/g)].map((match) => match[1]!).filter((name) => name !== "lb"));
+      for (const name of used) expect(html).toMatch(new RegExp(`[{;]--${name}:`));
+      expect(html).not.toMatch(/@import|@font-face|url\(|<link rel="stylesheet"|src="(https?:)?\/\//);
+    }
   });
 
   it("has a small not-found card", () => {

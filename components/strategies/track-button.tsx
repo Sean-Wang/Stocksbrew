@@ -55,7 +55,7 @@ export function TrackStrategyButton({
     return (
       <Link prefetch={false}
         href="/pricing"
-        className="inline-flex h-9 items-center rounded-lg bg-oa-primary px-3 text-sm font-medium text-oa-primary-fg outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
+        className="inline-flex h-9 items-center rounded-lg bg-oa-action px-3 text-sm font-medium text-oa-action-fg outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
       >
         Track with Pro
       </Link>

@@ -83,9 +83,7 @@ export default async function AgentJobPage({ params }: Props) {
       <div className="flex min-w-0 flex-col gap-4">
         {report && latest && report.verdict !== "quiet" ? (
           <Panel label={capitalize(dayWords(latest.day, today))}>
-            <div className="px-4 py-3">
-              <RunReport view={report} />
-            </div>
+            <RunReport view={report} />
           </Panel>
         ) : null}
         {rows.length > 0 ? (
@@ -94,7 +92,7 @@ export default async function AgentJobPage({ params }: Props) {
           </Panel>
         ) : runs.length === 0 ? (
           <Panel label="What it did" flush>
-            <p className="px-4 py-3 text-[13.5px] text-oa-muted-fg">
+            <p className="px-4 pb-4 pt-1 text-[14px] leading-5 text-oa-muted-fg">
               {job.enabled ? `No checks yet. The first one runs ${afterCloseDayWords(next)}, ${afterCloseTimeEt(next)}.` : "No checks yet. It checks after each close once it is on."}
             </p>
           </Panel>

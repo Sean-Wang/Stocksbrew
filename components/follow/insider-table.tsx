@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { InsiderGroupRow, InsiderRow, InsiderTableHead } from "@/components/follow/insider-rows";
 import { FADE_BOTTOM, useMoreBelow } from "@/components/follow/use-more-below";
+import { FlushBody } from "@/components/markets/open-panel";
 import type { InsiderTradeRow } from "@/lib/follow-shared";
 import { groupInsiderTrades } from "@/lib/insider-groups";
 
@@ -126,7 +127,7 @@ export function InsiderTable({
         <div
           role="tablist"
           aria-label="Side"
-          className="inline-flex gap-1.5"
+          className="inline-flex gap-1"
         >
           {SIDES.map((item) => (
             <button
@@ -136,10 +137,10 @@ export function InsiderTable({
               aria-selected={side === item.id}
               data-side={item.id}
               onClick={() => reset(setSide)(item.id)}
-              className={`inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] sm:h-8 ${
+              className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] sm:h-9 ${
                 side === item.id
-                  ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg"
-                  : "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
+                  ? "bg-oa-secondary font-semibold text-oa-fg"
+                  : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
               }`}
             >
               {item.label}
@@ -156,7 +157,7 @@ export function InsiderTable({
           <select
             value={minValue}
             onChange={(event) => reset(setMinValue)(Number(event.target.value))}
-            className="h-10 rounded-md border border-oa-border bg-oa-card px-2.5 text-[14px] text-oa-fg outline-none focus:border-oa-primary sm:h-8"
+            className="h-10 rounded-lg border border-oa-border-strong bg-oa-page px-2.5 text-[14px] text-oa-fg outline-none focus:border-oa-fg sm:h-9"
           >
             {SIZES.map((size) => (
               <option key={size.value} value={size.value}>
@@ -165,12 +166,12 @@ export function InsiderTable({
             ))}
           </select>
         </label>
-        <label className="inline-flex h-10 cursor-pointer items-center gap-2 px-2 text-[14px] text-oa-muted-fg hover:text-oa-fg sm:h-8 sm:px-1">
+        <label className="inline-flex h-10 cursor-pointer items-center gap-2 px-2 text-[14px] text-oa-muted-fg hover:text-oa-fg sm:h-9 sm:px-1">
           <input
             type="checkbox"
             checked={hidePlans}
             onChange={(event) => reset(setHidePlans)(event.target.checked)}
-            className="size-3.5 accent-[var(--oa-primary)]"
+            className="size-3.5 accent-[var(--oa-fg)]"
           />
           <span className="sm:hidden">Hide planned</span>
           <span className="hidden sm:inline">Hide planned trades</span>
@@ -184,12 +185,12 @@ export function InsiderTable({
             value={query}
             onChange={(event) => reset(setQuery)(event.target.value)}
             placeholder="Ticker, company, insider"
-            className="h-10 w-full rounded-md border border-oa-border bg-oa-card px-3 text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-primary sm:h-8"
+            className="h-10 w-full rounded-lg border border-oa-border-strong bg-oa-page px-3 text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg sm:h-9"
           />
         </label>
       </div>
 
-      <div className="oa-surface mt-3 overflow-hidden border border-oa-border bg-oa-card">
+      <FlushBody className="mt-3 border-t border-oa-border">
         <InsiderTableHead showSide={side === "all"} />
         {visible.length === 0 ? (
           <p className="px-4 py-6 text-[14px] leading-6 text-oa-muted-fg">
@@ -216,7 +217,7 @@ export function InsiderTable({
             )}
           </ul>
         )}
-      </div>
+      </FlushBody>
     </div>
   );
 }

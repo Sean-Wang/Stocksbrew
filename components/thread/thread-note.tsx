@@ -12,7 +12,7 @@ import type { ThreadCall, ThreadFigure, ThreadNote, ThreadStep } from "@/lib/thr
 
 export const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
 const TONE_TEXT = { up: "text-[var(--signal-bullish)]", down: "text-[var(--signal-bearish)]", flat: "text-oa-fg" } as const;
-export const NOTE_CARD = "oa-surface min-w-0 rounded-2xl border border-oa-border bg-oa-card";
+export const NOTE_CARD = "min-w-0 rounded-[14px] border border-oa-border bg-oa-card";
 
 /** The agent's own mark, once at the head of each day: the brand mark on a quiet tile. */
 export function AgentMark({ className = "" }: { className?: string }) {
@@ -29,7 +29,7 @@ export function AgentMark({ className = "" }: { className?: string }) {
 function Figure({ figure, size = "md" }: { figure: ThreadFigure; size?: "md" | "lg" }) {
   return (
     <span className="flex shrink-0 flex-col items-end text-right">
-      <span className={`oa-mono font-semibold tabular-nums ${TONE_TEXT[figure.tone]} ${size === "lg" ? "text-[22px] leading-7" : "text-[17px] leading-6"}`}>{figure.value}</span>
+      <span className={`oa-figure ${TONE_TEXT[figure.tone]} ${size === "lg" ? "text-[28px] leading-8" : "text-[20px] leading-6"}`}>{figure.value}</span>
       {figure.label ? <span className="max-w-[8rem] text-[11.5px] leading-4 text-oa-muted-fg">{figure.label}</span> : null}
     </span>
   );
@@ -47,12 +47,9 @@ export function StockChip({ ticker }: { ticker: string }) {
 
 function CallTag({ call }: { call: ThreadCall }) {
   const tone = call.word === "Buy more" ? "up" : call.word === "Sell some" ? "down" : "flat";
-  const color = tone === "up" ? "var(--signal-bullish)" : tone === "down" ? "var(--signal-bearish)" : "var(--oa-muted-fg)";
+  const colors = { up: "bg-oa-up-tint text-signal-bullish", down: "bg-oa-down-tint text-signal-bearish", flat: "bg-oa-secondary text-oa-fg" } as const;
   return (
-    <span
-      className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-medium"
-      style={{ color, background: `color-mix(in srgb, ${color} ${tone === "flat" ? 10 : 12}%, transparent)` }}
-    >
+    <span className={`inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-[12.5px] font-medium ${colors[tone]}`}>
       Our call: {call.word}
       {call.level ? <span className="oa-mono font-normal tabular-nums">{call.level}</span> : null}
     </span>
@@ -60,8 +57,8 @@ function CallTag({ call }: { call: ThreadCall }) {
 }
 
 export function StepLink({ step, primary = false }: { step: ThreadStep; primary?: boolean }) {
-  const className = `inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-medium transition-colors ${FOCUS} ${
-    primary ? "bg-oa-primary text-oa-primary-fg hover:opacity-90" : "border border-oa-border bg-oa-bg text-oa-fg hover:bg-oa-accent"
+  const className = `inline-flex min-h-9 items-center rounded-lg px-3 text-[13.5px] sm:min-h-8 font-medium transition-colors ${FOCUS} ${
+    primary ? "bg-oa-action text-oa-action-fg hover:opacity-90" : "oa-btn-outline"
   }`;
   if (step.external) {
     return (
@@ -125,7 +122,7 @@ export function ThreadNoteView({ note, showClock }: { note: ThreadNote; showCloc
         {note.recent.length > 0 ? (
           <ul aria-label="How your stocks did the sessions before" className="mt-2.5 flex flex-wrap gap-1.5">
             {note.recent.map((session) => (
-              <li key={session.day} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-oa-border bg-oa-bg px-2.5 text-[12.5px]">
+              <li key={session.day} className="inline-flex h-7 items-center gap-1.5 rounded-md bg-oa-secondary px-2.5 text-[12.5px]">
                 <span className="text-oa-muted-fg">{session.label}</span>
                 <span className={`oa-mono font-medium tabular-nums ${TONE_TEXT[session.tone]}`}>{session.value}</span>
               </li>

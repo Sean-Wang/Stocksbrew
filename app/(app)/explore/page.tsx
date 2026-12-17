@@ -20,14 +20,15 @@ import { hasMarketsData } from "@/components/markets/overview-sections";
 import { MarketCards } from "@/components/markets/market-cards";
 import { dayLabelFor } from "@/lib/session-label";
 import { MarketTickerStrip } from "@/components/markets/widgets";
-import { AppPage, FOCUS, PageHead, Panel } from "@/components/oa/kit";
+import { AppPage, FOCUS, PageHead } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { staleMoveClock } from "@/lib/move-clock";
 import { pricedAt } from "@/lib/quote-time";
 import { longDay, moversDayHref } from "@/lib/seo/families";
 import { getRecentMoves } from "@/lib/seo/family-data";
 import { unTitle } from "@/components/briefing/card-words";
 import { SectorHeatmap } from "@/components/markets/sector-heatmap";
-import { PanelGhost } from "@/components/oa/kit/skeleton";
+import { PanelGhost } from "@/components/markets/open-panel";
 import { NavIcon } from "@/components/oa/nav-icon";
 import { iconFor } from "@/components/oa/nav-items";
 import { buildMarketsOverview, type MarketsData } from "@/lib/markets-shared";
@@ -45,6 +46,9 @@ export function generateMetadata(): Metadata {
 
 /* ── the page ───────────────────────────────────────────────────────────── */
 
+/** A section's title on this page: one size, a clear step under the page's own. */
+const HEADING = "text-[20px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[22px]";
+
 /**
  * Every sector's day as a heatmap, best first (components/markets/sector-heatmap.tsx), each tile opening its sector and
  * showing the sector's biggest movers of the same day where it has room.
@@ -59,10 +63,10 @@ function SectorList({ rows, asOf, movers }: { rows: DeskSector[]; asOf: string |
   const when = dayLabelFor(asOf, "today", Date.now(), (label) => (label.words === "yesterday" ? "yesterday" : `on ${label.words}`));
   return (
     <section aria-labelledby="sectors-today">
-      <h2 id="sectors-today" className="px-2 pb-2 text-[17px] font-medium tracking-tight text-oa-fg sm:px-3">
+      <h2 id="sectors-today" className={`${HEADING} px-2 pb-3 sm:px-0`}>
         How each sector did {when}
       </h2>
-      <SectorHeatmap rows={sorted} />
+      <SectorHeatmap rows={sorted} gap={3} />
     </section>
   );
 }
@@ -121,8 +125,8 @@ function StockMoves({ movers, today }: { movers: DeskData["movers"]; today: stri
   const when = movers.day && movers.day !== today ? onDayWords(movers.day, today) : "today";
   return (
     <>
-      <div className="flex items-baseline justify-between gap-3 px-2 pb-1 sm:px-3">
-        <h2 id="stock-moves" className="text-[17px] font-medium tracking-tight text-oa-fg">
+      <div className="flex items-baseline justify-between gap-3 px-2 pb-3 sm:px-0">
+        <h2 id="stock-moves" className={HEADING}>
           Biggest stock moves
         </h2>
         {clock ? <span className="oa-mono shrink-0 text-[12.5px] tabular-nums text-oa-muted-fg">{clock}</span> : null}
@@ -147,8 +151,8 @@ async function EarlierDays({ movers, today, titled }: { movers: DeskData["movers
   if (days.length === 0) return null;
   const Label = titled ? "h2" : "span";
   return (
-    <nav aria-labelledby="earlier-days" className="mt-3 flex items-center gap-2 overflow-x-auto px-2 scrollbar-hide sm:px-3">
-      <Label id="earlier-days" className={titled ? "shrink-0 text-[17px] font-medium tracking-tight text-oa-fg" : "shrink-0 text-[13px] text-oa-muted-fg"}>
+    <nav aria-labelledby="earlier-days" className="mt-4 flex items-center gap-1 overflow-x-auto px-2 scrollbar-hide sm:px-0">
+      <Label id="earlier-days" className={titled ? `mr-3 shrink-0 ${HEADING}` : "mr-2 shrink-0 text-[13px] text-oa-muted-fg"}>
         {titled ? "Big moves on earlier days" : "Earlier days"}
       </Label>
       {days.map(([day, count]) => (
@@ -157,7 +161,7 @@ async function EarlierDays({ movers, today, titled }: { movers: DeskData["movers
           prefetch={false}
           href={moversDayHref(day)}
           aria-label={`${longDay(day)}: ${count} explained ${count === 1 ? "move" : "moves"}`}
-          className={`oa-mono inline-flex h-8 shrink-0 items-center rounded border border-oa-border bg-oa-card px-2.5 text-[12.5px] tabular-nums text-oa-fg hover:bg-oa-accent ${FOCUS}`}
+          className={`inline-flex h-10 shrink-0 items-center rounded-lg px-2.5 text-[13px] font-medium text-oa-primary hover:bg-oa-accent sm:h-8 ${FOCUS}`}
         >
           {capitalize(dayWords(day, today))}
         </Link>
@@ -183,7 +187,7 @@ async function MovesSlot({ movers, today }: { movers: Promise<DeskData["movers"]
   const any = [...data.up, ...data.down].some((row) => Boolean(row.reason));
   return (
     // With no moves the section has no heading of its own (the earlier days' row names itself), so it is not labelled.
-    <section id="moves" aria-labelledby={any ? "stock-moves" : undefined} className="scroll-mt-20">
+    <section id="moves" aria-labelledby={any ? "stock-moves" : undefined} className="scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)]">
       <StockMoves movers={data} today={today} />
       <Suspense fallback={null}>
         <EarlierDays movers={data} today={today} titled={!any} />
@@ -227,7 +231,7 @@ async function MoreMarketsSlot({ markets }: { markets: Promise<MarketsData> }) {
     );
   }
   // One card per part of the market, each opening its part of /markets (components/markets/market-cards.tsx).
-  return <MarketCards data={data} className="mt-4" />;
+  return <MarketCards data={data} />;
 }
 
 /** The places that go deeper on today, as one short strip with each place's own icon. */
@@ -241,20 +245,20 @@ const MORE_ON_TODAY: { href: string; title: string }[] = [
 
 function MoreOnToday() {
   return (
-    <nav aria-labelledby="more-on-today" className="mt-2">
-      <h2 id="more-on-today" className="oa-label mb-2 px-2 sm:px-0">
+    <nav aria-labelledby="more-on-today" className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-oa-border px-2 pt-5 sm:px-0">
+      <h2 id="more-on-today" className="oa-label max-sm:w-full">
         More on today
       </h2>
-      <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      <ul className="-mx-2 grid grid-cols-2 gap-x-2 max-sm:w-full sm:mx-0 sm:flex sm:flex-wrap sm:gap-x-1">
         {MORE_ON_TODAY.map((entry) => {
           const icon = iconFor(entry.href);
           return (
             <li key={entry.href}>
               <AppLink
                 href={entry.href}
-                className={`oa-surface flex min-h-11 items-center gap-2.5 border border-oa-border bg-oa-card px-3 py-2 text-[14px] font-medium text-oa-fg transition-colors hover:bg-oa-accent ${FOCUS}`}
+                className={`flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-[14px] sm:px-3 font-medium text-oa-fg transition-colors hover:bg-oa-accent ${FOCUS}`}
               >
-                {icon ? <NavIcon name={icon} className="size-[18px] shrink-0 text-oa-primary" /> : null}
+                {icon ? <NavIcon name={icon} className="size-[18px] shrink-0 text-oa-muted-fg" /> : null}
                 <span className="min-w-0 sm:whitespace-nowrap">{entry.title}</span>
               </AppLink>
             </li>
@@ -291,7 +295,7 @@ export default function ExplorePage() {
         }
       />
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-9 sm:gap-10">
         <Suspense fallback={<StripGhost />}>
           <StripSlot markets={markets} />
         </Suspense>
@@ -304,7 +308,7 @@ export default function ExplorePage() {
           <SectorsSlot markets={markets} movers={sectorMoverInputs} />
         </Suspense>
 
-        <Suspense fallback={<MarketCardsGhost className="mt-4" />}>
+        <Suspense fallback={<MarketCardsGhost />}>
           <MoreMarketsSlot markets={markets} />
         </Suspense>
 

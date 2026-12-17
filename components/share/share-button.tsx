@@ -52,7 +52,7 @@ function ShareIcon() {
 }
 
 const BTN =
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-oa-border bg-oa-card px-3 text-[13.5px] font-medium text-oa-fg transition-colors hover:border-oa-muted-fg disabled:opacity-50";
+  "inline-flex h-8 items-center justify-center gap-1.5 oa-btn-outline rounded-lg px-3 text-[13.5px] font-medium transition-colors disabled:opacity-50";
 
 export function ShareButton({ kind, week = null, className }: { kind: ShareKind; week?: string | null; className?: string }) {
   const [open, setOpen] = useState(false);
@@ -216,20 +216,20 @@ export function ShareButton({ kind, week = null, className }: { kind: ShareKind;
       </button>
       {open ? (
         <div className="fixed inset-0 z-[100] flex items-end justify-center md:items-center md:px-4" role="dialog" aria-modal="true" aria-label="Share a card">
-          <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40" onClick={() => (!busy ? setOpen(false) : undefined)} />
+          <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40 dark:bg-black/65" onClick={() => (!busy ? setOpen(false) : undefined)} />
           <div
             ref={panel}
             tabIndex={-1}
-            className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-oa-border bg-oa-page shadow-xl outline-none md:max-w-[52rem] md:rounded-xl"
+            className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-oa-border-strong bg-oa-page shadow-[0_24px_64px_-20px_rgba(0,0,0,0.4)] outline-none md:max-w-[52rem] md:rounded-xl"
           >
-            <div className="flex min-h-12 items-center justify-between gap-3 border-b border-oa-border bg-oa-card px-4 py-2">
-              <h2 className="text-[15px] font-semibold leading-5 text-oa-fg">{stage.name === "made" ? "Your link is ready" : "Share a card"}</h2>
+            <div className="flex min-h-12 items-center justify-between gap-3 border-b border-oa-border px-4 py-2">
+              <h2 className="oa-label">{stage.name === "made" ? "Your link is ready" : "Share a card"}</h2>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={busy}
                 aria-label="Close"
-                className={`inline-flex size-9 shrink-0 items-center justify-center rounded text-[18px] leading-none text-oa-muted-fg hover:text-oa-fg disabled:opacity-40 ${FOCUS}`}
+                className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[18px] leading-none text-oa-muted-fg hover:text-oa-fg disabled:opacity-40 ${FOCUS}`}
               >
                 ×
               </button>
@@ -257,7 +257,7 @@ export function ShareButton({ kind, week = null, className }: { kind: ShareKind;
                             <label
                               key={item.cardId}
                               className={`inline-flex cursor-pointer items-center rounded-lg border px-3 py-1.5 text-[13.5px] leading-5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-oa-primary ${
-                                active ? "border-oa-primary bg-oa-card font-medium text-oa-fg" : "border-oa-border bg-oa-page text-oa-muted-fg hover:text-oa-fg"
+                                active ? "border-oa-fg bg-oa-secondary font-medium text-oa-fg" : "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
                               }`}
                             >
                               <input type="radio" name="share-card" value={item.cardId} checked={active} onChange={() => setCardId(item.cardId)} className="sr-only" />
@@ -318,7 +318,7 @@ export function ShareButton({ kind, week = null, className }: { kind: ShareKind;
                       value={`${origin}${stage.path}`}
                       aria-label="Link to your card"
                       onFocus={(event) => event.currentTarget.select()}
-                      className="oa-mono h-8 min-w-0 flex-1 rounded-lg border border-oa-border bg-oa-card px-2 text-[13px] text-oa-fg"
+                      className="oa-mono h-8 min-w-0 flex-1 rounded-lg border border-oa-border-strong bg-oa-page px-2 text-[13px] text-oa-fg"
                     />
                     <button type="button" onClick={() => void copy(`${origin}${stage.path}`)} className={`${BTN} ${FOCUS}`}>
                       {copied ? "Copied" : "Copy link"}
@@ -364,7 +364,7 @@ export function ShareButton({ kind, week = null, className }: { kind: ShareKind;
             </div>
 
             {stage.name === "pick" ? (
-              <div className="flex items-center justify-end gap-2 border-t border-oa-border bg-oa-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-center justify-end gap-2 border-t border-oa-border px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button type="button" onClick={() => setOpen(false)} disabled={busy} className={`${BTN} ${FOCUS}`}>
                   Cancel
                 </button>
@@ -372,7 +372,7 @@ export function ShareButton({ kind, week = null, className }: { kind: ShareKind;
                   type="button"
                   onClick={() => void make()}
                   disabled={busy || !chosen}
-                  className={`inline-flex h-8 items-center justify-center rounded-lg bg-oa-primary px-3 text-[13.5px] font-medium text-oa-primary-fg hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+                  className={`inline-flex h-8 items-center justify-center rounded-lg bg-oa-action px-3 text-[13.5px] font-medium text-oa-action-fg hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
                 >
                   {busy ? "Making the link…" : "Make the link"}
                 </button>

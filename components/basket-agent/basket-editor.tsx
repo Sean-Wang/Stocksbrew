@@ -60,7 +60,7 @@ type Suggestion = { ticker: string; company: string | null; reason: string };
 const DRAFT_KEY = "stocksbrew:basket-editor";
 
 const FIELD =
-  "w-full rounded-md border border-oa-border bg-oa-card px-3 py-2 text-[14px] leading-5 text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-[color-mix(in_srgb,var(--oa-fg)_40%,transparent)]";
+  "w-full rounded-lg border border-oa-border-strong bg-oa-card px-3 py-2 text-[16px] leading-6 text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg sm:text-[14px] sm:leading-5";
 
 /** Whether the replay still describes the draft: a new name changes nothing it checked. */
 function sameDraft(a: BasketDraft, b: BasketDraft): boolean {
@@ -397,7 +397,7 @@ export function BasketEditor({
           };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-8">
       <Panel>
         <div className="grid gap-3 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
           <label className="flex min-w-0 flex-col gap-1">
@@ -428,14 +428,14 @@ export function BasketEditor({
         </div>
       </Panel>
 
-      <section aria-label="Companies" className="flex min-w-0 flex-col gap-2">
-        <h2 className="flex items-baseline gap-2 px-1 text-[15px] font-semibold leading-6 text-oa-fg">
+      <section aria-label="Companies" className="flex min-w-0 flex-col gap-3">
+        <h2 className="flex flex-wrap items-baseline gap-x-2 px-2 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px] sm:px-0">
           Companies
-          <span className="oa-mono text-[13px] font-medium tabular-nums text-oa-muted-fg">
+          <span className="oa-mono text-[13.5px] font-medium tracking-normal tabular-nums text-oa-muted-fg">
             {lines.length} · {KIND_WORDS[kind].toLowerCase()} reasons
           </span>
           {missingReasons.length > 0 ? (
-            <span className="text-[13px] font-medium text-oa-primary">
+            <span className="text-[13.5px] font-medium tracking-normal text-oa-label">
               {missingReasons.length === 1
                 ? `${missingReasons[0]!.ticker} needs a reason`
                 : `${missingReasons.length} need a reason`}
@@ -535,7 +535,7 @@ export function BasketEditor({
                             onClick={() =>
                               patchLine(openLine.ticker, { kind: option })
                             }
-                            className={`rounded-md border px-2.5 py-1 text-[13px] ${openLine.kind === option ? "border-oa-fg bg-oa-fg text-oa-bg" : "border-oa-border bg-oa-card text-oa-fg hover:bg-oa-accent"}`}
+                            className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1 text-[13.5px] outline-none focus-visible:ring-2 focus-visible:ring-oa-ring sm:min-h-8 ${openLine.kind === option ? "border-oa-fg bg-oa-secondary font-semibold text-oa-fg" : "border-oa-border-strong bg-oa-card text-oa-fg hover:bg-oa-accent"}`}
                           >
                             {KIND_WORDS[option]}
                           </button>
@@ -566,7 +566,7 @@ export function BasketEditor({
           ))}
           {lines.length < MAX_LINES ? (
             <li
-              className={`oa-surface flex h-full min-w-0 flex-col gap-2.5 border border-dashed border-oa-border bg-transparent px-3.5 pb-3 pt-3 ${addSpan(lines.length)}`}
+              className={`oa-surface flex h-full min-w-0 flex-col gap-2.5 border border-dashed border-oa-border-strong bg-transparent px-3.5 pb-3 pt-3 ${addSpan(lines.length)}`}
             >
               <p className="text-[14px] font-semibold text-oa-fg">
                 Add a company
@@ -600,7 +600,7 @@ export function BasketEditor({
                         type="button"
                         title={entry.reason}
                         onClick={() => add(entry)}
-                        className="flex h-8 items-center gap-1.5 rounded-md border border-oa-border bg-oa-card px-2 text-[13px] text-oa-fg hover:bg-oa-accent"
+                        className="oa-btn-outline flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] sm:h-8"
                       >
                         <StockLogo ticker={entry.ticker} size={18} />
                         <span className="oa-mono font-medium">
@@ -626,7 +626,7 @@ export function BasketEditor({
         </Panel>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-oa-border px-2 pt-4 sm:px-0">
         <OaButton
           loading={primary.loading}
           disabled={busy !== null}

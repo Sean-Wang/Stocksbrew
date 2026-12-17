@@ -8,6 +8,12 @@ import { captureEvent } from "@/lib/posthog";
 const POP = { type: "spring", stiffness: 400, damping: 26 } as const;
 const POP_EXIT = { type: "spring", stiffness: 380, damping: 28 } as const;
 
+const FILLED =
+  "inline-flex h-10 w-full items-center justify-center rounded-lg bg-oa-action text-[14px] font-medium text-oa-action-fg outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-oa-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--oa-card)]";
+/** While the email form above holds the dialog's one filled button. */
+const QUIET =
+  "oa-btn-outline inline-flex h-10 w-full items-center justify-center rounded-lg text-[14px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring";
+
 type Props = {
   query: string;
   onClose: () => void;
@@ -69,7 +75,7 @@ export function StockRequestModal({ query, onClose }: Props) {
     <MotionConfig reducedMotion="user">
       <AnimatePresence>
         <motion.div
-          className="oa-stock-request fixed inset-0 z-[70] flex items-center justify-center px-4"
+          className="oa-app oa-stock-request fixed inset-0 z-[70] flex items-center justify-center px-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 1, transition: { duration: 0.15 } }}
@@ -78,7 +84,7 @@ export function StockRequestModal({ query, onClose }: Props) {
             aria-label="Close"
             type="button"
             onClick={onClose}
-            className="absolute inset-0 cursor-default bg-black/30"
+            className="absolute inset-0 cursor-default bg-black/40 dark:bg-black/65"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { duration: 0.15 } }}
             exit={{ opacity: 0, transition: { duration: 0.15 } }}
@@ -86,28 +92,29 @@ export function StockRequestModal({ query, onClose }: Props) {
           <motion.div
             role="dialog"
             aria-modal="true"
+            aria-label="Stock request"
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: POP }}
             exit={{ opacity: 0, scale: 0.96, y: 8, transition: POP_EXIT }}
-            className="relative flex w-full max-w-[380px] flex-col items-center gap-5 rounded-3xl border border-[color-mix(in_srgb,var(--oa-fg,#17181a)_12%,transparent)] bg-[var(--oa-card,#ffffff)] p-7 shadow-[0_1px_2px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.08)]"
+            className="relative flex w-full max-w-[380px] flex-col items-center gap-5 rounded-xl border border-oa-border-strong bg-oa-card p-6 shadow-[0_24px_64px_-20px_rgba(0,0,0,0.4)]"
           >
             <div className="flex items-center justify-center">
               {status === "done" ? (
-                <span className="inline-flex size-12 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--oa-fg,#17181a)_5%,transparent)]">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-6">
+                <span className="inline-flex size-12 items-center justify-center rounded-xl bg-oa-up-tint text-signal-bullish">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-6">
                     <path d="m5 13 4 4L19 7" />
                   </svg>
                 </span>
               ) : status === "error" ? (
-                <span className="inline-flex size-12 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--oa-fg,#17181a)_5%,transparent)]">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true" className="size-6">
+                <span className="inline-flex size-12 items-center justify-center rounded-xl bg-oa-down-tint text-signal-bearish">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true" className="size-6">
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 8v4M12 16h.01" />
                   </svg>
                 </span>
               ) : (
-                <span className="inline-flex size-12 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--oa-fg,#17181a)_5%,transparent)]">
-                  <span className="size-5 animate-spin rounded-full border-2 border-[color-mix(in_srgb,var(--oa-fg,#17181a)_20%,transparent)] border-t-[var(--oa-fg,#17181a)]" aria-hidden="true" />
+                <span className="inline-flex size-12 items-center justify-center rounded-xl bg-oa-secondary text-oa-fg">
+                  <span className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
                 </span>
               )}
             </div>
@@ -115,25 +122,25 @@ export function StockRequestModal({ query, onClose }: Props) {
             <div className="flex flex-col gap-1.5 text-center">
               {status === "done" && (
                 <>
-                  <p className="text-[17px] font-medium tracking-tight text-[var(--oa-fg,#17181a)]">
+                  <p className="text-[19px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg">
                     Request sent for{" "}
-                    <span className="font-medium">{query}</span>
+                    <span>{query}</span>
                   </p>
-                  <p className="text-sm leading-relaxed text-[color-mix(in_srgb,var(--oa-fg,#17181a)_55%,transparent)]">
+                  <p className="text-[14px] leading-[21px] text-oa-muted-fg">
                     We queued this request. Add an email if you want a note when the research is ready.
                   </p>
                 </>
               )}
               {status === "error" && (
                 <>
-                  <p className="text-[17px] font-medium tracking-tight text-[var(--oa-fg,#17181a)]">Something went wrong</p>
-                  <p className="text-sm leading-relaxed text-[color-mix(in_srgb,var(--oa-fg,#17181a)_55%,transparent)]">
+                  <p className="text-[19px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg">Something went wrong</p>
+                  <p className="text-[14px] leading-[21px] text-oa-muted-fg">
                     Couldn&apos;t save your request. Please try again.
                   </p>
                 </>
               )}
               {status === "loading" && (
-                <p className="text-sm text-[color-mix(in_srgb,var(--oa-fg,#17181a)_55%,transparent)]">Sending request…</p>
+                <p className="text-[14px] text-oa-muted-fg">Sending request…</p>
               )}
             </div>
 
@@ -146,26 +153,26 @@ export function StockRequestModal({ query, onClose }: Props) {
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@example.com"
                   aria-label="Email for stock request updates"
-                  className="h-10 min-w-0 flex-1 rounded-full border border-[color-mix(in_srgb,var(--oa-fg,#17181a)_14%,transparent)] bg-transparent px-4 text-sm text-[var(--oa-fg,#17181a)] outline-none transition-colors placeholder:text-[color-mix(in_srgb,var(--oa-fg,#17181a)_40%,transparent)] focus:border-[color-mix(in_srgb,var(--oa-fg,#17181a)_30%,transparent)]"
+                  className="h-10 min-w-0 flex-1 rounded-lg border border-oa-border-strong bg-oa-page px-3 text-[14px] text-oa-fg outline-none transition-colors placeholder:text-oa-muted-fg focus:border-oa-fg"
                 />
                 <button
                   type="submit"
                   disabled={emailSaving}
-                  className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[var(--oa-primary,#305dde)] px-4 text-sm font-medium text-white transition-all hover:bg-[color-mix(in_srgb,var(--oa-primary,#305dde)_88%,black)] active:translate-y-px active:scale-[0.98] disabled:opacity-50"
+                  className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-oa-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--oa-card)] disabled:opacity-50"
                 >
                   {emailSaving ? "Saving" : "Email me"}
                 </button>
               </form>
             )}
             {status === "done" && emailSaved && (
-              <p className="text-[13px] font-medium text-[#047857]">We&apos;ll email you when it&apos;s ready.</p>
+              <p className="text-[13px] font-medium text-signal-bullish">We&apos;ll email you when it&apos;s ready.</p>
             )}
 
             {status !== "loading" && (
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--oa-primary,#305dde)] text-sm font-medium text-white transition-all hover:bg-[color-mix(in_srgb,var(--oa-primary,#305dde)_88%,black)] active:translate-y-px active:scale-[0.98]"
+                className={status === "done" && !emailSaved ? QUIET : FILLED}
               >
                 {status === "done" ? "Got it" : "Close"}
               </button>

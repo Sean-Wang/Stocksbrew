@@ -74,14 +74,14 @@ function AgentSays({ children }: { children: React.ReactNode }) {
 function YouSaid({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
-      <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-oa-accent px-3.5 py-2 text-pretty text-[15px] leading-[22px] text-oa-fg">{text}</p>
+      <p className="max-w-[85%] whitespace-pre-wrap rounded-[14px] rounded-br-md bg-oa-secondary px-3.5 py-2 text-pretty text-[15px] leading-[22px] text-oa-fg">{text}</p>
     </div>
   );
 }
 
-const BUTTON = `inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-medium transition-colors disabled:opacity-60 ${FOCUS}`;
-const PRIMARY = `${BUTTON} bg-oa-primary text-oa-primary-fg hover:opacity-90`;
-const QUIET = `${BUTTON} border border-oa-border bg-oa-bg text-oa-fg hover:bg-oa-accent`;
+const BUTTON = `inline-flex min-h-9 items-center rounded-lg px-3 text-[13.5px] sm:min-h-8 font-medium transition-colors disabled:opacity-60 ${FOCUS}`;
+const PRIMARY = `${BUTTON} bg-oa-action text-oa-action-fg hover:opacity-90`;
+const QUIET = `${BUTTON} oa-btn-outline text-left`;
 
 /** answer turn n: the assistant message after the n-th question. */
 function answerFor(messages: AskUIMessage[], turn: number): AskUIMessage | null {
@@ -383,7 +383,7 @@ export function ThreadComposer({ signedIn, example, suggestions }: { signedIn: b
       {entries.length === 0 && suggestions.length > 0 ? (
         <div className="flex flex-wrap justify-end gap-2">
           {suggestions.map((suggestion) => (
-            <button key={suggestion} type="button" data-suggestion="" onClick={() => send(suggestion)} className={`${QUIET} bg-oa-card`}>
+            <button key={suggestion} type="button" data-suggestion="" onClick={() => send(suggestion)} className={QUIET}>
               {suggestion}
             </button>
           ))}
@@ -395,7 +395,7 @@ export function ThreadComposer({ signedIn, example, suggestions }: { signedIn: b
             event.preventDefault();
             send(input, true);
           }}
-          className="flex items-end gap-2 rounded-[22px] border border-oa-border bg-oa-card p-2 pl-4 shadow-[0_1px_0_rgba(0,0,0,0.02),0_8px_24px_-12px_rgba(60,40,20,0.25)] focus-within:border-[color-mix(in_srgb,var(--oa-fg)_30%,transparent)]"
+          className="flex items-end gap-2 rounded-[14px] border border-oa-border-strong bg-oa-card p-2 pl-4 transition-colors focus-within:border-oa-fg"
         >
           <label htmlFor="thread-input" className="sr-only">
             Reply to your agent
@@ -420,7 +420,7 @@ export function ThreadComposer({ signedIn, example, suggestions }: { signedIn: b
             type="submit"
             disabled={!input.trim() || busy}
             aria-label="Send"
-            className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-oa-primary text-oa-primary-fg transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60 ${FOCUS}`}
+            className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-oa-action text-oa-action-fg transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
           >
             <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true">
               <path d="M7 11.5v-9M3.2 6.2 7 2.4l3.8 3.8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />

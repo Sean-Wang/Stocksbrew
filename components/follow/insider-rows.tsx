@@ -2,7 +2,6 @@ import Link from "next/link";
 import * as React from "react";
 
 import { DOWN, ExternalLink, Ticker, UP } from "@/components/follow/bits";
-import { MoveBar } from "@/components/oa/kit/tone";
 import { StockLogo } from "@/components/stock-logo";
 import { shortCompanyName } from "@/lib/plain-copy";
 import {
@@ -71,7 +70,7 @@ function ClusterStock({ cluster, size }: { cluster: InsiderCluster; size: number
 /** One stock where several insiders bought close together. The card opens the stock's insider page. */
 export function ClusterCard({ cluster }: { cluster: InsiderCluster }) {
   return (
-    <div className="oa-surface relative flex min-w-0 flex-col border border-oa-border bg-oa-card p-3.5 transition-colors hover:bg-oa-accent">
+    <div className="relative flex min-w-0 flex-col border-t border-oa-border pt-3 transition-colors hover:border-oa-border-strong">
       <div className="flex items-center justify-between gap-3">
         <ClusterStock cluster={cluster} size={18} />
         <span className={`oa-mono shrink-0 text-[13px] font-medium ${UP}`}>
@@ -81,11 +80,11 @@ export function ClusterCard({ cluster }: { cluster: InsiderCluster }) {
       <p className="mt-1 text-[13px] leading-5 text-oa-fg">
         {cluster.insiders} insiders bought, {spanWords(cluster)}.
       </p>
-      <ul className="mt-2 space-y-1 border-t border-oa-border pt-2">
+      <ul className="mt-2 space-y-1">
         {cluster.members.slice(0, 4).map((member) => (
           <li
             key={`${member.insider}-${member.role}`}
-            className="flex items-baseline justify-between gap-3 text-[12.5px] leading-5"
+            className="flex items-baseline justify-between gap-3 text-[13px] leading-5"
           >
             <span className="min-w-0 truncate">
               <span className="text-oa-fg">{member.insider}</span>
@@ -126,8 +125,6 @@ function spanDayWords(cluster: InsiderCluster, today: string): string {
  * show; the rest scroll inside with no bar. The row opens the stock's insider page, which has every filing.
  */
 export function ClusterRows({ clusters, today = etToday() }: { clusters: InsiderCluster[]; today?: string }) {
-  // Each cluster's money in as a bar on one scale, so the amounts compare at a glance (judges, sweep 87).
-  const most = Math.max(0, ...clusters.map((cluster) => cluster.total_value ?? 0));
   return (
     <ul className="max-h-[31rem] divide-y divide-oa-border overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {clusters.map((cluster) => {
@@ -142,19 +139,13 @@ export function ClusterRows({ clusters, today = etToday() }: { clusters: Insider
                 </span>
                 <span className="text-[14px] leading-5 text-oa-fg">{cluster.insiders} insiders bought</span>
               </span>
-              {/* The amount at the right with its bar, so the bars line up down the list. */}
               {cluster.total_value != null ? (
-                <span className="flex shrink-0 items-center gap-2 self-center sm:gap-2.5">
-                  {/* Shorter on a phone, so the amount stays on the stock's line. */}
-                  {most > 0 ? <MoveBar value={cluster.total_value} max={most} width={40} className="sm:hidden" /> : null}
-                  {most > 0 ? <MoveBar value={cluster.total_value} max={most} width={88} className="max-sm:hidden" /> : null}
-                  <span className={`oa-mono min-w-[3.75rem] text-right text-[14px] font-medium ${UP}`}>{fmtUsd(cluster.total_value)}</span>
-                </span>
+                <span className={`oa-mono shrink-0 self-center text-right text-[14px] font-semibold ${UP}`}>{fmtUsd(cluster.total_value)}</span>
               ) : null}
             </div>
             <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 pl-7">
               {shown.length ? (
-                <p className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] leading-[18px] text-oa-muted-fg">
+                <p className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-[13px] leading-[18px] text-oa-muted-fg">
                   {shown.map((member) => (
                     <span key={`${member.insider}-${member.role}`} title={`${member.insider}, ${member.role}`} className="whitespace-nowrap">
                       {surname(member.insider)} <span className="oa-mono text-oa-fg">{memberAmount(member)}</span>
@@ -165,7 +156,7 @@ export function ClusterRows({ clusters, today = etToday() }: { clusters: Insider
               ) : (
                 <span />
               )}
-              <span className="oa-mono shrink-0 text-[12.5px] leading-[18px] text-oa-muted-fg">{spanDayWords(cluster, today)}</span>
+              <span className="oa-mono shrink-0 text-[13px] leading-[18px] text-oa-muted-fg">{spanDayWords(cluster, today)}</span>
             </div>
           </li>
         );
@@ -184,7 +175,7 @@ export function InsiderTableHead({ showSide = true }: { showSide?: boolean }) {
   const cell = "oa-caption";
   return (
     <div
-      className={`hidden h-9 items-center gap-x-3 border-b border-oa-border bg-oa-bg px-4 md:grid ${showSide ? TRADE_GRID : TRADE_GRID_ONE_SIDE}`}
+      className={`hidden h-9 items-center gap-x-3 border-b border-oa-border px-4 md:grid ${showSide ? TRADE_GRID : TRADE_GRID_ONE_SIDE}`}
     >
       <span className={cell}>Filed</span>
       <span className={cell}>Stock</span>
@@ -227,7 +218,7 @@ export function InsiderRow({
       className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-2 md:min-h-[44px] md:py-1.5 ${showSide ? TRADE_GRID : TRADE_GRID_ONE_SIDE}`}
     >
       <span
-        className="oa-mono order-3 col-span-2 text-[11.5px] text-oa-muted-fg md:order-none md:col-span-1 md:text-[12px]"
+        className="oa-mono order-3 col-span-2 text-[12.5px] text-oa-muted-fg md:order-none md:col-span-1 md:text-[12px]"
         title={`Filed ${trade.filed_at} US Eastern`}
       >
         {/* The filing time opens the Form 4 itself, so no "SEC" or "Form 4" link is repeated on every row (owner, Nov 11). */}
@@ -246,7 +237,7 @@ export function InsiderRow({
         <Ticker ticker={trade.symbol} className="text-[13.5px]" logoAtOnce={logoAtOnce} />
         {showSide ? (
           <span
-            className={`oa-mono text-[10.5px] uppercase tracking-[0.06em] md:hidden ${tone}`}
+            className={`oa-mono text-[12.5px] md:hidden ${tone}`}
           >
             {buy ? "Bought" : "Sold"}
           </span>
@@ -259,7 +250,7 @@ export function InsiderRow({
         </span>
         {trade.plan_10b5_1 ? (
           <span
-            className="oa-mono shrink-0 rounded border border-oa-border px-1 text-[9.5px] uppercase tracking-wider text-oa-muted-fg"
+            className="oa-mono shrink-0 rounded-md bg-oa-secondary px-1.5 text-[11.5px] leading-[18px] text-oa-muted-fg"
             title="Traded under a pre-arranged 10b5-1 plan"
           >
             Plan
@@ -268,7 +259,7 @@ export function InsiderRow({
       </span>
       {showSide ? (
         <span
-          className={`oa-mono hidden text-[11px] uppercase tracking-[0.06em] md:block ${tone}`}
+          className={`oa-mono hidden text-[13px] md:block ${tone}`}
         >
           {buy ? "Buy" : "Sell"}
         </span>
@@ -282,10 +273,10 @@ export function InsiderRow({
           <span className="text-oa-muted-fg">{fmtShares(trade.shares)} shares</span>
         )}
       </span>
-      <span className="oa-mono hidden text-right text-[12.5px] text-oa-fg md:block">
+      <span className="oa-mono hidden text-right text-[13px] text-oa-fg md:block">
         {fmtShares(trade.shares)}
       </span>
-      <span className="oa-mono hidden text-right text-[12.5px] text-oa-fg md:block">
+      <span className="oa-mono hidden text-right text-[13px] text-oa-fg md:block">
         {trade.price != null ? fmtPrice(trade.price) : ""}
       </span>
       <span
@@ -325,7 +316,7 @@ export function InsiderGroupRow({
     <li
       className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-2 md:min-h-[44px] md:py-1.5 ${showSide ? TRADE_GRID : TRADE_GRID_ONE_SIDE}`}
     >
-      <span className="oa-mono order-3 col-span-2 text-[11.5px] text-oa-muted-fg md:order-none md:col-span-1 md:text-[12px]" title={`Filed ${group.filed_at} US Eastern`}>
+      <span className="oa-mono order-3 col-span-2 text-[12.5px] text-oa-muted-fg md:order-none md:col-span-1 md:text-[12px]" title={`Filed ${group.filed_at} US Eastern`}>
         <ExternalLink href={formUrl(group.url)} className="-my-1 inline-block py-1">
           <span className="md:hidden">Filed </span>
           {filedWords(group.filed_at, today)}
@@ -335,7 +326,7 @@ export function InsiderGroupRow({
       </span>
       <span className="order-1 flex min-w-0 items-baseline gap-2 md:order-none">
         <Ticker ticker={group.symbol} className="text-[13.5px]" logoAtOnce={logoAtOnce} />
-        {showSide ? <span className={`oa-mono text-[10.5px] uppercase tracking-[0.06em] md:hidden ${tone}`}>{buy ? "Bought" : "Sold"}</span> : null}
+        {showSide ? <span className={`oa-mono text-[12.5px] md:hidden ${tone}`}>{buy ? "Bought" : "Sold"}</span> : null}
       </span>
       <span className="order-2 col-span-2 flex min-w-0 items-baseline gap-1.5 text-[13px] leading-5 md:order-none md:col-span-1">
         <span className="min-w-0 truncate" title={group.trades.map((trade) => trade.insider).join(", ")}>
@@ -343,17 +334,17 @@ export function InsiderGroupRow({
           <span className="text-oa-muted-fg"> · {group.names}</span>
         </span>
         {group.plan_10b5_1 ? (
-          <span className="oa-mono shrink-0 rounded border border-oa-border px-1 text-[9.5px] uppercase tracking-wider text-oa-muted-fg" title="Traded under pre-arranged 10b5-1 plans">
+          <span className="oa-mono shrink-0 rounded-md bg-oa-secondary px-1.5 text-[11.5px] leading-[18px] text-oa-muted-fg" title="Traded under pre-arranged 10b5-1 plans">
             Plan
           </span>
         ) : null}
       </span>
-      {showSide ? <span className={`oa-mono hidden text-[11px] uppercase tracking-[0.06em] md:block ${tone}`}>{buy ? "Buy" : "Sell"}</span> : null}
+      {showSide ? <span className={`oa-mono hidden text-[13px] md:block ${tone}`}>{buy ? "Buy" : "Sell"}</span> : null}
       <span className={`oa-mono order-1 text-right text-[13px] font-medium md:order-none ${tone}`}>
         {group.value != null ? fmtUsd(group.value) : <span className="text-oa-muted-fg">{fmtShares(group.shares)} shares</span>}
       </span>
-      <span className="oa-mono hidden text-right text-[12.5px] text-oa-fg md:block">{fmtShares(group.shares)}</span>
-      <span className="oa-mono hidden text-right text-[12.5px] text-oa-fg md:block">{group.price != null ? fmtPrice(group.price) : ""}</span>
+      <span className="oa-mono hidden text-right text-[13px] text-oa-fg md:block">{fmtShares(group.shares)}</span>
+      <span className="oa-mono hidden text-right text-[13px] text-oa-fg md:block">{group.price != null ? fmtPrice(group.price) : ""}</span>
       <span className="oa-mono hidden text-right text-[12px] text-oa-muted-fg md:block">{tradedWords(group.transaction_date, today)}</span>
     </li>
   );

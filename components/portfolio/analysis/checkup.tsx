@@ -87,7 +87,7 @@ function Tile({ row, wide }: { row: CheckupRow; wide: boolean }) {
           </span>
         ) : null}
       </span>
-      <span className={`${NUM} text-[30px] font-medium leading-9 tracking-[-0.02em] text-oa-fg`}>{row.figure}</span>
+      <span className={`oa-figure text-[32px] leading-10 text-oa-fg`}>{row.figure}</span>
       {row.caption ? <span className="truncate text-[12.5px] leading-4 text-oa-muted-fg">{row.caption}</span> : null}
       {row.verdict ? <span className={`mt-1 text-[13px] font-semibold leading-4 ${WORD_TONE[tone]}`}>{row.verdict.word}</span> : null}
     </a>

@@ -16,7 +16,7 @@ import { signInWithGoogle } from "@/lib/sign-in";
 
 const NUM = "oa-mono tabular-nums";
 const INPUT =
-  "oa-surface h-9 min-w-0 border border-oa-border bg-oa-bg px-2.5 text-[14.5px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus-visible:border-[color-mix(in_srgb,var(--oa-ring)_70%,transparent)]";
+  "h-9 min-w-0 rounded-lg border border-oa-border-strong bg-oa-page px-2.5 text-[14.5px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus-visible:border-[color-mix(in_srgb,var(--oa-ring)_70%,transparent)]";
 
 function day(iso: string | null): string {
   if (!iso) return "never";
@@ -82,7 +82,7 @@ export function EmailSwitch({
         disabled={disabled || busy}
         onClick={() => void toggle()}
         className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--oa-card)] disabled:cursor-default disabled:opacity-60 ${
-          on ? "bg-oa-primary" : "bg-[color-mix(in_srgb,var(--oa-fg)_22%,transparent)]"
+          on ? "bg-oa-primary" : "bg-[color-mix(in_srgb,var(--oa-fg)_50%,transparent)]"
         }`}
       >
         <span aria-hidden="true" className={`inline-block size-5 rounded-full bg-oa-card shadow-sm transition-transform ${on ? "translate-x-[22px]" : "translate-x-0.5"}`} />
@@ -164,7 +164,7 @@ export function TokenManager({ initial, maxActive, mcpUrl, disabled = false }: {
             <CopyButton value={fresh} />
           </div>
           <details className="mt-2">
-            <summary className="oa-mono cursor-pointer text-[12px] uppercase tracking-[0.06em] text-oa-label">Config for an MCP client</summary>
+            <summary className="cursor-pointer text-[13px] font-medium text-oa-fg">Config for an MCP client</summary>
             <div className="mt-2 flex items-start gap-2">
               <pre className="oa-mono oa-surface min-w-0 flex-1 overflow-x-auto border border-oa-border bg-oa-card p-2.5 text-[12px] leading-5 text-oa-fg">{config}</pre>
               <CopyButton value={config} />
@@ -228,7 +228,7 @@ export function TokenManager({ initial, maxActive, mcpUrl, disabled = false }: {
             type="button"
             onClick={() => setShowRevoked((value) => !value)}
             aria-expanded={showRevoked}
-            className="oa-mono cursor-pointer rounded text-[12px] uppercase tracking-[0.06em] text-oa-muted-fg outline-none hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
+            className="cursor-pointer rounded text-[13px] font-medium text-oa-muted-fg outline-none hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
           >
             {showRevoked ? "Hide" : "Show"} {revoked.length} revoked
           </button>
@@ -313,7 +313,7 @@ export function DeleteAccount({ billable, disabled = false }: { billable: boolea
           Type delete to confirm
         </label>
         <input id="delete-confirm" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoFocus className={`${INPUT} flex-1`} />
-        <OaButton size="sm" loading={busy} disabled={!ready} onClick={() => void run()} className="!border-transparent !bg-signal-bearish !text-white">
+        <OaButton size="sm" loading={busy} disabled={!ready} onClick={() => void run()} className="!border-transparent !bg-signal-bearish !text-[color:var(--oa-page)]">
           Delete
         </OaButton>
         <OaButton
@@ -374,7 +374,7 @@ export function FeedbackForm({ disabled = false }: { disabled?: boolean }) {
         rows={3}
         maxLength={2000}
         disabled={disabled}
-        className="oa-surface mt-2 block w-full resize-y border border-oa-border bg-oa-bg px-3 py-2 text-[15px] leading-6 text-oa-fg outline-none focus-visible:border-[color-mix(in_srgb,var(--oa-ring)_70%,transparent)]"
+        className="mt-2 block w-full resize-y rounded-lg border border-oa-border-strong bg-oa-page px-3 py-2 text-[15px] leading-6 text-oa-fg outline-none focus-visible:border-[color-mix(in_srgb,var(--oa-ring)_70%,transparent)]"
       />
       <div className="mt-2 flex items-center gap-3">
         <OaButton type="submit" variant="secondary" size="sm" loading={state === "sending"} disabled={disabled || text.trim().length === 0}>

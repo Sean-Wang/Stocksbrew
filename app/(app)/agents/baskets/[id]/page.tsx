@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { Panel as Section } from "@/components/backtest/results";
 import { BasketAgentActions } from "@/components/basket-agent/agent-actions";
 import { Folded } from "@/components/basket-agent/fold";
 import {
@@ -22,7 +23,6 @@ import {
   barDomain,
   Empty,
   PageHead,
-  Panel,
 } from "@/components/oa/kit";
 import { agentMarketDay } from "@/lib/agent-jobs-data";
 import {
@@ -243,11 +243,11 @@ export default async function BasketAgentPage({ params }: Props) {
         />
       ) : null}
 
-      <section aria-label="Companies" className="flex min-w-0 flex-col gap-2">
-        <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 text-[15px] font-semibold leading-6 text-oa-fg">
+      <section aria-label="Companies" className="flex min-w-0 flex-col gap-3">
+        <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:px-0 sm:text-[19px]">
           <span className="flex items-baseline gap-2">
             Companies
-            <span className="oa-mono text-[13px] font-medium tabular-nums text-oa-muted-fg">
+            <span className="text-[14px] font-medium tracking-normal tabular-nums text-oa-muted-fg">
               {checked.length > 0
                 ? `${holding} of ${checked.length} reasons hold`
                 : `${basket.lines.length} · ${KIND_WORDS[kind].toLowerCase()} reasons`}
@@ -255,7 +255,7 @@ export default async function BasketAgentPage({ params }: Props) {
           </span>
           {/* What the bars measure, once; the median is said at its tick on the first card (judge92), not again here. */}
           {label && median ? (
-            <span className="text-[12.5px] font-normal text-oa-muted-fg">
+            <span className="text-[12.5px] font-normal tracking-normal text-oa-muted-fg">
               {label}
               <span className="sr-only">, median {median.text}</span>
             </span>
@@ -300,11 +300,11 @@ export default async function BasketAgentPage({ params }: Props) {
       </section>
 
       {runs.length > 0 ? (
-        <Panel
-          flush
-          className="mt-5"
-          label="What it decided"
-          right={
+        <Section
+          open
+          className="mt-10"
+          title="What it decided"
+          aside={
             waiting ? (
               <Link
                 prefetch={false}
@@ -314,7 +314,7 @@ export default async function BasketAgentPage({ params }: Props) {
                 Answer in Needs you
               </Link>
             ) : (
-              <span className="oa-mono tabular-nums">
+              <span className="tabular-nums">
                 {runs.length} {runs.length === 1 ? "check" : "checks"}
               </span>
             )
@@ -326,10 +326,10 @@ export default async function BasketAgentPage({ params }: Props) {
             quotes={changeQuotes}
             size={basket.lines.length}
           />
-        </Panel>
+        </Section>
       ) : null}
       {basket.replay ? (
-        <Panel flush className="mt-4" label="The replay">
+        <Section open className="mt-10" title="The replay">
           <ReplayView
             replay={basket.replay}
             today={today}
@@ -337,7 +337,7 @@ export default async function BasketAgentPage({ params }: Props) {
             earlier={earlier}
             quotes={changeQuotes}
           />
-        </Panel>
+        </Section>
       ) : null}
     </AppPage>
   );

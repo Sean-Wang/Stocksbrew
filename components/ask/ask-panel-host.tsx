@@ -169,86 +169,29 @@ export function AskPanelHost() {
 }
 
 /**
- * The chrome's Ask button: a row under search in the sidebar, a small pill in the phone's top bar. On /ask it moves
- * the cursor to the page's own box instead.
+ * The app's one Ask button: ink, in the top bar's Ask slot at every width (components/oa/app-chrome-shell.tsx). Signed
+ * out it signs in first, then opens; Free asks its daily few and the panel offers Pro when they run out (app/api/ask,
+ * lib/ask-limits.ts). Not on /ask or the agent thread, whose own box is Ask. It stays in place while the panel is open,
+ * so closing the panel has somewhere to put the focus back.
  */
-export function AskPanelButton({ variant }: { variant: "row" | "pill" | "float" }) {
+export function AskPanelButton() {
   const pathname = usePublicPathname();
   const expanded = React.useSyncExternalStore(watchPanel, () => panelOpen, () => false);
-  const onClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (pathname === "/ask") {
-      document.getElementById("ask-input")?.focus();
-      return;
-    }
-    // On the agent thread the reply box is Ask: one Ask per page (owner rule 1).
-    const reply = pathname === "/agent" ? document.getElementById("thread-input") : null;
-    if (reply) {
-      reply.focus();
-      return;
-    }
-    openAskPanel({ opener: event.currentTarget });
-  };
-  const icon = (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-4 shrink-0">
-      <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
-      <path d="M8 10h8M8 13h5" />
-    </svg>
-  );
-  if (variant === "float") return <AskFloat icon={icon} expanded={expanded} />;
-  if (variant === "row") {
-    return (
-      <button
-        type="button"
-        data-ask-opener=""
-        onClick={onClick}
-        onMouseEnter={preload}
-        onFocus={preload}
-        aria-haspopup="dialog"
-        aria-expanded={expanded}
-        aria-controls={expanded ? ASK_PANEL_ID : undefined}
-        // Lit on /ask, the way a nav item is on its page: the button is Ask's one place in the nav.
-        data-active={pathname === "/ask" || undefined}
-        className="mt-1.5 flex h-9 w-full items-center gap-2.5 rounded-lg border border-oa-border bg-oa-card px-3 text-left text-[14px] text-oa-muted-fg outline-none transition-colors hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] data-[active]:bg-oa-accent data-[active]:font-medium data-[active]:text-oa-fg"
-      >
-        {icon}
-        <span className="flex-1 truncate">Ask a question</span>
-      </button>
-    );
-  }
-  return (
-    <button
-      type="button"
-      data-ask-opener=""
-      onClick={onClick}
-      onTouchStart={preload}
-      onFocus={preload}
-      aria-haspopup="dialog"
-      aria-expanded={expanded}
-      aria-controls={expanded ? ASK_PANEL_ID : undefined}
-      aria-label="Ask a question"
-      data-active={pathname === "/ask" || undefined}
-      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-oa-border bg-oa-card px-3 text-[14px] font-medium text-oa-fg outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] data-[active]:bg-oa-accent"
-    >
-      {icon}
-      Ask
-    </button>
-  );
-}
-
-/**
- * Ask as one round button floating at the bottom right of every page (owner, Nov 30: in place of the sidebar row).
- * Signed out it signs in first, then opens; Free asks its daily few and the panel offers Pro when they run out
- * (app/api/ask, lib/ask-limits.ts). Hidden on /ask and the agent thread, whose own box is Ask, and while the panel is
- * open.
- */
-function AskFloat({ icon, expanded }: { icon: React.ReactNode; expanded: boolean }) {
-  const pathname = usePublicPathname();
   const { user, loading } = useUser();
   const [busy, setBusy] = React.useState(false);
-  if (pathname === "/ask" || pathname === "/agent" || expanded) return null;
+  // Set in the same tick as the click, before React redraws: a double click must not open two sign-in windows.
+  const signingIn = React.useRef(false);
+  if (pathname === "/ask" || pathname === "/agent") return null;
   const onClick = async (event: React.MouseEvent<HTMLButtonElement>) => {
     const opener = event.currentTarget;
+    if (signingIn.current) return;
+    // Already open beside the page: go to its box, and leave the conversation as it is.
+    if (panelOpen) {
+      document.getElementById("ask-panel-input")?.focus();
+      return;
+    }
     if (!user && !loading) {
+      signingIn.current = true;
       setBusy(true);
       try {
         await signInWithGoogle({ surface: "paywall" });
@@ -256,24 +199,42 @@ function AskFloat({ icon, expanded }: { icon: React.ReactNode; expanded: boolean
         // The sign-in sheet reports its own errors.
         return;
       } finally {
+        signingIn.current = false;
         setBusy(false);
       }
     }
     openAskPanel({ opener });
   };
   return (
-    <button
-      type="button"
-      data-ask-opener=""
-      onClick={onClick}
-      onMouseEnter={preload}
-      onFocus={preload}
-      disabled={busy}
-      aria-haspopup="dialog"
-      className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-oa-primary px-4 text-[15px] font-semibold text-oa-primary-fg shadow-[0_6px_20px_rgba(40,25,5,0.25)] outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] disabled:opacity-70 lg:bottom-6 lg:right-6"
-    >
-      {icon}
-      {busy ? "Signing in…" : "Ask AI"}
-    </button>
+    <>
+      <button
+        type="button"
+        data-ask-opener=""
+        onClick={onClick}
+        onMouseEnter={preload}
+        onTouchStart={preload}
+        onFocus={preload}
+        // The open drawer covers the button on a wide screen, so Tab passes it by; closing still puts the focus here.
+        tabIndex={expanded ? -1 : undefined}
+        // Not `disabled`: that would drop the focus while the sign-in window is open.
+        aria-disabled={busy || undefined}
+        aria-busy={busy || undefined}
+        aria-haspopup="dialog"
+        aria-expanded={expanded}
+        aria-controls={expanded ? ASK_PANEL_ID : undefined}
+        className="oa-ask-trigger"
+      >
+        {busy ? (
+          <span aria-hidden="true" className="oa-ask-trigger-mark animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="oa-ask-trigger-mark">
+            <path d="M10 4Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 4ZM19 2v6M16 5h6" />
+          </svg>
+        )}
+        Ask AI
+      </button>
+      {/* The button keeps its words and width while signing in; this says it to a screen reader. */}
+      <span role="status" className="sr-only">{busy ? "Signing in" : ""}</span>
+    </>
   );
 }

@@ -47,7 +47,7 @@ export function AdminGate() {
 
   return (
     <form onSubmit={submit} className="oa-surface mx-auto mt-10 flex w-full max-w-sm flex-col gap-3 border border-oa-border bg-oa-card p-5">
-      <h1 className="text-[19px] font-semibold text-oa-fg">Analytics</h1>
+      <h1 className="text-[22px] font-semibold leading-7 text-oa-fg">Analytics</h1>
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] text-oa-muted-fg">Password</span>
         <input
@@ -56,7 +56,7 @@ export function AdminGate() {
           autoFocus
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="h-10 rounded-md border border-oa-border bg-oa-bg px-3 text-[15px] text-oa-fg outline-none focus:border-oa-fg/40"
+          className="h-10 rounded-lg border border-oa-border-strong bg-oa-page px-3 text-[15px] text-oa-fg outline-none focus:border-oa-fg"
         />
       </label>
       {error ? <p role="alert" className="text-[13.5px] text-signal-bearish">{error}</p> : null}
@@ -76,7 +76,7 @@ export function AdminSignOut() {
         await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
         router.refresh();
       }}
-      className="h-8 rounded-md border border-oa-border px-3 text-[13px] text-oa-muted-fg hover:text-oa-fg"
+      className="oa-btn-outline h-8 rounded-lg px-3 text-[13px] font-medium"
     >
       Sign out
     </button>

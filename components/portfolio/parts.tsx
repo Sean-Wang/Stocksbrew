@@ -17,7 +17,7 @@ import {
 /** Small pieces every Portfolio tab draws. No state, safe on either side. */
 
 export const CARD = "oa-surface overflow-hidden border border-oa-border bg-oa-card";
-export const TH = "oa-caption h-9 whitespace-nowrap bg-oa-bg px-2 py-0";
+export const TH = "oa-caption h-10 whitespace-nowrap bg-oa-card px-2 py-0";
 export const TD = "whitespace-nowrap px-2 py-0 align-middle";
 export const NUM = "oa-mono tabular-nums";
 export const FOCUS =
@@ -66,7 +66,7 @@ export function CallCell({ position }: { position: Pick<PortfolioPosition, "stan
   return (
     <span className="inline-flex items-center gap-2">
       <span
-        className={`inline-flex h-[20px] items-center rounded border px-1.5 text-[12px] font-medium whitespace-nowrap ${TONE_TEXT[tone]} ${
+        className={`inline-flex h-6 items-center rounded-md border px-2 text-[12px] font-medium whitespace-nowrap ${TONE_TEXT[tone]} ${
           position.needsAttention ? "border-current" : "border-oa-border"
         }`}
         title={position.needsAttention ? "The price is inside this call's zone now" : undefined}
@@ -123,7 +123,7 @@ export function Stat({
   return (
     <div className="flex min-w-0 flex-col gap-0.5 bg-oa-card px-3 py-2.5" title={title}>
       <span className="oa-caption">{label}</span>
-      <span className={`${NUM} flex items-center gap-1.5 text-[18px] font-medium leading-6 text-oa-fg`}>
+      <span className={`${NUM} flex items-center gap-1.5 text-[18px] font-semibold leading-6 text-oa-fg`}>
         {value}
         {mark ? <ToneGlyph tone={mark} /> : null}
       </span>
@@ -134,9 +134,9 @@ export function Stat({
 
 export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="flex min-h-10 items-center justify-between gap-3 border-b border-oa-border px-3 py-2">
+    <div className="flex min-h-12 items-center justify-between gap-3 px-4 pb-2 pt-3">
       <h2 className="oa-label">{children}</h2>
-      {aside ? <div className="oa-mono text-[11px] text-oa-muted-fg">{aside}</div> : null}
+      {aside ? <div className="text-[13px] tabular-nums text-oa-muted-fg">{aside}</div> : null}
     </div>
   );
 }

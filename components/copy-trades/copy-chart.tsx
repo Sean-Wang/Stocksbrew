@@ -105,7 +105,7 @@ export function CopyChart({ curve, name, holdLabel, shownAtEnd = 0 }: { curve: R
               <span aria-hidden="true" className="absolute inset-y-0 w-px bg-oa-fg/30" style={{ left: `${(active / last) * 100}%` }} />
               <span
                 aria-hidden="true"
-                className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-oa-card bg-oa-primary"
+                className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-oa-page bg-oa-primary"
                 style={{ left: `${(active / last) * 100}%`, top: `${yOf(row[1]) * 100}%` }}
               />
               <span
@@ -118,14 +118,14 @@ export function CopyChart({ curve, name, holdLabel, shownAtEnd = 0 }: { curve: R
         </div>
         <div className="relative h-[220px] sm:h-[300px]" aria-hidden="true">
           {geometry.ticks.map((tick) => (
-            <span key={tick.label} className="oa-mono absolute left-0 -translate-y-1/2 text-[11px] text-oa-muted-fg" style={{ top: `${tick.y * 100}%` }}>
+            <span key={tick.label} className="oa-mono absolute left-0 -translate-y-1/2 text-[12px] text-oa-muted-fg" style={{ top: `${tick.y * 100}%` }}>
               {tick.label}
             </span>
           ))}
         </div>
         <div className="relative mt-1 h-4" aria-hidden="true">
           {geometry.years.map((year) => (
-            <span key={year.label} className="oa-mono absolute -translate-x-1/2 text-[11px] text-oa-muted-fg" style={{ left: `${year.x * 100}%` }}>
+            <span key={year.label} className="oa-mono absolute -translate-x-1/2 text-[12px] text-oa-muted-fg" style={{ left: `${year.x * 100}%` }}>
               {year.label}
             </span>
           ))}

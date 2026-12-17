@@ -64,10 +64,10 @@ export default function AboutPage() {
       after={
         <nav aria-label="More about stocksbrew" className="mt-10">
           <p className="oa-label mb-2">Keep reading</p>
-          <ul className="oa-surface grid overflow-hidden border border-oa-border bg-oa-card sm:grid-cols-2">
+          <ul className="grid border-y border-oa-border sm:grid-cols-2 sm:gap-x-6">
             {NEXT.map((item) => (
-              <li key={item.href} className="-mb-px -mr-px border-b border-r border-oa-border">
-                <AppLink href={item.href} className={`group block h-full px-4 py-3 hover:bg-oa-accent ${FOCUS}`}>
+              <li key={item.href} className="-mb-px border-b border-oa-border">
+                <AppLink href={item.href} className={`group block h-full px-2 py-3.5 hover:bg-oa-accent ${FOCUS}`}>
                   <span className="block text-[15px] font-medium leading-6 text-oa-fg group-hover:underline">{item.title}</span>
                   <span className="block text-[13.5px] leading-5 text-oa-muted-fg">{item.text}</span>
                 </AppLink>

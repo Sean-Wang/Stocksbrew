@@ -55,7 +55,7 @@ export function FollowBasketButton({ slug, initialFollowed }: { slug: string; in
         <span role="alert" className="text-[12.5px] leading-[18px] text-oa-muted-fg">
           {error.text}{" "}
           {error.pro ? (
-            <Link prefetch={false} href="/pricing" className="text-oa-primary underline underline-offset-2">
+            <Link prefetch={false} href="/pricing" className="font-medium text-oa-primary hover:underline">
               See Pro
             </Link>
           ) : null}

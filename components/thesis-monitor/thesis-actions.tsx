@@ -84,7 +84,7 @@ export function ThesisActions({ id, enabled, holdings, editHref, basketHref }: {
           {error.plan ? (
             <>
               {" "}
-              <Link prefetch={false} href="/pricing#agents" className="font-medium text-oa-primary underline underline-offset-2">
+              <Link prefetch={false} href="/pricing#agents" className="font-medium text-oa-primary hover:underline">
                 See Pro
               </Link>
             </>

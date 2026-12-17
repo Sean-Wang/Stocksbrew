@@ -130,10 +130,10 @@ export function LockCard({
   return (
     <div
       id={id}
-      className={`oa-surface flex flex-col gap-3 border border-dashed border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_5%,var(--oa-card))] p-4 ${stacked ? "" : "sm:flex-row sm:items-center sm:justify-between"} ${className}`}
+      className={`oa-surface flex flex-col gap-3 border border-oa-border bg-oa-card p-4 ${stacked ? "" : "sm:flex-row sm:items-center sm:justify-between"} ${className}`}
     >
       <div className="flex min-w-0 gap-3">
-        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--oa-primary)_14%,transparent)] text-oa-primary">
+        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-oa-secondary text-oa-primary">
           <LockGlyph />
         </span>
         <div className="min-w-0">
@@ -187,7 +187,7 @@ export function MoreLocked({
   const copy = lockCopy(feature);
   return (
     <div
-      className={`flex flex-col gap-2 border-t border-oa-border bg-[color-mix(in_srgb,var(--oa-primary)_5%,var(--oa-card))] px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${className}`}
+      className={`flex flex-col gap-2 border-t border-oa-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${className}`}
     >
       <p className="flex min-w-0 items-start gap-2 text-[13.5px] leading-5 text-oa-muted-fg">
         <LockGlyph className="mt-0.5 size-4 text-oa-primary" />
@@ -230,7 +230,7 @@ export function MeterNote({
 export function ProMark({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`oa-mono inline-flex h-[18px] items-center gap-1 rounded border border-[color-mix(in_srgb,var(--oa-primary)_40%,transparent)] px-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-oa-primary ${className}`}
+      className={`inline-flex h-[18px] items-center gap-1 rounded bg-[color-mix(in_srgb,var(--oa-primary)_8%,transparent)] px-1.5 text-[13px] font-medium leading-none text-oa-primary ${className}`}
     >
       <LockGlyph className="size-3" />
       Pro
@@ -407,7 +407,7 @@ export function ReportUpsell({ plan, ticker, href, freePerMonth, proPerMonth }: 
         </p>
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {REPORT_PARTS.map((part) => (
-            <li key={part} className="rounded-full border border-oa-border bg-oa-bg px-2.5 py-0.5 text-[12.5px] leading-5 text-oa-muted-fg">
+            <li key={part} className="rounded-md bg-oa-secondary px-2 py-0.5 text-[12.5px] leading-5 text-oa-muted-fg">
               {part}
             </li>
           ))}
@@ -419,7 +419,7 @@ export function ReportUpsell({ plan, ticker, href, freePerMonth, proPerMonth }: 
             Sign in to read it
           </OaButton>
         ) : (
-          <Link prefetch={false} href={href} data-track="research_entry_clicked" data-track-ticker={ticker} className="inline-flex h-9 items-center rounded-md bg-oa-primary px-3.5 text-[13.5px] font-semibold text-oa-primary-fg hover:opacity-95">
+          <Link prefetch={false} href={href} data-track="research_entry_clicked" data-track-ticker={ticker} className="inline-flex h-9 items-center rounded-lg bg-oa-primary px-3.5 text-[13.5px] font-semibold text-oa-primary-fg hover:opacity-95">
             Read it
           </Link>
         )}
@@ -465,7 +465,7 @@ export function UnlockCard({ plan, title, rows = 2, ticker }: { plan: Plan; titl
   }
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-oa-border bg-oa-bg px-3.5 py-3">
+    <div className="relative overflow-hidden rounded-lg border border-oa-border bg-oa-card px-3.5 py-3">
       <div aria-hidden="true" className="flex flex-col gap-2.5 opacity-60">
         {Array.from({ length: rows }).map((_, index) => (
           <div key={index} className="flex items-center gap-3">

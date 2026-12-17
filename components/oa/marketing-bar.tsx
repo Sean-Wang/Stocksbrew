@@ -16,7 +16,7 @@ import Link from "next/link";
  * how it streams.
  *
  * It never carries a filled button: the page under it owns the one filled
- * copper element (the hero search, the Pro plan).
+ * ink button (the hero search, the Pro plan).
  *
  * A client component so the RSC payload carries a reference, not the bar's markup.
  */

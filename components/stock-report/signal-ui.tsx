@@ -92,7 +92,7 @@ export function SignalStrip({ tally }: { tally: NonNullable<StockSignals["tally"
             />
           ))}
         </span>
-        <span className="oa-mono text-[13.5px] font-semibold leading-5 text-oa-fg">{`${tally.good} of ${total} good`}</span>
+        <span className="oa-mono whitespace-nowrap text-[13.5px] font-semibold leading-5 text-oa-fg">{`${tally.good} of ${total} good`}</span>
       </div>
       <ReasonLine label="Good" names={goodNames} color={VERDICT_COLOR.good} />
       <ReasonLine label="Watch" names={watchNames} color={VERDICT_COLOR.watch} />

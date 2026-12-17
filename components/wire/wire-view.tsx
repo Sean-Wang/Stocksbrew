@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { Delta, Empty, FOCUS, NUM, Panel, Ticker } from "@/components/oa/kit";
+import { Delta, Empty, FOCUS, NUM, Ticker } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { KindIcon, type KindIconName } from "@/components/oa/nav-icon";
 import { StockLogo } from "@/components/stock-logo";
 import { ToneBar, headlineWords, leanWords } from "@/components/wire/news-read";
@@ -20,10 +21,10 @@ import {
 } from "@/lib/wire-shared";
 
 const CHIP =
-  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[14px] transition-colors lg:h-8 " + FOCUS;
-const CHIP_ON = "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg";
-const CHIP_OFF = "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg";
-const FIELD = "h-10 rounded-md border border-oa-border bg-oa-card px-3 text-[14px] text-oa-fg placeholder:text-oa-muted-fg lg:h-8 " + FOCUS;
+  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[14px] transition-colors lg:h-8 " + FOCUS;
+const CHIP_ON = "bg-oa-secondary font-semibold text-oa-fg";
+const CHIP_OFF = "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg";
+const FIELD = "h-10 rounded-lg border border-oa-border-strong bg-transparent px-3 text-[14px] text-oa-fg placeholder:text-oa-muted-fg lg:h-9 " + FOCUS;
 
 /** Each kind of story has its own icon on its chip (owner VISUALS CHECK). */
 const TOPIC_ICON: Record<WireTopic, KindIconName> = { earnings: "briefing", analyst: "star", mna: "merge", macro: "globe", policy: "scale", product: "box" };
@@ -77,7 +78,7 @@ export function WireFilterBar({
 }) {
   const base = { ...filters, limit: WIRE_PAGE_SIZE };
   return (
-    <div className="oa-scroll-fade -mx-2 mb-3 flex items-center gap-2 overflow-x-auto px-4 pr-9 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-wrap [&::-webkit-scrollbar]:hidden">
+    <div className="oa-scroll-fade -mx-2 mb-5 flex items-center gap-1 overflow-x-auto px-4 pr-9 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-wrap [&::-webkit-scrollbar]:hidden">
       <Link prefetch={false} href={wireHref(base, { topic: null })} aria-current={!filters.topic ? "true" : undefined} className={`${CHIP} ${!filters.topic ? CHIP_ON : CHIP_OFF}`}>
         {/* Every kind carries its icon, "Everything" too (owner VISUALS CHECK). */}
         <KindIcon name="news" className="size-4" />
@@ -196,9 +197,9 @@ export function WireStream({
         {days.map((group) => (
           <div key={group.day}>
             {/* Not the kit's sticky StreamDay: inside a Panel (overflow hidden) its mobile offset covers the first row. */}
-            <h2 className="oa-caption flex items-center justify-between gap-3 border-b border-oa-border bg-oa-bg px-4 py-1.5">
+            <h2 className="oa-caption flex items-baseline justify-between gap-3 border-b border-oa-border px-4 pb-2 pt-4 !text-[15px] font-semibold !text-oa-fg">
               <span>{group.label}</span>
-              <span className={`${NUM} text-oa-muted-fg`}>{group.items.length}</span>
+              <span className={`${NUM} text-[13px] font-normal text-oa-muted-fg`}>{group.items.length}</span>
             </h2>
             {group.items.map((item) => (
               <WireRow key={item.id} item={item} quotes={quotes} filters={filters} />
@@ -210,7 +211,7 @@ export function WireStream({
             <Link
               href={wireHref(filters, { limit: filters.limit + WIRE_PAGE_SIZE })}
               scroll={false}
-              className={`inline-block rounded-md px-3 py-1.5 text-[14px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
+              className={`inline-block rounded-lg px-3 py-1.5 text-[14px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
             >
               Show {Math.min(WIRE_PAGE_SIZE, total - shown)} more of {total - shown}
             </Link>
@@ -240,7 +241,7 @@ export function TickerStrip({
   filters: WireFilters;
 }) {
   return (
-    <div className="oa-surface mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border border-oa-border bg-oa-card px-4 py-3">
+    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-oa-border px-2 py-3 sm:px-0">
       <Ticker symbol={ticker} name={quote?.name && quote.name !== ticker ? quote.name : null} size={22} />
       {quote?.pct != null ? (
         <span className="text-[14px] text-oa-muted-fg">

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import * as React from "react";
 
-import { NUM, Panel, Ticker, fmtDay } from "@/components/oa/kit";
+import { NUM, Ticker, fmtDay } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { StockLogo } from "@/components/stock-logo";
 import { watchEarningsHref } from "@/lib/agents-plain/ask-links";
 import { dayDiff, fmtEps, type Session } from "@/lib/calendar-shared";
@@ -27,8 +28,7 @@ import { isNum, signedPct, weekdayOf } from "@/lib/read-format";
  * opens the stock's earnings page with every past report.
  */
 
-const HOLDING_FILL = "bg-[color-mix(in_srgb,var(--oa-primary)_78%,transparent)]";
-const TODAY_FILL = "bg-[color-mix(in_srgb,var(--oa-primary)_9%,transparent)]";
+const TODAY_FILL = "rounded-b-md bg-oa-secondary";
 
 function capFirst(text: string): string {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
@@ -85,11 +85,8 @@ function WeekCell({ week, today, maxWeight, weighted }: { week: SeasonWeek; toda
   const holdings = week.stocks.filter((stock) => stock.kind === "holding").length;
   return (
     <li className="min-w-0">
-      <p className="text-[13px] font-medium leading-5 text-oa-fg">{weekLabel(week, today) ?? weekWords(week.start, week.end)}</p>
+      <p className="text-[15px] font-semibold leading-5 text-oa-fg">{weekLabel(week, today) ?? weekWords(week.start, week.end)}</p>
       <p className={`${NUM} min-h-4 text-[12px] leading-4 text-oa-muted-fg`}>{weekLabel(week, today) ? weekWords(week.start, week.end) : ""}</p>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-oa-bg" aria-hidden="true">
-        {week.weight ? <div className={`h-full rounded-full ${HOLDING_FILL}`} style={{ width: `${Math.min(100, Math.max(3, week.weight))}%` }} /> : null}
-      </div>
       <p className="mt-1 min-h-4 text-[12px] leading-4 text-oa-muted-fg">
         {week.stocks.length === 0
           ? "No reports"
@@ -105,7 +102,7 @@ function WeekCell({ week, today, maxWeight, weighted }: { week: SeasonWeek; toda
           const isToday = date === today;
           return (
             <li key={date} className={`flex min-w-0 flex-col items-center gap-1.5 pb-1 pt-1 ${week.stocks.length ? "min-h-[64px]" : "min-h-[28px] lg:min-h-[64px]"} ${isToday ? TODAY_FILL : ""}`}>
-              <span className={`${NUM} text-[11px] leading-4 ${isToday ? "font-medium text-oa-primary" : past ? "text-oa-muted-fg opacity-50" : "text-oa-muted-fg"}`}>
+              <span className={`${NUM} text-[11px] leading-4 ${isToday ? "font-semibold text-oa-fg" : past ? "text-oa-muted-fg opacity-50" : "text-oa-muted-fg"}`}>
                 {Number(date.slice(8, 10))}
               </span>
               {stocks.map((stock) => {
@@ -125,7 +122,7 @@ function WeekCell({ week, today, maxWeight, weighted }: { week: SeasonWeek; toda
                       atOnce
                       className={stock.kind === "watching" ? "opacity-55" : ""}
                     />
-                    <span className={`${NUM} whitespace-nowrap text-[10.5px] font-medium leading-3 text-oa-fg group-hover:underline`}>{stock.ticker}</span>
+                    <span className={`${NUM} whitespace-nowrap text-[11px] font-medium leading-3 text-oa-fg group-hover:underline`}>{stock.ticker}</span>
                   </a>
                 );
               })}
@@ -248,7 +245,7 @@ function StockRow({ stock, today, result }: { stock: SeasonStock; today: string;
   return (
     <li
       id={`report-${stock.ticker}`}
-      className={`relative grid scroll-mt-24 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2.5 transition-colors hover:bg-oa-bg target:bg-oa-bg ${REPORT_COLS}`}
+      className={`relative grid scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2.5 transition-colors hover:bg-oa-accent target:bg-oa-accent ${REPORT_COLS}`}
     >
       <span className="min-w-0 max-sm:order-1">
         <Ticker symbol={stock.ticker} name={stock.name} href={`/calendar/earnings/${encodeURIComponent(stock.ticker)}`} stretch size={20} />
@@ -275,7 +272,7 @@ function StockRow({ stock, today, result }: { stock: SeasonStock; today: string;
       <span className="text-right max-sm:order-5">
         <span className={`${NUM} block text-[13px] leading-4 ${usual.sub.length ? "text-oa-fg" : "text-oa-muted-fg"}`}>{usual.main}</span>
         {usual.sub.map((line) => (
-          <span key={line} className="block whitespace-nowrap text-[11.5px] leading-4 text-oa-muted-fg">
+          <span key={line} className="block whitespace-nowrap text-[12px] leading-4 text-oa-muted-fg">
             {line}
           </span>
         ))}
@@ -303,8 +300,8 @@ function Reports({ season, results }: { season: Season; results: Readonly<Record
       </div>
       {weeks.map((week) => (
         <section key={week.start} aria-label={weekTitle(week, season.today)}>
-          <div className="flex items-baseline justify-between gap-3 border-b border-oa-border bg-oa-bg px-4 py-1.5">
-            <h3 className="text-[13px] font-medium leading-5 text-oa-fg">
+          <div className="flex items-baseline justify-between gap-3 border-b border-oa-border px-4 pb-2 pt-4">
+            <h3 className="text-[15px] font-semibold leading-5 text-oa-fg">
               {weekLabel(week, season.today) ? (
                 <>
                   {weekLabel(week, season.today)} <span className={`${NUM} font-normal text-oa-muted-fg`}>{weekWords(week.start, week.end)}</span>
@@ -393,7 +390,7 @@ function WatchNext({ season }: { season: Season }) {
   return (
     <p className="-mt-1 px-2 text-[13.5px] leading-5 sm:px-0">
       <Link href={href} className="font-medium text-oa-primary underline-offset-2 hover:underline">
-        Tell me {days} days before {watch.name} reports →
+        Tell me {days} days before {watch.name} reports
       </Link>
     </p>
   );
@@ -413,7 +410,7 @@ export function SeasonView({
   results?: Readonly<Record<string, ResultSummary>>;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-8">
       <WatchNext season={season} />
       {missing.length > 0 ? (
         <p className="px-2 text-[13px] leading-5 text-signal-bearish sm:px-0">

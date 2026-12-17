@@ -51,7 +51,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       onClick={toggle}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Light mode" : "Dark mode"}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-oa-muted-fg transition-colors hover:bg-oa-accent hover:text-oa-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${className}`}
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-oa-muted-fg transition-colors hover:bg-oa-accent hover:text-oa-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${className}`}
     >
       <span aria-hidden className="grid place-items-center dark:hidden">
         <CssIcon name="moon" size={18} />

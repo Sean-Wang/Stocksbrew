@@ -84,7 +84,7 @@ function RunLog({ card, today }: { card: ProposalCard; today: string }) {
                   href={source.href}
                   target="_blank"
                   rel="noreferrer"
-                  className={`rounded text-oa-fg underline decoration-oa-border underline-offset-4 hover:decoration-oa-primary ${FOCUS}`}
+                  className={`rounded text-oa-fg underline decoration-oa-border-strong underline-offset-4 hover:text-oa-primary ${FOCUS}`}
                 >
                   {source.label}
                 </a>
@@ -92,7 +92,7 @@ function RunLog({ card, today }: { card: ProposalCard; today: string }) {
                 <Link
                   href={source.href}
                   prefetch={false}
-                  className={`rounded text-oa-fg underline decoration-oa-border underline-offset-4 hover:decoration-oa-primary ${FOCUS}`}
+                  className={`rounded text-oa-fg underline decoration-oa-border-strong underline-offset-4 hover:text-oa-primary ${FOCUS}`}
                 >
                   {source.label}
                 </Link>
@@ -145,7 +145,7 @@ export function AgentStatus({ watch, variant }: { watch: WatchSummary; variant: 
     <span className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] text-oa-primary"
+        className="flex size-7 shrink-0 items-center justify-center rounded-md bg-oa-secondary text-oa-primary"
       >
         <NavIcon name="agents" className="size-[16px]" />
       </span>
@@ -193,7 +193,7 @@ function Mark({ ticker }: { ticker: string | null }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-7 shrink-0 items-center justify-center rounded-md border border-oa-border bg-oa-bg text-oa-muted-fg"
+      className="flex size-7 shrink-0 items-center justify-center rounded-md bg-oa-secondary text-oa-muted-fg"
     >
       <NavIcon name="agents" className="size-[16px]" />
     </span>
@@ -434,7 +434,7 @@ export function ProposalCards({
               left: variant === "narrow" ? "2rem" : openPos % 2 === 0 ? "25%" : "75%",
             }}
           />
-          <p className="mb-2.5 text-[13px] font-semibold text-oa-fg">
+          <p className="mb-2.5 text-[14px] font-semibold text-oa-fg">
             How I got here
             {card.ticker ? <span className="oa-mono font-medium text-oa-muted-fg"> · {card.ticker}</span> : null}
           </p>
@@ -487,7 +487,7 @@ export function ProposalCards({
           {/* The action, then the one line that set it off (owner rules 2 and 8); everything else is in the run log.
               Under a group's heading the action is only this card's part of it, or nothing, and the line leads. */}
           {action ? (
-            <span className="mt-2.5 block text-pretty text-[14.5px] font-medium leading-5 text-oa-fg">{action}</span>
+            <span className="mt-3 block text-pretty text-[15px] font-semibold leading-[21px] tracking-[-0.01em] text-oa-fg">{action}</span>
           ) : null}
           {card.why[0] && !compact ? (
             <span
@@ -556,11 +556,11 @@ export function ProposalCards({
   };
 
   return (
-    <section id="agent-proposals" aria-labelledby={headingId} className="min-w-0 scroll-mt-20">
-      <h2 id={headingId} className="flex items-baseline gap-2 px-1 pb-2 text-[15px] font-semibold leading-6 text-oa-fg">
+    <section id="agent-proposals" aria-labelledby={headingId} className="min-w-0 scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)]">
+      <h2 id={headingId} className="flex items-baseline gap-2 px-2 pb-3 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px] sm:px-0">
         Needs you
         {waiting > 0 ? (
-          <span className="oa-mono text-[13px] font-medium tabular-nums text-oa-muted-fg">{waiting}</span>
+          <span className="oa-mono text-[14px] font-medium tracking-normal tabular-nums text-oa-muted-fg">{waiting}</span>
         ) : null}
       </h2>
       <div className="[container-type:inline-size]">
@@ -577,7 +577,7 @@ export function ProposalCards({
             return (
               <div key={block.key} className="min-w-0">
                 {block.heading !== null ? (
-                  <h3 className="px-1 pb-2 text-[14px] font-medium leading-5 text-oa-fg">{block.heading}</h3>
+                  <h3 className="px-2 pb-2 text-[14px] sm:px-0 font-medium leading-5 text-oa-fg">{block.heading}</h3>
                 ) : null}
                 <ul className="grid grid-cols-1 gap-3 [@container(min-width:34rem)]:grid-cols-2">
                   {items.map(({ card, grouped }, index) => (
@@ -603,7 +603,7 @@ export function ProposalCards({
             type="button"
             aria-expanded={false}
             onClick={() => setUnfolded(true)}
-            className={`mt-2 flex h-9 w-full items-center justify-center rounded-md text-[13px] font-medium text-oa-muted-fg transition-colors hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
+            className={`mt-2 flex h-9 w-full items-center justify-center rounded-lg text-[13.5px] font-medium text-oa-primary transition-colors hover:bg-oa-accent ${FOCUS}`}
           >
             <span className="hidden [@container(max-width:33.99rem)]:inline">Show {cards.length - Math.min(1, shownCards.length)} more</span>
             <span className="[@container(max-width:33.99rem)]:hidden">Show {cards.length - shownCards.length} more</span>

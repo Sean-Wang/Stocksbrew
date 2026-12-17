@@ -18,13 +18,13 @@ const SIZE_CLASSES: Record<ProCtaSize, string> = {
 };
 
 const PRO_CTA_BASE =
-  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold tracking-tight transition-all hover:-translate-y-[1px] active:translate-y-0 disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0";
+  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg font-semibold tracking-tight outline-none transition-[opacity,background-color,border-color] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] disabled:cursor-wait disabled:opacity-60";
 
 const PRO_CTA_FILL =
-  "bg-oa-primary text-oa-primary-fg border border-[color-mix(in_srgb,var(--oa-primary)_80%,#3a3480)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.12)] hover:brightness-110";
+  "border border-oa-action bg-oa-action text-oa-action-fg hover:opacity-90";
 
 const PRO_CTA_OUTLINE =
-  "bg-oa-accent text-oa-primary border-2 border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] shadow-none hover:bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)]";
+  "oa-btn-outline";
 
 export function proCtaClassName({
   size = "md",
@@ -109,7 +109,7 @@ export function ProCtaLink({
         aria-busy={busy}
         {...(props as ButtonHTMLAttributes<HTMLButtonElement>)}
       >
-        {showStar ? <ProCtaStar className="text-white" /> : null}
+        {showStar ? <ProCtaStar /> : null}
         {busy ? "Opening checkout…" : error ? "Try again" : children}
       </button>
     );
@@ -117,7 +117,7 @@ export function ProCtaLink({
 
   return (
     <Link href={href} className={proCtaClassName({ size, fullWidth, variant, className })} {...props}>
-      {showStar ? <ProCtaStar className="text-white" /> : null}
+      {showStar ? <ProCtaStar /> : null}
       {children}
     </Link>
   );
@@ -139,7 +139,7 @@ export function ProCtaButton({
       className={proCtaClassName({ size, fullWidth, variant, className })}
       {...props}
     >
-      {showStar ? <ProCtaStar className="text-white" /> : null}
+      {showStar ? <ProCtaStar /> : null}
       {children}
     </button>
   );

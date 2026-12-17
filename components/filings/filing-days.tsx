@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { FlushBody } from "@/components/markets/open-panel";
 import { StockLogo } from "@/components/stock-logo";
 import { WholeRows } from "@/components/wire/whole-rows";
 import { EDGAR_DATA, FILING_GROUP_HINTS, type FilingGroup } from "@/lib/filings-shared";
@@ -76,13 +77,14 @@ export function FilingDays({ days }: { days: FilingDay[] }) {
   return (
     <>
       {days.map((day) => (
-        <section key={day.day} aria-label={day.label} className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
+        <section key={day.day} aria-label={day.label} className="mx-2 min-w-0 border-t border-oa-border sm:mx-0">
+          <FlushBody>
           {/* About eight filings in view, the rest scroll inside on whole rows with no bar shown, the day's heading kept
               on top; the scroll hands back to the page at either end (owner rule 5). */}
           <WholeRows rem={28} className="max-h-[28rem] overflow-y-auto scrollbar-hide">
-            <h2 className="oa-label sticky top-0 z-[1] flex items-center justify-between border-b border-oa-border bg-oa-bg px-4 py-2">
+            <h2 className="oa-label sticky top-0 z-[1] flex items-baseline justify-between border-b border-oa-border bg-oa-page px-4 py-3">
               <span>{day.label}</span>
-              <span className="oa-mono text-[12.5px] font-normal tabular-nums text-oa-muted-fg">{day.filings.length}</span>
+              <span className="oa-mono text-[13px] font-normal tabular-nums text-oa-muted-fg">{day.filings.length}</span>
             </h2>
             <ul className="divide-y divide-oa-border">
               {day.filings.map((filing) => (
@@ -91,6 +93,7 @@ export function FilingDays({ days }: { days: FilingDay[] }) {
               ))}
             </ul>
           </WholeRows>
+          </FlushBody>
         </section>
       ))}
     </>

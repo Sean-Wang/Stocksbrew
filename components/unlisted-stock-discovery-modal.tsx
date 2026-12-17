@@ -3,6 +3,12 @@
 import { AnimatedIcon } from "@/components/animated-icon";
 import { useEffect, useState } from "react";
 
+const FILLED =
+  "inline-flex h-10 w-full items-center justify-center rounded-lg bg-oa-action text-[14px] font-medium text-oa-action-fg outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-oa-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--oa-card)]";
+/** While the email form above holds the dialog's one filled button, or the request is still going out. */
+const QUIET =
+  "oa-btn-outline inline-flex h-10 w-full items-center justify-center rounded-lg text-[14px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring";
+
 type Props = {
   ticker: string;
   onDismiss: () => void;
@@ -50,36 +56,36 @@ export function UnlistedStockDiscoveryModal({ ticker, onDismiss }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center px-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="unlisted-stock-title" className="oa-app fixed inset-0 z-[70] flex items-center justify-center px-4">
       <button
         type="button"
         aria-label="Close"
         onClick={onDismiss}
-        className="absolute inset-0 bg-[#111111]/40 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-black/40 dark:bg-black/65"
       />
 
-      <div className="relative w-full max-w-[400px] rounded-3xl bg-white p-7 shadow-[0_24px_70px_rgba(17,24,39,0.18)] flex flex-col gap-5">
+      <div className="relative w-full max-w-[400px] rounded-xl border border-oa-border-strong bg-oa-card p-6 shadow-[0_24px_64px_-20px_rgba(0,0,0,0.4)] flex flex-col gap-5">
         <div className="flex items-center justify-center">
           {status === "done" ? (
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#eff6ff]">
-              <AnimatedIcon name="radar" size={28} className="text-[#0052ff]" aria-hidden />
+            <span className="inline-flex size-12 items-center justify-center rounded-xl bg-oa-secondary">
+              <AnimatedIcon name="radar" size={24} className="text-oa-primary" aria-hidden />
             </span>
           ) : status === "error" ? (
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#fef2f2]">
-              <AnimatedIcon name="error" size={28} className="text-[#ef4444]" aria-hidden />
+            <span className="inline-flex size-12 items-center justify-center rounded-xl bg-oa-down-tint">
+              <AnimatedIcon name="error" size={24} className="text-signal-bearish" aria-hidden />
             </span>
           ) : (
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#f3f4f6]">
-              <AnimatedIcon name="progress_activity" size={28} className="text-[#6b7280] animate-spin" aria-hidden />
+            <span className="inline-flex size-12 items-center justify-center rounded-xl bg-oa-secondary">
+              <AnimatedIcon name="progress_activity" size={24} className="animate-spin text-oa-muted-fg" aria-hidden />
             </span>
           )}
         </div>
 
         <div className="flex flex-col gap-2 text-center">
-          <p className="text-[18px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug">
-            <span className="font-bold">{ticker}</span> isn&apos;t in our library yet
+          <p id="unlisted-stock-title" className="text-[19px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg">
+            <span>{ticker}</span> isn&apos;t in our library yet
           </p>
-          <p className="text-[14px] text-[#6b7280] leading-relaxed">
+          <p className="text-[14px] leading-[21px] text-oa-muted-fg">
             We haven&apos;t been tracking this name with full price and AI coverage. Because you opened this page,
             we&apos;ve queued it for research.
           </p>
@@ -92,21 +98,21 @@ export function UnlistedStockDiscoveryModal({ ticker, onDismiss }: Props) {
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="you@example.com"
                 aria-label="Email for stock request updates"
-                className="min-w-0 flex-1 rounded-full border border-[#d1d5db] px-4 text-[13px] outline-none focus:border-[#111111]"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-oa-border-strong bg-oa-page px-3 text-[14px] text-oa-fg outline-none transition-colors placeholder:text-oa-muted-fg focus:border-oa-fg"
               />
-              <button type="submit" disabled={emailSaving} className="rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white disabled:opacity-50">
+              <button type="submit" disabled={emailSaving} className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-oa-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--oa-card)] disabled:opacity-50">
                 {emailSaving ? "Saving" : "Email me"}
               </button>
             </form>
           )}
-          {emailSaved && <p className="text-[12px] font-medium text-[#047857]">We’ll email you when it’s ready.</p>}
+          {emailSaved && <p className="text-[13px] font-medium text-signal-bullish">We’ll email you when it’s ready.</p>}
           {status === "error" && (
-            <p className="text-[12px] text-[#b91c1c]">
+            <p className="text-[13px] leading-5 text-signal-bearish">
               Couldn&apos;t save the queue signal. You can still read any Reddit context we have below.
             </p>
           )}
           {status === "loading" && (
-            <p className="text-[12px] text-[#9ca3af]">Saving your visit…</p>
+            <p className="text-[13px] text-oa-muted-fg">Saving your visit…</p>
           )}
         </div>
 
@@ -114,7 +120,7 @@ export function UnlistedStockDiscoveryModal({ ticker, onDismiss }: Props) {
           <button
             type="button"
             onClick={onDismiss}
-            className="inline-flex w-full items-center justify-center h-11 rounded-full bg-[#111111] text-white text-[14px] font-semibold tracking-tight hover:-translate-y-[1px] active:translate-y-0 transition-transform"
+            className={status === "done" && !emailSaved ? QUIET : FILLED}
           >
             Got it
           </button>
@@ -122,7 +128,7 @@ export function UnlistedStockDiscoveryModal({ ticker, onDismiss }: Props) {
           <button
             type="button"
             onClick={onDismiss}
-            className="inline-flex w-full items-center justify-center h-11 rounded-full border border-[#e5e7eb] bg-white text-[#111111] text-[14px] font-semibold tracking-tight hover:bg-[#f9fafb]"
+            className={QUIET}
           >
             Continue to page
           </button>

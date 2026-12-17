@@ -30,8 +30,8 @@ const MOBILE_LINES = 3;
 
 function labelTone(label: string): string {
   const value = label.toLowerCase();
-  if (value.includes("strong")) return "bg-emerald-600/10 text-emerald-800 dark:text-emerald-300";
-  if (value.includes("weak") || value.includes("avoid")) return "bg-red-600/10 text-red-800 dark:text-red-300";
+  if (value.includes("strong")) return "bg-oa-up-tint text-signal-bullish";
+  if (value.includes("weak") || value.includes("avoid")) return "bg-oa-down-tint text-signal-bearish";
   return "bg-oa-accent text-oa-muted-fg";
 }
 
@@ -46,7 +46,7 @@ export function IdeaBook({ themes }: { themes: IdeaBookTheme[] }) {
   if (!theme) return null;
 
   return (
-    <SquircleSurface className="border border-oa-border p-1 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+    <SquircleSurface className="border border-oa-border p-1">
       <div className="grid grid-cols-1 gap-1 lg:grid-cols-[19rem_minmax(0,1fr)]">
         {/* the idea picker */}
         <div className="flex flex-col p-3 sm:p-4">

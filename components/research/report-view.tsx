@@ -3,6 +3,7 @@ import * as React from "react";
 import { OwnHistory, PeerBars, PriceChart, ReactionBars, RevenueBars } from "@/components/research/charts";
 import { Cited, teaser } from "@/components/research/cited";
 import { ExpandAll } from "@/components/research/expand-all";
+import { Panel } from "@/components/markets/open-panel";
 import { NUM, StatStrip } from "@/components/oa/kit";
 import { day, shortHeadline } from "@/lib/research/format";
 import type { ResearchPoint, ResearchReport, ResearchSource } from "@/lib/research/types";
@@ -52,7 +53,7 @@ function Points({ list, sources, tone }: { list: ResearchPoint[]; sources: Map<s
           <span
             aria-hidden="true"
             className={`${NUM} mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md text-[12px] font-medium ${
-              tone === "up" ? "bg-[color-mix(in_srgb,var(--signal-bullish)_14%,transparent)] text-signal-bullish" : tone === "down" ? "bg-[color-mix(in_srgb,var(--signal-bearish)_14%,transparent)] text-signal-bearish" : "bg-oa-bg text-oa-fg"
+              tone === "up" ? "bg-[color-mix(in_srgb,var(--signal-bullish)_14%,transparent)] text-signal-bullish" : tone === "down" ? "bg-[color-mix(in_srgb,var(--signal-bearish)_14%,transparent)] text-signal-bearish" : "bg-oa-secondary text-oa-fg"
             }`}
           >
             {index + 1}
@@ -74,7 +75,7 @@ function SectionBlock({ section, sources }: { section: Section; sources: Map<str
   const hasContent = (section.paragraphs?.length ?? 0) + (section.points?.length ?? 0) > 0;
   return (
     <details data-section id={`r-${section.id}`} className="group border-b border-oa-border last:border-b-0">
-      <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent sm:px-5 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] font-semibold leading-6 text-oa-fg">{section.title}</span>
           <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg group-open:hidden">{hasContent ? teaser(first) : section.empty}</span>
@@ -83,7 +84,7 @@ function SectionBlock({ section, sources }: { section: Section; sources: Map<str
           +
         </span>
       </summary>
-      <div className="flex flex-col gap-4 px-4 pb-5 sm:px-5">
+      <div className="flex flex-col gap-4 px-4 pb-6">
         {hasContent ? (
           <>
             {section.paragraphs?.length ? <Paragraphs list={section.paragraphs} sources={sources} /> : null}
@@ -144,10 +145,10 @@ export function ResearchReportView({ report, actions, afterReport }: { report: P
   ];
 
   return (
-    <div id="research-report" className="flex flex-col gap-3">
-      <section aria-label="The short version" className="oa-surface border border-oa-border bg-oa-card px-4 pb-4 pt-3.5 sm:px-5">
+    <div id="research-report" className="flex flex-col gap-9">
+      <section aria-label="The short version" className="mx-2 sm:mx-0">
         {actions ? <div className="flex justify-end">{actions}</div> : null}
-        <h2 className="text-pretty text-[19px] font-semibold leading-[27px] tracking-[-0.01em] text-oa-fg sm:text-[21px] sm:leading-[29px]">
+        <h2 className="text-pretty text-[22px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[28px] sm:leading-[34px]">
           {/* Reports saved before the one-idea rule get the same cut at read time. */}
           <Cited text={shortHeadline(body.headline)} sources={sources} />
         </h2>
@@ -155,7 +156,7 @@ export function ResearchReportView({ report, actions, afterReport }: { report: P
           <ul className="mt-3 flex flex-col divide-y divide-oa-border border-t border-oa-border">
             {body.summary.map((line, index) => (
               <li key={index} className="flex gap-3 py-2.5 text-pretty text-[15px] leading-[23px] text-oa-fg">
-                <span aria-hidden="true" className={`${NUM} mt-px w-4 shrink-0 text-[12.5px] text-oa-muted-fg`}>
+                <span aria-hidden="true" className={`${NUM} mt-px w-4 shrink-0 text-[13px] text-oa-muted-fg`}>
                   {index + 1}
                 </span>
                 <span className="min-w-0">
@@ -172,22 +173,17 @@ export function ResearchReportView({ report, actions, afterReport }: { report: P
       ) : null}
 
       {charts.price ? (
-        <section className="oa-surface border border-oa-border bg-oa-card px-4 py-3.5 sm:px-5">
-          <p className="oa-label mb-2">The last year</p>
+        <Panel label="The last year">
           <PriceChart chart={charts.price} ticker={report.ticker} />
-        </section>
+        </Panel>
       ) : null}
 
-      <section aria-label="The report" className="oa-surface border border-oa-border bg-oa-card">
-        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-oa-border px-4 py-2 sm:px-5">
-          <h2 className="oa-label">The full report</h2>
-          <ExpandAll target="research-report" />
-        </div>
+      <Panel flush label="The full report" right={<ExpandAll target="research-report" />}>
         {sections.map((section) => (
           <SectionBlock key={section.id} section={section} sources={sources} />
         ))}
         <details data-section id="r-watch" className="group">
-          <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent sm:px-5 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-semibold leading-6 text-oa-fg">What to watch next</span>
               <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg group-open:hidden">
@@ -198,12 +194,12 @@ export function ResearchReportView({ report, actions, afterReport }: { report: P
               +
             </span>
           </summary>
-          <ul className="flex flex-col divide-y divide-oa-border px-4 pb-3 sm:px-5">
+          <ul className="flex flex-col divide-y divide-oa-border px-4 pb-3">
             {watch.map((item, index) => (
               <li key={index} className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:gap-3">
                 {/* A date column only when something on the list has a date; on phones the date sits above the line. */}
                 {dated ? (
-                  <span className={`${NUM} shrink-0 text-[12.5px] leading-6 sm:w-[6.5rem] ${item.date ? "text-oa-fg" : "text-oa-muted-fg"}`}>{item.date ? day(item.date) : "No date yet"}</span>
+                  <span className={`${NUM} shrink-0 text-[13px] leading-6 sm:w-[6.5rem] ${item.date ? "text-oa-fg" : "text-oa-muted-fg"}`}>{item.date ? day(item.date) : "No date yet"}</span>
                 ) : null}
                 <span className="min-w-0 text-pretty text-[15px] leading-6 text-oa-fg">
                   <Cited text={item.text} sources={sources} />
@@ -212,26 +208,25 @@ export function ResearchReportView({ report, actions, afterReport }: { report: P
             ))}
           </ul>
         </details>
-      </section>
+      </Panel>
 
       {afterReport}
 
       {report.missing.length > 0 ? (
-        <section className="oa-surface border border-oa-border bg-oa-card px-4 py-3.5 sm:px-5">
-          <p className="oa-label">What we could not find</p>
-          <ul className="mt-2 flex flex-col gap-1.5">
+        <Panel label="What we could not find">
+          <ul className="flex flex-col gap-1.5">
             {report.missing.map((line) => (
               <li key={line} className="text-pretty text-[14px] leading-5 text-oa-muted-fg">
                 {line}
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
 
-      <details className="oa-surface group border border-oa-border bg-oa-card">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent sm:px-5 [&::-webkit-details-marker]:hidden">
-          <span className="oa-label">Sources ({report.sources.length})</span>
+      <details className="group mx-2 border-y border-oa-border sm:mx-0">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent [&::-webkit-details-marker]:hidden">
+          <span className="text-[17px] font-semibold tracking-[-0.02em] text-oa-fg">Sources ({report.sources.length})</span>
           <span aria-hidden="true" className="text-[18px] leading-none text-oa-muted-fg transition-transform duration-200 group-open:rotate-45">
             +
           </span>
@@ -239,8 +234,8 @@ export function ResearchReportView({ report, actions, afterReport }: { report: P
         {/* About eight rows tall, then it scrolls inside (owner rule for long lists). */}
         <ol className="flex max-h-[20rem] flex-col divide-y divide-oa-border overflow-y-auto border-t border-oa-border">
           {report.sources.map((source) => (
-            <li key={source.id} id={`src-${source.id}`} className="flex gap-3 px-4 py-2 sm:px-5">
-              <span className={`${NUM} w-7 shrink-0 text-[12.5px] leading-5 text-oa-muted-fg`}>{source.id.slice(1)}</span>
+            <li key={source.id} id={`src-${source.id}`} className="flex gap-3 py-2.5">
+              <span className={`${NUM} w-7 shrink-0 text-[13px] leading-5 text-oa-muted-fg`}>{source.id.slice(1)}</span>
               <span className="min-w-0 text-[13.5px] leading-5">
                 {source.url ? (
                   <a

@@ -35,7 +35,7 @@ function DocBlock({ block }: { block: Block }) {
       return (
         <h2
           id={block.id}
-          className="group mt-6 scroll-mt-24 border-t border-oa-border pt-6 text-[21px] font-medium leading-7 tracking-tight text-oa-fg first:mt-0 first:border-t-0 first:pt-0"
+          className="group mt-6 scroll-mt-24 border-t border-oa-border pt-6 text-[24px] font-semibold leading-8 tracking-[-0.03em] text-oa-fg first:mt-0 first:border-t-0 first:pt-0"
         >
           <a href={`#${block.id}`} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]">
             <Inline text={block.text} />
@@ -47,7 +47,7 @@ function DocBlock({ block }: { block: Block }) {
       );
     case "h3":
       return (
-        <h3 className="mt-2 text-[17px] font-medium leading-6 text-oa-fg">
+        <h3 className="mt-2 text-[18px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg">
           <Inline text={block.text} />
         </h3>
       );
@@ -131,10 +131,10 @@ function DocBlock({ block }: { block: Block }) {
       );
     case "steps":
       return (
-        <ol className="oa-surface border border-oa-border bg-oa-card">
+        <ol className="border-y border-oa-border">
           {block.items.map((item, index) => (
-            <li key={index} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-1 border-b border-oa-border px-4 py-3 last:border-b-0">
-              <span className="oa-mono pt-0.5 text-[14px] tabular-nums text-oa-muted-fg">{String(index + 1).padStart(2, "0")}</span>
+            <li key={index} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-1 border-b border-oa-border py-3.5 last:border-b-0">
+              <span className="pt-0.5 text-[14px] tabular-nums text-oa-muted-fg">{index + 1}</span>
               <div className="min-w-0">
                 <p className="text-[15.5px] font-medium leading-6 text-oa-fg">
                   <Inline text={item.title} />
@@ -173,9 +173,9 @@ function DocBlock({ block }: { block: Block }) {
       );
     case "defs":
       return (
-        <dl className="oa-surface border border-oa-border bg-oa-card">
+        <dl className="border-y border-oa-border">
           {block.items.map((item, index) => (
-            <div key={index} className="grid gap-x-4 gap-y-0.5 border-b border-oa-border px-4 py-2.5 last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)]">
+            <div key={index} className="grid gap-x-4 gap-y-0.5 border-b border-oa-border py-3 last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)]">
               <dt className="text-[15px] font-medium leading-6 text-oa-fg">
                 <Inline text={item.term} />
               </dt>

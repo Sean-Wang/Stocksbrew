@@ -80,7 +80,7 @@ export function CoveragePanel({ coverage, stocks }: { coverage: PortfolioCoverag
 
   return (
     <section className={CARD} aria-label="Covered stocks">
-      <div className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="flex flex-wrap items-baseline gap-x-2 text-[14px] leading-5 text-oa-fg">
             <span className="font-medium">Covered in full</span>
@@ -106,7 +106,7 @@ export function CoveragePanel({ coverage, stocks }: { coverage: PortfolioCoverag
           aria-expanded={open}
           aria-controls="coverage-chooser"
           onClick={() => setOpen((value) => !value)}
-          className={`inline-flex h-8 shrink-0 cursor-pointer items-center self-start rounded border border-oa-border bg-oa-card px-3 text-[12.5px] font-medium text-oa-fg transition-colors hover:border-oa-fg/30 sm:self-auto ${FOCUS}`}
+          className={`inline-flex h-9 shrink-0 cursor-pointer items-center self-start rounded-lg border border-oa-border-strong bg-oa-card px-3 text-[13px] font-medium text-oa-fg transition-colors hover:border-oa-fg/30 sm:self-auto ${FOCUS}`}
         >
           {open ? "Done" : "Choose covered stocks"}
         </button>
@@ -121,7 +121,7 @@ export function CoveragePanel({ coverage, stocks }: { coverage: PortfolioCoverag
               // full set of slots disables the button; anything else is the server's call and it says why.
               const blocked = !isCovered && full;
               return (
-                <li key={stock.instrument_id} className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5">
+                <li key={stock.instrument_id} className="flex min-h-12 items-center justify-between gap-3 px-4 py-1.5">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="oa-mono inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-oa-fg">
                       <StockLogo ticker={stock.ticker} size={18} />
@@ -137,7 +137,7 @@ export function CoveragePanel({ coverage, stocks }: { coverage: PortfolioCoverag
                     disabled={busy !== null || blocked}
                     title={blocked ? "Uncover one first" : undefined}
                     onClick={() => toggle(stock, !isCovered)}
-                    className={`inline-flex h-8 min-w-[6.5rem] shrink-0 cursor-pointer items-center justify-center rounded border px-2.5 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS} ${
+                    className={`inline-flex h-8 min-w-[6.5rem] shrink-0 cursor-pointer items-center justify-center rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS} ${
                       isCovered
                         ? "border-oa-primary bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] text-oa-primary"
                         : "border-oa-border bg-oa-card text-oa-fg hover:border-oa-fg/30"
@@ -149,7 +149,7 @@ export function CoveragePanel({ coverage, stocks }: { coverage: PortfolioCoverag
               );
             })}
           </ul>
-          <div className="flex flex-col gap-1 border-t border-oa-border bg-oa-bg px-3 py-2 text-[12.5px] leading-[18px] text-oa-muted-fg sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1 border-t border-oa-border bg-oa-bg px-4 py-2.5 text-[12.5px] leading-[18px] text-oa-muted-fg sm:flex-row sm:items-center sm:justify-between">
             <p role="status" className={error ? "text-signal-bearish" : undefined}>
               {error ?? (full ? `All ${coverage.limit} slots are in use. Uncover one to make room; uncovering is free any time. ${rule}` : rule)}
             </p>

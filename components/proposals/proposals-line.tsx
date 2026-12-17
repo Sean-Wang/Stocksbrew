@@ -15,9 +15,9 @@ export function ProposalsLine({ brief }: { brief: ProposalsBrief | null }) {
     <Link
       href="/agent#agent-proposals"
       prefetch={false}
-      className="oa-surface flex min-w-0 items-center gap-3 border border-oa-border bg-oa-card px-3.5 py-2.5 transition-colors hover:border-[color-mix(in_srgb,var(--oa-fg)_25%,transparent)] hover:bg-oa-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
+      className="flex min-h-[52px] min-w-0 items-center gap-3 border-y border-oa-border px-2 py-2.5 transition-colors hover:bg-oa-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
     >
-      <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] text-oa-primary">
+      <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-oa-secondary text-oa-primary">
         <NavIcon name="agents" className="size-[16px]" />
       </span>
       <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-oa-fg">{words}</span>

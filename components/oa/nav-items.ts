@@ -150,6 +150,21 @@ export const PLACES: NavPlace[] = [
 /** The five places, for callers that only need the top level. */
 export const NAV_ITEMS: NavItem[] = PLACES;
 
+/**
+ * The sidebar's Explore group: pages people open from anywhere, so they keep one fixed spot instead of showing only
+ * while their place is open. They still belong to their places everywhere else (the phone strip, the trail).
+ */
+const EXPLORE_HREFS = ["/markets", "/news", "/calendar", "/compare", "/follow"];
+
+export const SIDEBAR_EXPLORE: NavItem[] = EXPLORE_HREFS.map((href) => {
+  const place = PLACES.find((item) => item.href === href);
+  if (place) return { ...place, label: place.short };
+  return PLACES.flatMap((item) => item.sections).find((item) => item.href === href)!;
+});
+
+/** The sidebar's top rows: every place that is not in the Explore group. */
+export const SIDEBAR_PLACES: NavPlace[] = PLACES.filter((item) => !EXPLORE_HREFS.includes(item.href));
+
 /** Pages a visitor checks before signing up: the sidebar's quiet footer and the marketing bar. */
 export const MORE_LINKS: NavItem[] = [
   { label: "Pricing", href: "/pricing", match: [], icon: "docs" },
@@ -199,6 +214,29 @@ export function sectionFor(pathname: string, place: NavPlace | null = placeFor(p
     }
   }
   return best;
+}
+
+export type SidebarState = {
+  /** The address of the one lit row, or null outside the app's places. */
+  lit: string | null;
+  /** The page inside the lit row's list, when it has one. */
+  section: NavItem | null;
+  /** The pages listed under the lit row: the place's own, without the ones Explore already shows. */
+  children: NavItem[];
+};
+
+/**
+ * What the sidebar shows for a path. One row is lit: the Explore page you are on, or else the place. A place lists its
+ * pages only while you are on one of them, so a stock page lights Research and stays short.
+ */
+export function sidebarState(pathname: string, premarketOpen = false): SidebarState {
+  const place = placeFor(pathname);
+  const section = sectionFor(pathname, place);
+  if (!place) return { lit: null, section: null, children: [] };
+  if (section && section.href !== place.href && EXPLORE_HREFS.includes(section.href)) return { lit: section.href, section: null, children: [] };
+  if (!section) return { lit: place.href, section: null, children: [] };
+  const children = sectionsNow(place.sections, premarketOpen).filter((item) => item.href === place.href || !EXPLORE_HREFS.includes(item.href));
+  return { lit: place.href, section, children: children.length > 1 ? children : [] };
 }
 
 /**

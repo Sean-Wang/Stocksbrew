@@ -2,12 +2,8 @@ import Link from "next/link";
 
 import { getFreeToolByHref, getRelatedFreeTools, type HubLink } from "@/lib/free-tools-hub-data";
 
-const EYEBROW = "text-xs uppercase tracking-[0.12em] text-oa-muted-fg";
 const H1 =
-  "text-balance font-medium tracking-tight text-oa-fg text-[2.5rem] leading-[1.06] sm:text-5xl sm:leading-[1.04]";
-
-const PILL =
-  "inline-flex h-8 items-center rounded-full border border-oa-border bg-oa-card px-3.5 text-[13px] font-medium text-oa-muted-fg transition-colors hover:border-oa-fg/30 hover:text-oa-fg";
+  "text-balance font-semibold tracking-[-0.045em] text-oa-fg text-[2.5rem] leading-[1.04] sm:text-[3.5rem] sm:leading-[1]";
 
 export function FreeToolBreadcrumb({ title }: { title?: string }) {
   return (
@@ -45,13 +41,13 @@ export function FreeToolHero({
       <div className="mt-2 flex flex-wrap gap-3">
         <Link
           href="/free-tools"
-          className="inline-flex h-10 items-center rounded-full border border-oa-border bg-oa-card px-4 text-sm font-medium text-oa-fg transition-colors hover:border-oa-fg/30"
+          className="oa-btn-outline inline-flex h-10 items-center rounded-lg px-4 text-[15px] font-medium transition-colors"
         >
           All tools
         </Link>
         <Link
           href="/portfolio"
-          className="inline-flex h-10 items-center rounded-full bg-oa-primary px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-all hover:bg-[color-mix(in_srgb,var(--oa-primary)_88%,black)] active:translate-y-px active:scale-[0.98]"
+          className="inline-flex h-10 items-center rounded-lg bg-oa-action px-4 text-[15px] font-medium text-oa-action-fg transition-opacity hover:opacity-90"
         >
           Open Watchlist
         </Link>
@@ -64,12 +60,12 @@ function RelatedCard({ tool }: { tool: HubLink }) {
   return (
     <Link
       href={tool.href}
-      className="group flex flex-col gap-1.5 rounded-[18px] border border-oa-border bg-oa-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_10px_rgba(0,0,0,0.08)]"
+      className="group flex flex-col gap-1.5 border-t border-oa-border-strong pb-2 pt-5"
     >
-      <span className="block text-sm font-medium tracking-tight text-oa-fg transition-colors group-hover:text-oa-primary">
+      <span className="block text-[17px] font-semibold tracking-[-0.02em] text-oa-fg transition-colors group-hover:text-oa-primary">
         {tool.title}
       </span>
-      <span className="block text-[13px] leading-relaxed text-oa-muted-fg">
+      <span className="block text-[14px] leading-5 text-oa-muted-fg">
         {tool.description}
       </span>
     </Link>
@@ -84,14 +80,14 @@ export function FreeToolRelated({ currentHref }: { currentHref: string }) {
     <section aria-labelledby="related-tools">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="related-tools" className="text-[17px] font-medium tracking-tight text-oa-fg">More free tools</h2>
+          <h2 id="related-tools" className="text-[26px] font-semibold leading-8 tracking-[-0.035em] text-oa-fg">More free tools</h2>
           <p className="mt-1 text-sm text-oa-muted-fg">Keep exploring. Everything here stays free.</p>
         </div>
         <Link href="/free-tools" className="text-[13px] font-medium text-oa-primary underline-offset-4 hover:underline">
           View all ›
         </Link>
       </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
         {related.map((tool) => (
           <RelatedCard key={tool.href} tool={tool} />
         ))}

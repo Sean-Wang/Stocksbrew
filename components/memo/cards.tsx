@@ -168,7 +168,7 @@ function Card({ item, example, monday, today, across }: { item: MemoItem; exampl
           {words ? (
             <div className="min-w-0">
               <p>
-                <span className={`${NUM} block text-[22px] font-semibold leading-7 tracking-[-0.01em] ${figureTone}`}>{words.figure}</span>
+                <span className={`oa-figure block text-[26px] leading-8 ${figureTone}`}>{words.figure}</span>
                 <span className="block text-pretty text-[14px] leading-5 text-oa-fg">{words.label}</span>
               </p>
               {words.next.length > 0 ? <NextLine next={words.next} moreCount={words.moreCount} /> : null}

@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 
 import { ClusterRows } from "@/components/follow/insider-rows";
 import { InsiderTable } from "@/components/follow/insider-table";
-import { AppPage, CardGrid, PageHead, Panel } from "@/components/oa/kit";
+import { AppPage, PageHead } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
 import { StockTallyPanel } from "@/components/follow/stock-tally";
 import { buildInsiderRead } from "@/lib/follow-insights";
 import { MarketingSchema } from "@/components/seo/marketing-schema";
@@ -81,7 +82,7 @@ export default async function InsidersPage() {
       />
 
       {/* The money list only when it has stocks of its own; then the buyers list fills the row alone (owner rule 4). */}
-      <CardGrid cols={2} className={`mb-4 ${byValue.length ? "" : "md:!grid-cols-1"}`}>
+      <CardGrid cols={2} className={`mb-8 ${byValue.length ? "" : "md:!grid-cols-1"}`}>
         <StockTallyPanel
           label="Most insiders buying · 2 weeks"
           side="buy"
@@ -95,7 +96,6 @@ export default async function InsidersPage() {
           side="buy"
           unit="insider"
           figure={(row) => fmtUsd(row.value ?? 0)}
-          measure={(row) => row.value ?? 0}
           rows={byValue}
           empty="No open-market insider buys in the last two weeks."
         />
@@ -106,7 +106,7 @@ export default async function InsidersPage() {
       {clusters.length > 0 ? (
         <Panel
           flush
-          className="mb-4"
+          className="mb-8"
           label={
             <>
               Cluster buys <span className="oa-mono ml-1 font-normal text-oa-muted-fg">{clusters.length}</span>

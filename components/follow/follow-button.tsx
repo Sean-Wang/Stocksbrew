@@ -89,8 +89,13 @@ export function FollowButton({
   }
 
   // Short classes (.fbtn-* in app/globals.css): the directory prints one of these on every row.
-  const shape = size === "md" ? "h-10 px-4 text-[14px] sm:h-9" : "fbtn-sm";
-  const tone = local ? "fbtn-on" : "fbtn-off";
+  const shape = size === "md" ? "h-10 px-4 text-[14px] sm:h-9 !rounded-lg" : "fbtn-sm !rounded-lg";
+  // Following is quiet ink; on a profile Follow is the page's one filled button, in a list it stays an outline.
+  const tone = local
+    ? "!border-transparent !bg-oa-secondary !text-oa-fg"
+    : size === "md"
+      ? "!border-transparent !bg-oa-action !text-oa-action-fg hover:opacity-90"
+      : "!border-oa-border-strong !bg-transparent !text-oa-fg hover:!bg-oa-accent";
   const button = (
     <button
       type="button"

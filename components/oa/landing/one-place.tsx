@@ -13,18 +13,12 @@ import { exampleReasonChecks } from "@/lib/thesis-watch/server";
 import { shortFact } from "@/components/stock-report/format";
 import { getScreenerSnapshot } from "@/lib/screener";
 
-import { CARD_HOVER, ChangeText, EmptyRow } from "./shared";
+import { CallPill } from "./call-pill";
+import { ChangeText, EmptyRow, ROW_HOVER, fmtPrice } from "./shared";
 import Link from "next/link";
 
 const GOOD_WORDS = /\b(?:grew|grow|rose|beat|raised|up \d|gained|higher|record|strong|cheaper)\b/i;
 const BAD_WORDS = /\b(?:fell|fall|down|dropped|missed|cut|lower|weaker|slow(?:ed|ing)?|pricier|expensive|shrank|declin\w*|lost)\b/i;
-
-/** Each column's header, tinted by its call. */
-const CALL_HEAD: Record<PlainCall, string> = {
-  "Buy more": "bg-[color-mix(in_srgb,var(--signal-bullish)_10%,transparent)] text-signal-bullish",
-  Keep: "bg-oa-bg text-oa-fg",
-  "Sell some": "bg-[color-mix(in_srgb,var(--signal-bearish)_9%,transparent)] text-signal-bearish",
-};
 
 /**
  * Proof two: one call on each stock you own. The example portfolio from My stocks (/portfolio), with the same
@@ -72,7 +66,7 @@ export async function OnePlace() {
   const columns = (["Buy more", "Keep", "Sell some"] as PlainCall[]).map((call) => {
     const own = view.rows
       .filter((row) => row.call === call)
-      .map((row) => ({ ticker: row.ticker, dayPct: row.dayPct, reason: reasonOf(row.line) ?? reasonOf(byTicker.get(row.ticker)?.call_reason) }));
+      .map((row) => ({ ticker: row.ticker, price: row.price, dayPct: row.dayPct, reason: reasonOf(row.line) ?? reasonOf(byTicker.get(row.ticker)?.call_reason) }));
     // A filler's reason must point the way of its call: "sales grew 36%" under Sell some reads as the opposite.
     const agrees = (reason: string | null | undefined) =>
       !reason ? false : call === "Buy more" ? GOOD_WORDS.test(reason) && !BAD_WORDS.test(reason) : call === "Sell some" ? BAD_WORDS.test(reason) && !GOOD_WORDS.test(reason) : true;
@@ -80,20 +74,19 @@ export async function OnePlace() {
       .filter((row) => row.call === CALL_OF[call] && !shown.has(row.symbol) && !row.benchmark && !row.uncovered && typeof row.market_cap === "number" && agrees(row.call_reason))
       .sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))
       .slice(0, Math.max(0, 3 - own.length))
-      .map((row) => ({ ticker: row.symbol, dayPct: typeof row.day_pct === "number" ? row.day_pct : null, reason: reasonOf(row.call_reason) }));
+      .map((row) => ({ ticker: row.symbol, price: typeof row.price === "number" && row.price > 0 ? row.price : null, dayPct: typeof row.day_pct === "number" ? row.day_pct : null, reason: reasonOf(row.call_reason) }));
     return { call, rows: [...own, ...fill].slice(0, 3) };
   });
   return (
     <Reveal delay={60}>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8 lg:gap-12">
         {columns.map((column) => (
-          <section key={column.call} aria-label={column.call} className="oa-surface flex min-w-0 flex-col overflow-hidden border border-oa-border bg-oa-card">
-            <h3 className={`px-4 py-3 text-[16px] font-semibold leading-6 ${CALL_HEAD[column.call]}`}>
-              {column.call}
-              <span className="ml-2 text-[13px] font-normal opacity-70">{column.rows.length}</span>
+          <section key={column.call} aria-label={column.call} className="min-w-0">
+            <h3 className="pb-4">
+              <CallPill word={column.call} />
             </h3>
             {column.rows.length ? (
-              <ul className="flex flex-col">
+              <ul className="flex flex-col border-b border-oa-border">
                 {column.rows.map((row) => {
                   const reason = row.reason;
                   return (
@@ -101,15 +94,18 @@ export async function OnePlace() {
                       <Link
                         prefetch={false}
                         href={`/stock/${encodeURIComponent(row.ticker)}`}
-                        className={`flex items-start gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-fg/20 ${CARD_HOVER}`}
+                        className={`-mx-2 flex items-start gap-3 rounded-lg px-2 py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oa-fg/20 ${ROW_HOVER}`}
                       >
-                        <StockLogo ticker={row.ticker} size={28} circle />
+                        <StockLogo ticker={row.ticker} size={32} circle />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
-                            <span className="oa-mono text-[15px] font-semibold text-oa-fg">{row.ticker}</span>
-                            {row.dayPct !== null ? <ChangeText pct={row.dayPct} className="oa-mono text-[14px] font-medium tabular-nums" /> : null}
+                            <span className="text-[17px] font-semibold tracking-[-0.02em] text-oa-fg">{row.ticker}</span>
+                            <span className="flex shrink-0 items-baseline gap-2 text-[14px] tabular-nums">
+                              {row.price !== null ? <span className="text-oa-fg">{fmtPrice(row.price)}</span> : null}
+                              {row.dayPct !== null ? <ChangeText pct={row.dayPct} className="font-medium tabular-nums" /> : null}
+                            </span>
                           </span>
-                          {reason ? <span className="mt-0.5 block text-pretty text-[13.5px] leading-[19px] text-oa-muted-fg">{reason}</span> : null}
+                          {reason ? <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg">{reason}</span> : null}
                         </span>
                       </Link>
                     </li>
@@ -117,12 +113,12 @@ export async function OnePlace() {
                 })}
               </ul>
             ) : (
-              <p className="border-t border-oa-border px-4 py-3 text-[13.5px] text-oa-muted-fg">Nothing here today.</p>
+              <p className="border-y border-oa-border py-4 text-[14px] text-oa-muted-fg">Nothing here today.</p>
             )}
           </section>
         ))}
       </div>
-      <p className="mt-3 text-center text-[13px] leading-5 text-oa-muted-fg">
+      <p className="mt-6 text-[13px] leading-5 text-oa-muted-fg">
         Example stocks{prices ? ` · prices from ${prices}` : ""}
       </p>
     </Reveal>

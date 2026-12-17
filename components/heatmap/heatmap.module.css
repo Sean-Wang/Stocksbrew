@@ -65,7 +65,7 @@
 .tile {
   position: absolute;
   container-type: size;
-  border: 1px solid var(--oa-card);
+  border: 1px solid var(--oa-page);
   color: var(--oa-fg);
   outline: none;
 }
@@ -119,59 +119,59 @@
 }
 
 .sym {
-  font-size: 10px;
-  line-height: 12px;
+  font-size: 11px;
+  line-height: 13px;
   font-weight: 650;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 
 .pct {
-  font-size: 10px;
-  line-height: 12px;
+  font-size: 11px;
+  line-height: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .price {
-  font-size: 10px;
-  line-height: 12px;
+  font-size: 11px;
+  line-height: 13px;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--oa-fg) 78%, transparent);
+  color: color-mix(in srgb, var(--oa-fg) 90%, transparent);
 }
 
-/* The ticker alone: as wide as its letters need at 10px, and one line tall. */
-@container (min-width: 13px) and (min-height: 14px) {
+/* The ticker alone: as wide as its letters need at 11px, and one line tall. */
+@container (min-width: 14px) and (min-height: 14px) {
   .l1 .sym {
     display: block;
   }
 }
-@container (min-width: 19px) and (min-height: 14px) {
+@container (min-width: 22px) and (min-height: 14px) {
   .l2 .sym {
     display: block;
   }
 }
-@container (min-width: 26px) and (min-height: 14px) {
+@container (min-width: 29px) and (min-height: 14px) {
   .l3 .sym {
     display: block;
   }
 }
-@container (min-width: 32px) and (min-height: 14px) {
+@container (min-width: 37px) and (min-height: 14px) {
   .l4 .sym {
     display: block;
   }
 }
-@container (min-width: 38px) and (min-height: 14px) {
+@container (min-width: 44px) and (min-height: 14px) {
   .l5 .sym {
     display: block;
   }
 }
-@container (min-width: 45px) and (min-height: 14px) {
+@container (min-width: 52px) and (min-height: 14px) {
   .l6 .sym {
     display: block;
   }
 }
 
 /* The move and the price under it, together or not at all (owner rule 4: no move without its price). */
-@container (min-width: 45px) and (min-height: 40px) {
+@container (min-width: 52px) and (min-height: 43px) {
   .sym,
   .pct,
   .price {
@@ -180,7 +180,7 @@
 }
 
 /* A wide, short tile: the price beside the move on the second line. */
-@container (min-width: 92px) and (min-height: 27px) {
+@container (min-width: 96px) and (min-height: 28px) {
   .sym,
   .pct {
     display: block;
@@ -194,7 +194,7 @@
     display: block;
   }
 }
-@container (min-height: 40px) {
+@container (min-height: 43px) {
   .line {
     flex-direction: column;
     align-items: center;
@@ -243,8 +243,8 @@
     line-height: 18px;
   }
   .price {
-    font-size: 11px;
-    line-height: 14px;
+    font-size: 12px;
+    line-height: 15px;
   }
 }
 
@@ -268,8 +268,8 @@
     line-height: 24px;
   }
   .price {
-    font-size: 13px;
-    line-height: 16px;
+    font-size: 14px;
+    line-height: 18px;
   }
 }
 
@@ -277,7 +277,7 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 .stackBlock {
   display: flex;

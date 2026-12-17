@@ -60,20 +60,12 @@ function money(value: number | null | undefined): string | null {
   return `$${(value / 1e6).toFixed(0)}M`;
 }
 
-/** One line on who did better over the year: "GS beat MS this year", "MS beat GS this year", "About level this year". */
-function yearVerdict(us: string, them: string, ours: number | null | undefined, theirs: number | null | undefined): string | null {
-  if (ours == null || theirs == null || !Number.isFinite(ours) || !Number.isFinite(theirs)) return null;
-  if (Math.abs(ours - theirs) < 3) return "About level over the past year";
-  return ours > theirs ? `${us} beat ${them} over the past year` : `${them} beat ${us} over the past year`;
-}
-
 /**
  * A rival as a card worth opening (owner, Nov 30: "richer … so this is like oh yes i should click"): its logo and
- * name, who did better over the year in words, and three figures side by side, this stock's and the rival's, the
- * better one in bold (a higher return, a lower price / earnings; company value just says the size).
+ * name, and three figures side by side, this stock's and the rival's, the better one in bold (a higher return, a lower
+ * price / earnings; company value just says the size). The whole card is the link; the row's heading says what it does.
  */
 function CompareCard({ us, ours, them, theirs, href }: { us: string; ours: FamilyFigures; them: string; theirs: FamilyFigures | undefined; href: string }) {
-  const verdict = yearVerdict(us, them, ours.ret_1y, theirs?.ret_1y);
   type CompareRow = { label: string; a: string | null; b: string | null; better: "a" | "b" | null };
   const all: CompareRow[] = [
     {
@@ -99,11 +91,13 @@ function CompareCard({ us, ours, them, theirs, href }: { us: string; ours: Famil
       <span className="flex min-w-0 items-center gap-2">
         <StockLogo ticker={them} size={28} />
         <span className="min-w-0">
-          <span className="block text-[15px] font-semibold leading-5 text-oa-fg">{`${us} vs ${them}`}</span>
+          <span className="block text-[15px] font-semibold leading-5 text-oa-fg">
+            <span className="sr-only">{`Compare ${us} with `}</span>
+            {them}
+          </span>
           {theirs?.name ? <span className="block truncate text-[12.5px] leading-4 text-oa-muted-fg">{theirs.name}</span> : null}
         </span>
       </span>
-      {verdict ? <span className="text-[13.5px] font-medium leading-5 text-oa-fg">{verdict}</span> : null}
       {rows.length ? (
         <span className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-1 text-[13px] leading-5">
           <span />
@@ -118,7 +112,6 @@ function CompareCard({ us, ours, them, theirs, href }: { us: string; ours: Famil
           ))}
         </span>
       ) : null}
-      <span className="mt-auto text-[13px] font-medium text-oa-primary group-hover:underline">{`Compare side by side →`}</span>
     </AppLink>
   );
 }
@@ -208,11 +201,17 @@ export async function StockFamilyLinks({ ticker }: { ticker: string }) {
     <section aria-label={`More on ${upper}`} className="mx-auto flex w-full max-w-[84rem] flex-col gap-4 px-2 pb-10 sm:px-6 lg:pb-8">
       {compare.length ? (
         <div className="min-w-0">
-          <h2 className="mb-2 px-1 text-[15px] font-semibold leading-5 text-oa-fg">{`Compare ${upper} with`}</h2>
+          <header className="mb-2 flex items-baseline justify-between gap-3 px-1">
+            <h2 className="text-[15px] font-semibold leading-5 text-oa-fg">{`Compare ${upper} with`}</h2>
+            <AppLink href={`/compare?symbols=${[upper, ...compare.map((item) => item.other)].map(encodeURIComponent).join(",")}`} className="shrink-0 text-[13px] font-medium text-oa-primary outline-none hover:underline focus-visible:underline">
+              {compare.length > 1 ? "Compare all side by side" : "Compare side by side"}
+            </AppLink>
+          </header>
           {/* A row of cards on a wide screen; a sideways row on a phone. */}
           <ul className="flex snap-x gap-3 overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-3 md:overflow-visible">
             {compare.map((item) => (
-              <li key={item.other} className="w-[80%] shrink-0 snap-start md:w-auto">
+              // `relative`: the card's sr-only words are absolutely placed. Without it they escape the row and widen the page.
+              <li key={item.other} className="relative w-[80%] shrink-0 snap-start md:w-auto">
                 <CompareCard us={upper} ours={ours} them={item.other} theirs={family.figures?.[item.other]} href={item.href} />
               </li>
             ))}

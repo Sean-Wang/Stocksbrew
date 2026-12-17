@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MARKETING_LINKS, PLACES, isMarketingPath, myStocksViewOf, placeFor, sectionFor, sectionsNow, stripCurrent, stripItems, stripOrder, trailFor } from "@/components/oa/nav-items";
+import { MARKETING_LINKS, PLACES, SIDEBAR_EXPLORE, SIDEBAR_PLACES, isMarketingPath, myStocksViewOf, placeFor, sectionFor, sectionsNow, sidebarState, stripCurrent, stripItems, stripOrder, trailFor } from "@/components/oa/nav-items";
 
 const place = (path: string) => placeFor(path)?.label ?? null;
 const sectionOf = (path: string) => sectionFor(path)?.label ?? null;
@@ -103,6 +103,37 @@ describe("placeFor and sectionFor", () => {
   it("does not light a place on a path that only shares its first letters", () => {
     expect(place("/newsletter")).toBeNull();
     expect(place("/stockholm")).toBeNull();
+  });
+});
+
+describe("the sidebar", () => {
+  it("keeps four places on top and five pages under Explore, none twice", () => {
+    expect(SIDEBAR_PLACES.map((item) => item.label)).toEqual(["Your agent", "Today", "My stocks", "Research"]);
+    expect(SIDEBAR_EXPLORE.map((item) => item.label)).toEqual(["Markets", "News", "Calendar", "Compare", "Investors"]);
+  });
+
+  it("lights one row and lists the place's other pages", () => {
+    const screener = sidebarState("/screener");
+    expect(screener.lit).toBe("/screener");
+    expect(screener.section?.label).toBe("Find stocks");
+    expect(screener.children.map((item) => item.label)).not.toContain("Markets");
+    expect(sidebarState("/markets/crypto/BTC")).toEqual({ lit: "/markets", section: null, children: [] });
+    expect(sidebarState("/calendar/earnings/NVDA").lit).toBe("/calendar");
+    expect(sidebarState("/insiders/NVDA")).toMatchObject({ lit: "/follow", section: { label: "Insiders" } });
+  });
+
+  it("lights Research alone on a stock, and nothing outside the places", () => {
+    expect(sidebarState("/stock/AVGO")).toEqual({ lit: "/screener", section: null, children: [] });
+    expect(sidebarState("/profile").lit).toBeNull();
+  });
+
+  it("reaches every page of every place, from its own row or from Explore", () => {
+    for (const item of PLACES.flatMap((entry) => entry.sections)) {
+      const state = sidebarState(item.href, true);
+      const reachable = state.lit === item.href || state.children.some((child) => child.href === item.href);
+      expect(reachable, item.href).toBe(true);
+    }
+    expect(sidebarState("/briefing", false).children.some((item) => item.href === "/premarket")).toBe(false);
   });
 });
 

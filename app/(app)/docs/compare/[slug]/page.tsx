@@ -67,13 +67,13 @@ export default function DocsComparePage({ params }: Props) {
       />
       <article>
         <Crumbs items={[{ label: "Docs", href: "/docs" }, { label: "Comparisons", href: "/docs/compare" }, { label: page.competitorName }]} />
-        <header className="mb-6">
-          <h1 className="text-balance text-[28px] font-medium leading-[1.15] tracking-tight text-oa-fg sm:text-[34px]">{page.title}</h1>
+        <header className="mb-8">
+          <h1 className="text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.042em] text-oa-fg sm:text-[44px] sm:leading-[1.05]">{page.title}</h1>
           {/* The answer first, in one paragraph: who each is for, then what each costs and one thing we do worse. */}
-          <p className="mt-3 text-pretty text-[17px] leading-7 text-oa-muted-fg">
+          <p className="mt-4 text-pretty text-[18px] leading-7 text-oa-muted-fg">
             {answer.who} <span className="mt-2 block">{answer.cost}</span>
           </p>
-          <p className="oa-mono mt-3 text-[11.5px] leading-4 text-oa-muted-fg">
+          <p className="mt-4 text-[12.5px] leading-4 text-oa-muted-fg">
             Written by stocksbrew · desk research from official pages · no affiliate links
             {pricesChecked ? ` · ${page.competitorName} prices checked ${fmtDay(pricesChecked, true)}` : ` · ${page.competitorName} prices not checked`}
           </p>
@@ -109,13 +109,13 @@ export default function DocsComparePage({ params }: Props) {
         <h2 id="who-each-is-for" className={`${H2} !mt-0 !border-t-0 !pt-0`}>
           Who each is for
         </h2>
-        <dl className="oa-surface mt-3 border border-oa-border bg-oa-card">
+        <dl className="mt-3 border-y border-oa-border">
           {[
             ["stocksbrew fits when", page.stocksbrewBestFor],
             [`${page.competitorName} fits when`, page.competitorBestFor],
             ["Using both", page.bothScenario],
           ].map(([term, text]) => (
-            <div key={term} className="grid gap-x-5 gap-y-0.5 border-b border-oa-border px-4 py-3 last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)]">
+            <div key={term} className="grid gap-x-5 gap-y-0.5 border-b border-oa-border py-3.5 last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)]">
               <dt className="oa-caption pt-0.5">{term}</dt>
               <dd className="text-pretty text-[15px] leading-6 text-oa-fg/90">{text}</dd>
             </div>
@@ -153,12 +153,12 @@ export default function DocsComparePage({ params }: Props) {
         <h2 id="strengths" className={H2}>
           Where each is stronger
         </h2>
-        <div className="oa-surface mt-3 grid border border-oa-border bg-oa-card sm:grid-cols-2">
+        <div className="mt-3 grid border-y border-oa-border sm:grid-cols-2">
           {[
             [page.competitorName, page.competitorStrengths],
             ["stocksbrew", page.stocksbrewStrengths],
           ].map(([name, items], index) => (
-            <div key={name as string} className={`px-4 py-3 ${index === 0 ? "border-b border-oa-border sm:border-b-0 sm:border-r" : ""}`}>
+            <div key={name as string} className={`py-4 ${index === 0 ? "border-b border-oa-border sm:border-b-0 sm:border-r sm:pr-6" : "sm:pl-6"}`}>
               <p className="oa-caption mb-1.5">{name as string}</p>
               <ul className="flex flex-col gap-1.5">
                 {(items as string[]).map((item) => (
@@ -175,10 +175,10 @@ export default function DocsComparePage({ params }: Props) {
         <h2 id="a-week" className={H2}>
           A week with stocksbrew
         </h2>
-        <ol className="oa-surface mt-3 border border-oa-border bg-oa-card">
+        <ol className="mt-3 border-y border-oa-border">
           {page.workflow.map((step, index) => (
-            <li key={step.title} className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-b border-oa-border px-4 py-3 last:border-b-0">
-              <span className="oa-mono pt-0.5 text-[13px] tabular-nums text-oa-label">{String(index + 1).padStart(2, "0")}</span>
+            <li key={step.title} className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-b border-oa-border py-3.5 last:border-b-0">
+              <span className="pt-0.5 text-[14px] tabular-nums text-oa-muted-fg">{index + 1}</span>
               <div>
                 <p className="text-[15.5px] font-medium leading-6 text-oa-fg">{step.title}</p>
                 <p className="mt-0.5 text-pretty text-[15px] leading-6 text-oa-fg/85">{step.body}</p>
@@ -203,10 +203,10 @@ export default function DocsComparePage({ params }: Props) {
           <h2 id="more" className="oa-label mb-2">
             More reading
           </h2>
-          <ul className="oa-surface border border-oa-border bg-oa-card">
+          <ul className="border-y border-oa-border">
             {[...related.compares.map((link) => ({ ...link, href: movedCompareHref(link.href) })), ...related.blogs].map((link) => (
               <li key={link.href} className="border-b border-oa-border last:border-b-0">
-                <AppLink href={link.href} className={`block px-4 py-2 text-[14.5px] font-medium text-oa-fg hover:bg-oa-accent hover:underline ${FOCUS}`}>
+                <AppLink href={link.href} className={`block px-2 py-2.5 text-[14.5px] font-medium text-oa-fg hover:bg-oa-accent hover:underline ${FOCUS}`}>
                   {link.label}
                 </AppLink>
               </li>

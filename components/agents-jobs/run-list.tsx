@@ -13,17 +13,17 @@ export type RunRow = AgentEvaluation & { key: string; day: string; ran_at?: stri
 const NUM = "oa-mono tabular-nums";
 
 const CHIP: Record<AgentVerdict, string> = {
-  act: "border-[color:color-mix(in_srgb,var(--oa-primary)_55%,transparent)] bg-[color:color-mix(in_srgb,var(--oa-primary)_12%,transparent)] text-oa-primary",
-  look: "border-[color:color-mix(in_srgb,var(--oa-fg)_30%,transparent)] bg-oa-card text-oa-fg",
-  quiet: "border-oa-border bg-oa-bg text-oa-muted-fg",
-  blocked: "border-dashed border-[color:color-mix(in_srgb,var(--oa-fg)_30%,transparent)] bg-transparent text-oa-muted-fg",
+  act: "oa-tag-primary",
+  look: "border-transparent bg-oa-secondary text-oa-fg",
+  quiet: "border-transparent bg-oa-secondary text-oa-muted-fg",
+  blocked: "border-dashed border-oa-border-strong text-oa-muted-fg",
 };
 
 /** The verdict in human words. The same four words everywhere on the page. */
 export function VerdictChip({ verdict, className = "" }: { verdict: AgentVerdict; className?: string }) {
   return (
     <span
-      className={`oa-mono inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded border px-1.5 text-[11.5px] font-medium uppercase tracking-[0.04em] ${CHIP[verdict]} ${className}`}
+      className={`oa-tag text-[12px] ${CHIP[verdict]} ${className}`}
     >
       {VERDICT_LABEL[verdict]}
     </span>
@@ -55,14 +55,14 @@ function StockRows({ view }: { view: RunView }) {
     unlistedDates > 0 ? `${unlistedDates} more ${unlistedDates === 1 ? "report" : "reports"}` : "",
   ].filter(Boolean);
   return (
-    <div className="overflow-hidden rounded-lg border border-oa-border bg-oa-card">
+    <div className="min-w-0 border-y border-oa-border">
       <ul className="scrollbar-hide max-h-[27rem] divide-y divide-oa-border overflow-y-auto">
         {view.rows.map((row) => (
           <li key={row.ticker}>
             <Link
               href={`/stock/${encodeURIComponent(row.ticker)}`}
               prefetch={false}
-              className="grid min-h-[52px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent"
+              className="grid min-h-[52px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-2 outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent"
             >
               <StockLogo ticker={row.ticker} size={28} atOnce />
               <span className="min-w-0">
@@ -91,7 +91,7 @@ function StockRows({ view }: { view: RunView }) {
         ))}
       </ul>
       {more.length > 0 ? (
-        <p className="border-t border-oa-border px-3 py-1.5 text-[12.5px] text-oa-muted-fg">
+        <p className="border-t border-oa-border px-2 py-2 text-[12.5px] text-oa-muted-fg">
           {more.join(" and ")} not listed
         </p>
       ) : null}
@@ -108,15 +108,15 @@ export function RunReport({ view, showHeadline = true }: { view: RunView; showHe
     <div className="grid min-w-0 gap-2.5">
       {showHeadline ? (
         <div>
-          {runLead(view) ? <p className="text-pretty text-[15px] font-medium leading-[22px] text-oa-fg">{runLead(view)}</p> : null}
+          {runLead(view) ? <p className="text-pretty text-[16px] font-semibold leading-[22px] tracking-[-0.015em] text-oa-fg">{runLead(view)}</p> : null}
           <p className="mt-0.5 text-pretty text-[14px] leading-5 text-oa-muted-fg">{view.todo}</p>
         </div>
       ) : null}
       {view.rows.length > 0 ? <StockRows view={view} /> : null}
       {view.notes.length > 0 ? (
-        <ul className="divide-y divide-oa-border overflow-hidden rounded-lg border border-oa-border bg-oa-card">
+        <ul className="divide-y divide-oa-border border-y border-oa-border">
           {view.notes.map((note, index) => (
-            <li key={`${note.title}-${index}`} className="px-3 py-2 text-[13.5px] leading-5">
+            <li key={`${note.title}-${index}`} className="px-2 py-2.5 text-[14px] leading-5">
               <p className="font-medium text-oa-fg">
                 {note.url ? (
                   <AppLink
@@ -135,7 +135,7 @@ export function RunReport({ view, showHeadline = true }: { view: RunView; showHe
           ))}
         </ul>
       ) : null}
-      <p className="oa-mono text-[11.5px] leading-4 text-oa-muted-fg">{view.asOf}</p>
+      <p className="oa-mono text-[12px] leading-4 text-oa-muted-fg">{view.asOf}</p>
     </div>
   );
 }
@@ -194,7 +194,7 @@ export function RunList({
         <button
           type="button"
           onClick={() => setAll(true)}
-          className="w-full cursor-pointer border-t border-oa-border px-4 py-2 text-left text-[13px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
+          className="w-full cursor-pointer min-h-11 border-t border-oa-border px-3.5 py-2 text-left text-[13.5px] font-medium text-oa-primary outline-none hover:underline focus-visible:underline sm:px-4"
         >
           Show all {runs.length} runs
         </button>

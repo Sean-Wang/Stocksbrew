@@ -15,7 +15,7 @@ import { marketDateIso } from "@/lib/premarket-shared";
 import type { DayExplain } from "./explain";
 
 /**
- * The week as two lines, the portfolio and the S&P 500, each as percent from
+ * The week as two lines, the portfolio (solid) and the S&P 500 (dashed), each as percent from
  * the close before Monday. Six fixed slots (that close, then Monday to
  * Friday), so a week still running shows the days it has left. The gap
  * between the two at the last close is labelled at the end. Hover or drag for
@@ -216,13 +216,13 @@ export function WeekChart({
     <div className={`${SERIES_VARS} min-w-0`}>
       <div className="mb-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-oa-fg">
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-[var(--series-a)]" />
+          <span aria-hidden="true" className="h-0.5 w-5 rounded-full bg-[var(--series-a)]" />
           {portfolioName}
           <span className="oa-mono tabular-nums text-oa-muted-fg">{signedPct(end.portfolio)}</span>
         </span>
         {end.market !== null ? (
           <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-[var(--series-b)]" />
+            <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-[var(--series-b)]" />
             S&amp;P 500
             <span className="oa-mono tabular-nums text-oa-muted-fg">{signedPct(end.market)}</span>
           </span>
@@ -276,7 +276,7 @@ export function WeekChart({
             );
           })}
           {end.market !== null ? (
-            <path d={path((point) => point.market)} fill="none" stroke="var(--series-b)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            <path d={path((point) => point.market)} fill="none" stroke="var(--series-b)" strokeWidth="2" strokeDasharray="6 4" strokeLinejoin="round" />
           ) : null}
           <path d={path((point) => point.portfolio)} fill="none" stroke="var(--series-a)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
 

@@ -109,7 +109,7 @@ export function DataTable({
                     scope="col"
                     title={column.hint}
                     aria-sort={active ? (sort?.dir === "asc" ? "ascending" : "descending") : undefined}
-                    className={`oa-caption h-9 whitespace-nowrap border-b border-oa-border bg-oa-bg ${compact ? "px-1.5" : "px-2"} py-0 first:pl-4 last:pr-4 ${align} ${hideClass(column)} ${stickyHeader || scrolls ? "sticky top-0 z-[1]" : ""}`}
+                    className={`oa-caption h-9 whitespace-nowrap border-b border-oa-border bg-oa-card ${compact ? "px-1.5" : "px-2"} py-0 first:pl-4 last:pr-4 ${align} ${hideClass(column)} ${stickyHeader || scrolls ? "sticky top-0 z-[1]" : ""}`}
                   >
                     {/* A wide-only column is not a sort: sorted by it, a narrower screen would order rows by a column it hides. */}
                     {column.sortable === false || column.wideOnly ? (
@@ -124,9 +124,10 @@ export function DataTable({
                               : { id: column.id, dir: column.align === "right" ? "desc" : "asc" },
                           )
                         }
-                        className={`inline-flex items-center gap-1 uppercase tracking-[inherit] outline-none hover:text-oa-fg focus-visible:underline ${
-                          active ? "text-oa-fg" : ""
-                        }`}
+                        // The arrow sits inside a right-aligned label, so the words end where the figures under them do.
+                        className={`inline-flex items-center gap-1 rounded outline-none hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
+                          column.align === "right" ? "flex-row-reverse" : ""
+                        } ${active ? "text-oa-fg" : ""}`}
                       >
                         {column.label}
                         <span aria-hidden="true" className={active ? "" : "opacity-0"}>
@@ -174,7 +175,7 @@ export function DataTable({
           <button
             type="button"
             onClick={() => setShown((count) => count + pageSize)}
-            className="rounded-md px-3 py-1 text-[14px] font-medium text-oa-muted-fg outline-none hover:bg-oa-accent hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
+            className="min-h-9 rounded-lg px-3 py-1 text-[14px] font-medium text-oa-muted-fg outline-none hover:bg-oa-accent hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
           >
             Show {Math.min(pageSize, sorted.length - shown)} more of {sorted.length - shown}
           </button>

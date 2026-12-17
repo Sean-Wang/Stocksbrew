@@ -21,7 +21,7 @@ export function Bar({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded bg-oa-accent motion-reduce:animate-none ${className}`} />;
 }
 
-/** A panel with its title strip and `rows` dense rows. The strip is the same 44px the real Panel uses. */
+/** A panel with its title and `rows` dense rows. The title row is the same 45px the real Panel uses. */
 export function PanelGhost({
   rows,
   lines = 1,
@@ -34,7 +34,7 @@ export function PanelGhost({
 }) {
   return (
     <div className={`oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card ${className}`}>
-      <div className="flex min-h-11 items-center border-b border-oa-border px-4 py-2">
+      <div className="flex min-h-[45px] items-center px-4 pb-1.5 pt-2.5">
         <Bar className="h-3 w-28" />
       </div>
       {Array.from({ length: rows }, (_, index) => (
@@ -61,8 +61,8 @@ export function PanelGhost({
 export function PageHeadGhost({ lede = 1, meta = false }: { lede?: number; label?: boolean; meta?: boolean }) {
   return (
     <div className="mb-3 px-2 sm:mb-4 sm:px-0">
-      <div className="flex h-6 items-center justify-between gap-4 sm:h-7">
-        <Bar className="h-5 w-[22rem] max-w-[70%]" />
+      <div className="flex h-7 items-center justify-between gap-4 sm:h-[34px]">
+        <Bar className="h-5 w-[22rem] max-w-[70%] sm:h-6" />
         {meta ? <Bar className="hidden h-3 w-40 sm:block" /> : null}
       </div>
       {lede > 0 ? (
@@ -77,16 +77,16 @@ export function PageHeadGhost({ lede = 1, meta = false }: { lede?: number; label
 /** StatStrip's shape: the same grid, cell padding and line heights, so the numbers land where the bars were. */
 export function StatStripGhost({ count = 4, className = "" }: { count?: number; className?: string }) {
   return (
-    <div
-      className={`oa-surface grid grid-cols-2 overflow-hidden border border-oa-border bg-oa-card sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none ${className}`}
-    >
-      {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="-mb-px -mr-px border-b border-r border-oa-border px-4 py-3">
-          <Bar className="h-3 w-16" />
-          <Bar className="mt-2 h-5 w-14" />
-          <Bar className="mt-2 h-3 w-24 max-w-full" />
-        </div>
-      ))}
+    <div className={`overflow-hidden border-y border-oa-border ${className}`}>
+      <div className="-mx-2 grid grid-cols-2 sm:-mx-4 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+        {Array.from({ length: count }, (_, index) => (
+          <div key={index} className="-mb-px -mr-px min-w-0 border-b border-r border-oa-border px-4 py-3.5">
+            <Bar className="h-3 w-16" />
+            <Bar className="mt-2 h-5 w-14" />
+            <Bar className="mt-2 h-3 w-24 max-w-full" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -165,14 +165,7 @@ export function AppPageSkeleton({
           </div>
         ) : shape === "panels" ? (
           <>
-            <div className="oa-surface grid grid-cols-2 overflow-hidden border border-oa-border bg-oa-card sm:grid-cols-4">
-              {Array.from({ length: 4 }, (_, index) => (
-                <div key={index} className="border-r border-oa-border px-4 py-3 last:border-r-0">
-                  <Bar className="h-3 w-16" />
-                  <Bar className="mt-2 h-6 w-20" />
-                </div>
-              ))}
-            </div>
+            <StatStripGhost />
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <PanelGhost rows={6} />
               <PanelGhost rows={6} />

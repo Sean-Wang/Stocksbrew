@@ -204,7 +204,7 @@ function ToolCard({ tool }: { tool: ToolReference }) {
           {route.note ? <span className="font-sans"> · {route.note.replace(/`/g, "")}</span> : null}
         </p>
         <details className="group/curl">
-          <summary className="oa-mono inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-[12px] uppercase tracking-[0.06em] text-oa-label outline-none hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] [&::-webkit-details-marker]:hidden">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-[13px] font-medium text-oa-muted-fg outline-none hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="transition-transform group-open/curl:rotate-90">›</span>
             curl example
           </summary>
@@ -272,7 +272,7 @@ export default async function DevelopersPage() {
         actions={
           <Link prefetch={false}
             href="/profile#agent-access"
-            className="inline-flex h-9 items-center rounded-lg bg-oa-primary px-3.5 text-[14px] font-medium text-oa-primary-fg outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
+            className="inline-flex h-9 items-center rounded-lg bg-oa-action px-3.5 text-[14px] font-medium text-oa-action-fg outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
           >
             Get a token
           </Link>

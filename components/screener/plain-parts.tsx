@@ -13,7 +13,7 @@ import { SectorIcon } from "@/components/oa/sector-icon";
  * range chips beside it, so a sentence's screen reads and edits like any other.
  */
 
-const CHIP = "inline-flex h-8 max-w-full items-center gap-1.5 rounded-md border border-oa-fg/70 bg-oa-card text-[13px] text-oa-fg";
+const CHIP = "inline-flex h-9 max-w-full items-center gap-1.5 rounded-lg bg-oa-secondary text-[13px] text-oa-fg sm:h-8";
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -49,7 +49,7 @@ export function SortChip({ label, dir, onFlip, onRemove }: { label: string; dir:
         type="button"
         onClick={onFlip}
         title="Flip the order"
-        className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-l-md pl-2.5 font-medium outline-none hover:text-oa-primary focus-visible:underline"
+        className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-l-lg pl-2.5 font-medium outline-none hover:text-oa-primary focus-visible:underline"
       >
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-oa-primary">
           {dir === "asc" ? <path d="M8 13V3M4 7l4-4 4 4" /> : <path d="M8 3v10M4 9l4 4 4-4" />}
@@ -68,7 +68,7 @@ export function LockedChip({ children }: { children: React.ReactNode }) {
       prefetch={false}
       href="/pricing#screener_call_filters"
       title="Screening by our call is part of Pro"
-      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-dashed border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] px-2.5 text-[13px] text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent"
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] px-2.5 text-[13px] text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent sm:h-8"
     >
       <span className="whitespace-nowrap">{children}</span>
       <ProMark />
@@ -79,7 +79,7 @@ export function LockedChip({ children }: { children: React.ReactNode }) {
 /** Words we could not turn into a filter. When nothing at all could be read, it says the table stayed as it was. */
 export function MissChip({ phrase, unchanged = false }: { phrase: string; unchanged?: boolean }) {
   return (
-    <span className="inline-flex h-8 max-w-full items-center rounded-md border border-dashed border-oa-border px-2.5 text-[13px] text-oa-muted-fg">
+    <span className="inline-flex h-9 max-w-full items-center rounded-lg border border-dashed border-oa-border-strong px-2.5 text-[13px] text-oa-muted-fg sm:h-8">
       <span className="min-w-0 truncate">
         {unchanged ? "Table unchanged: couldn't map" : "Couldn't map"} “{phrase}”
       </span>
@@ -99,7 +99,7 @@ export const PLAIN_EXAMPLES: PlainExample[] = [
 
 export function PlainExamples({ onPick, className = "" }: { onPick: (text: string) => void; className?: string }) {
   return (
-    <div className={`flex-wrap items-center gap-2 ${className}`}>
+    <div role="group" aria-label="Try one of these" className={`flex-col ${className}`}>
       {PLAIN_EXAMPLES.map((example, index) => (
         <button
           key={example.text}
@@ -108,12 +108,12 @@ export function PlainExamples({ onPick, className = "" }: { onPick: (text: strin
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(example.text)}
           // Two on a phone, where the keyboard already takes half the screen.
-          className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-oa-border bg-oa-card px-3 text-[13px] text-oa-fg outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent max-sm:h-9 ${index >= 2 ? "max-sm:hidden" : ""}`}
+          className={`flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] text-oa-fg outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent sm:h-9 ${index >= 2 ? "max-sm:hidden" : ""}`}
         >
           <span className="shrink-0 text-oa-muted-fg">
             {"kind" in example.icon ? <KindIcon name={example.icon.kind} className="size-[14px]" /> : <SectorIcon id={example.icon.sector} size={14} />}
           </span>
-          <span className="whitespace-nowrap">{example.text}</span>
+          <span className="min-w-0 truncate">{example.text}</span>
         </button>
       ))}
     </div>

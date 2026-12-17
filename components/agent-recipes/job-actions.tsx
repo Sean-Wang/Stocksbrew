@@ -85,7 +85,7 @@ export function JobActions({ id, enabled }: { id: string; enabled: boolean }) {
           {error.plan ? (
             <>
               {" "}
-              <Link prefetch={false} href="/pricing#agents" className="font-medium text-oa-primary underline underline-offset-2">
+              <Link prefetch={false} href="/pricing#agents" className="font-medium text-oa-primary hover:underline">
                 See Pro
               </Link>
             </>

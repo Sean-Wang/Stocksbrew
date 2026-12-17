@@ -40,8 +40,13 @@ export function stockSignalsInput(parts: {
   const price = fin(stock.price) && stock.price > 0 ? stock.price : null;
   const bank = isBalanceSheetFinancial({ sector: stock.sector, industry: stock.industry, ticker: stock.ticker });
   const peLive = fundamentals?.pe_ttm ?? facts?.quick_stats?.pe_ttm;
-  // The trailing P/E row as the Valuation tab shows it, with its sector's average when the scorecard has one.
-  const peRow = valuationRows({ pe: peLive, sectorMetrics: data.intelPro?.pillars?.valuation?.metrics }).find((row) => row.key === "pe");
+  // Today's P/E and the sector's current median, the two Key facts shows. The scorecard's own P/E and sector figure
+  // are from an older day, so they are never the numbers compared. They only decide who gets the comparison: a viewer
+  // whose plan opens the scorecard (`intelPro` is null otherwise), on a stock it sets against its sector. The median
+  // is of US stocks (section-data.ts).
+  const pe = fin(peLive) && peLive > 0 ? peLive : null;
+  const sectorScored = valuationRows({ sectorMetrics: data.intelPro?.pillars?.valuation?.metrics }).some((row) => row.key === "pe" && row.sector !== null);
+  const sectorPe = data.market === "US" && sectorScored && fin(data.sectorPe) && data.sectorPe > 0 ? data.sectorPe : null;
 
   // The latest report that has happened, whatever it holds: when it has no reported EPS yet, its figures are missing
   // and nothing is judged, never an older report that happens to have them (council, Nov 12). A report dated today
@@ -79,8 +84,8 @@ export function stockSignalsInput(parts: {
     ttmRevenueGrowth: facts?.financials?.revenue_growth_yoy_pct ?? null,
     roe: null,
     nii: null,
-    pe: fin(peRow?.value) ? peRow!.value : null,
-    sectorPe: fin(peRow?.sector) ? peRow!.sector : null,
+    pe,
+    sectorPe,
     peHistory: data.multiple ? { points: data.multiple.points } : null,
     target: { median: facts?.analyst_trend?.target?.median ?? null, count: facts?.analyst?.analyst_count ?? null },
     ratings: (facts?.analyst_trend?.recommendation_trend ?? [])
@@ -109,7 +114,7 @@ export function stockSignalsInput(parts: {
         ]
       : null,
     newsEvents: [],
-    self: { revenueGrowth: facts?.financials?.revenue_growth_yoy_pct ?? null, pe: fin(peLive) && peLive > 0 ? peLive : null },
+    self: { revenueGrowth: facts?.financials?.revenue_growth_yoy_pct ?? null, pe },
     // The peers the Rivals tab lists: up to eight, not the stock itself.
     peers: extras.peers
       .filter((peer) => peer.ticker !== stock.ticker)

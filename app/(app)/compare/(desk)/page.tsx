@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { CompareView } from "@/components/compare-desk/compare-view";
 import { ComparePicker } from "@/components/compare-desk/picker";
 import { LockCard } from "@/components/oa/gate";
-import { AppPage, NUM, PageHead, Panel } from "@/components/oa/kit";
+import { AppPage, NUM, PageHead } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { BasketActions } from "@/components/screener/basket-actions";
 import { LINE_COLORS } from "@/components/screener/controls";
 import { StockLogo } from "@/components/stock-logo";
@@ -36,11 +37,11 @@ function PairChip({ symbols, href }: { symbols: string[]; href: string }) {
   return (
     <AppLink
       href={href}
-      className="inline-flex h-8 shrink-0 items-center gap-2 rounded-md border border-oa-border bg-oa-card pl-1.5 pr-2.5 text-[13px] text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent"
+      className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg pl-2 pr-3 text-[14px] sm:h-9 text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent"
     >
       <span className="flex">
         {symbols.map((symbol) => (
-          <span key={symbol} className="-ml-1 rounded-full ring-2 ring-oa-card first:ml-0">
+          <span key={symbol} className="-ml-1 rounded-full ring-2 ring-oa-page first:ml-0">
             <StockLogo ticker={symbol} size={18} circle />
           </span>
         ))}
@@ -106,7 +107,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
     />
   );
   const picker = (
-    <div className={symbols.length >= 2 ? "mb-3" : "oa-surface mb-5 border border-oa-border bg-oa-card p-4"}>
+    <div className={symbols.length >= 2 ? "mb-4 px-2 sm:px-0" : "mb-8 px-2 sm:px-0"}>
       <ComparePicker symbols={symbols} directory={directory} limit={limit} proLimit={proLimit} colors={LINE_COLORS} />
     </div>
   );
@@ -143,7 +144,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
                 <AppLink href={compareHref(option.symbols.slice(0, limit))} className="flex h-full items-center gap-3 px-4 py-3.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent">
                   <span className="flex shrink-0">
                     {option.symbols.slice(0, limit).map((symbol) => (
-                      <span key={symbol} className="-ml-1.5 rounded-full ring-2 ring-oa-card first:ml-0">
+                      <span key={symbol} className="-ml-1.5 rounded-full ring-2 ring-oa-page first:ml-0">
                         <StockLogo ticker={symbol} size={26} circle />
                       </span>
                     ))}
@@ -167,7 +168,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
       {picker}
       {example ? (
         // Other pairs to open in one tap, on one line that scrolls sideways on a phone.
-        <div className="-mt-1 mb-4 flex gap-2 max-sm:-mx-2 max-sm:overflow-x-auto max-sm:px-2 sm:flex-wrap">
+        <div className="-mt-1 mb-7 flex gap-1 max-sm:-mx-2 max-sm:overflow-x-auto max-sm:px-2 sm:flex-wrap">
           {STARTERS.slice(1).map((starter) => (
             <PairChip key={starter.symbols.join()} symbols={starter.symbols.slice(0, limit)} href={compareHref(starter.symbols.slice(0, limit))} />
           ))}

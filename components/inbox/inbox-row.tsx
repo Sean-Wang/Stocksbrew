@@ -100,17 +100,17 @@ export function InboxRow({
   return (
     <li
       data-inbox-id={item.id}
-      className={`relative flex items-start gap-3 ${compact ? "py-2.5 pl-5 pr-3" : "py-3 pl-6 pr-4"} transition-colors hover:bg-oa-accent ${item.quiet ? "opacity-80" : ""}`}
+      className={`relative flex items-start gap-3 ${compact ? "py-2.5 pl-5 pr-3" : "rounded-lg py-3 pl-5 pr-2"} transition-colors hover:bg-oa-accent ${item.quiet ? "opacity-80" : ""}`}
     >
       {unread ? (
         // In its own gutter, level with the middle of the icon, never over it.
-        <span aria-hidden="true" className={`absolute ${compact ? "left-2 top-[21px]" : "left-2.5 top-[25px]"} size-1.5 rounded-full bg-oa-primary`} />
+        <span aria-hidden="true" className={`absolute ${compact ? "left-2 top-[21px]" : "left-1.5 top-[25px]"} size-1.5 rounded-full bg-oa-primary`} />
       ) : null}
       <span className="mt-0.5 flex shrink-0 items-center">
         {lead ? (
           <StockLogo ticker={lead} size={compact ? 24 : 28} atOnce />
         ) : (
-          <span className={`flex items-center justify-center rounded-md border border-oa-border bg-oa-bg text-oa-muted-fg ${compact ? "size-6" : "size-7"}`}>
+          <span className={`flex items-center justify-center rounded-md bg-oa-secondary text-oa-muted-fg ${compact ? "size-6" : "size-7"}`}>
             <NavIcon name={KIND_ICON[item.kind]} className={compact ? "size-3.5" : "size-4"} />
           </span>
         )}
@@ -234,8 +234,8 @@ export function InboxGroupRow({
     </>
   );
   return (
-    <li data-inbox-id={first.id} className={`relative flex items-start gap-3 ${compact ? "py-2.5 pl-5 pr-3" : "py-3 pl-6 pr-4"} transition-colors hover:bg-oa-accent`}>
-      {anyUnread ? <span aria-hidden="true" className={`absolute ${compact ? "left-2 top-[21px]" : "left-2.5 top-[25px]"} size-1.5 rounded-full bg-oa-primary`} /> : null}
+    <li data-inbox-id={first.id} className={`relative flex items-start gap-3 ${compact ? "py-2.5 pl-5 pr-3" : "rounded-lg py-3 pl-5 pr-2"} transition-colors hover:bg-oa-accent`}>
+      {anyUnread ? <span aria-hidden="true" className={`absolute ${compact ? "left-2 top-[21px]" : "left-1.5 top-[25px]"} size-1.5 rounded-full bg-oa-primary`} /> : null}
       <span className="mt-0.5 flex shrink-0 items-center">
         {group.ticker ? <StockLogo ticker={group.ticker} size={compact ? 24 : 28} atOnce /> : null}
       </span>

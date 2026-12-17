@@ -72,12 +72,12 @@ export type CardActions = {
 function Frame({ label, right, children, source, flush = false }: { label: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; source?: React.ReactNode; flush?: boolean }) {
   return (
     <section className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
-      <div className="flex min-h-9 items-center justify-between gap-3 border-b border-oa-border px-3.5 py-1.5">
+      <div className="flex min-h-9 items-center justify-between gap-3 px-3.5 pb-1 pt-2">
         <h3 className="oa-caption min-w-0 truncate">{label}</h3>
         {right ? <div className="flex shrink-0 items-center gap-2 text-[12.5px] text-oa-muted-fg">{right}</div> : null}
       </div>
-      <div className={flush ? "" : "p-3.5"}>{children}</div>
-      {source ? <div className="border-t border-oa-border bg-oa-bg px-3.5 py-1.5">{source}</div> : null}
+      <div className={flush ? "" : "px-3.5 pb-3.5 pt-1.5"}>{children}</div>
+      {source ? <div className="border-t border-oa-border px-3.5 py-1.5">{source}</div> : null}
     </section>
   );
 }
@@ -102,7 +102,7 @@ function Stat({ label, children, sub, mark }: { label: string; children: React.R
 
 function Th({ children, right = false, hideOnMobile = false }: { children?: React.ReactNode; right?: boolean; hideOnMobile?: boolean }) {
   return (
-    <th scope="col" className={`oa-caption whitespace-nowrap border-b border-oa-border bg-oa-bg px-2.5 py-1.5 first:pl-3.5 last:pr-3.5 ${right ? "text-right" : "text-left"} ${hideOnMobile ? "hidden sm:table-cell" : ""}`}>
+    <th scope="col" className={`oa-caption whitespace-nowrap border-b border-oa-border px-2.5 py-1.5 first:pl-3.5 last:pr-3.5 ${right ? "text-right" : "text-left"} ${hideOnMobile ? "hidden sm:table-cell" : ""}`}>
       {children}
     </th>
   );
@@ -188,7 +188,7 @@ function Quote({ card }: { card: QuoteCard }) {
       source={<SourceLine source={card.source} asOf={card.as_of} href={card.source_url} />}
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className={`${NUM} text-[26px] font-medium leading-none text-oa-fg`}>{card.price === null ? "No price" : fmtMoney(card.price)}</span>
+        <span className={`${NUM} oa-figure text-[28px] leading-none text-oa-fg`}>{card.price === null ? "No price" : fmtMoney(card.price)}</span>
         {card.day_change_pct !== null ? <Delta value={card.day_change_pct} className="text-[15px]" /> : null}
         {card.sector ? <span className="text-[13px] text-oa-muted-fg">{[card.sector, card.industry].filter(Boolean).join(" · ")}</span> : null}
       </div>

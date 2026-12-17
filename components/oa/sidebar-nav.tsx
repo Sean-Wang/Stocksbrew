@@ -1,92 +1,73 @@
 "use client";
 
+import type * as React from "react";
+
 import { IntentLink } from "@/components/oa/intent-link";
+import { NavIcon } from "@/components/oa/nav-icon";
+import { SIDEBAR_EXPLORE, SIDEBAR_PLACES, sidebarState, type NavItem, type NavPlace, type SidebarState } from "@/components/oa/nav-items";
+import { usePremarketOpen } from "@/components/oa/use-premarket-open";
 import { usePublicPathname } from "@/lib/use-public-pathname";
 
-import { NavIcon } from "@/components/oa/nav-icon";
-import { MORE_LINKS, PLACES, placeFor, sectionFor, sectionsNow, type NavItem, type NavPlace } from "@/components/oa/nav-items";
-import { usePremarketOpen } from "@/components/oa/use-premarket-open";
-
-const FOCUS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
-
-function PlaceRow({ place, active, current }: { place: NavPlace; active: boolean; current: boolean }) {
+function NavRow({ item, pathname, state }: { item: NavItem | NavPlace; pathname: string; state: SidebarState }) {
+  const lit = state.lit === item.href;
+  const open = lit && state.children.length > 0;
   return (
-    <IntentLink
-      href={place.href}
-      title={place.blurb}
-      aria-current={current ? "page" : active ? "location" : undefined}
-      className={`flex h-9 items-center gap-3 rounded-md px-3 text-[14.5px] transition-colors ${FOCUS} ${
-        active ? "font-semibold text-oa-fg" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
-      }`}
-    >
-      <NavIcon name={place.icon} className={`size-[18px] shrink-0 ${active ? "text-oa-primary" : ""}`} />
-      <span className="truncate">{place.label}</span>
-    </IntentLink>
-  );
-}
-
-function SectionRow({ item, current }: { item: NavItem; current: boolean }) {
-  return (
-    <IntentLink
-      href={item.href}
-      aria-current={current ? "page" : undefined}
-      className={`flex h-8 items-center rounded-md pl-3 pr-2 text-[14px] transition-colors ${FOCUS} ${
-        current
-          ? "bg-[color-mix(in_srgb,var(--ink)_7%,transparent)] font-medium text-oa-fg"
-          : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
-      }`}
-    >
-      <span className="truncate">{item.label}</span>
-    </IntentLink>
+    <li>
+      <IntentLink
+        href={item.href}
+        title={"blurb" in item ? item.blurb : undefined}
+        // With its pages listed below, the page itself carries aria-current="page"; this row is only the way there.
+        aria-current={lit ? (pathname === item.href && !open ? "page" : "location") : undefined}
+        data-lit={lit || undefined}
+        className="oa-side-row"
+      >
+        <NavIcon name={item.icon} className="size-[18px]" />
+        <span className="truncate">{item.label}</span>
+      </IntentLink>
+      {open ? (
+        <ul className="mb-2 ml-[21px] mt-1.5 flex flex-col gap-px border-l border-oa-border">
+          {state.children.map((sub, index) => {
+            const heading = sub.group && sub.group !== state.children[index - 1]?.group ? sub.group : null;
+            const current = sub.href === state.section?.href;
+            return (
+              <li key={sub.href}>
+                {/* A group label, not a link (owner, Nov 11: "feels like I can click them"). */}
+                {heading ? <p className="select-none pb-1 pl-3 pt-3.5 text-[12px] font-medium leading-4 text-oa-muted-fg">{heading}</p> : null}
+                <IntentLink href={sub.href} aria-current={current ? (pathname === sub.href ? "page" : "location") : undefined} className="oa-side-sub">
+                  <span className="truncate">{sub.label}</span>
+                </IntentLink>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </li>
   );
 }
 
 /**
- * The sidebar's link list: the five places, and under the one you are in,
- * its pages. A stock page lights Research with no page under it lit (the
- * stock is its own page); the trail above the stock's name says the rest.
+ * The sidebar's links: the places, the Explore pages, then the person's own stocks. Exactly one row is lit, and a
+ * place lists its pages only while you are on one of them (nav-items.ts sidebarState).
  */
-export function SidebarNav() {
+export function SidebarNav({ watchlist }: { watchlist?: React.ReactNode }) {
   const pathname = usePublicPathname() ?? "/";
-  const premarketOpen = usePremarketOpen();
-  const place = placeFor(pathname);
-  const current = sectionFor(pathname, place);
+  const state = sidebarState(pathname, usePremarketOpen());
   return (
-    <nav aria-label="Site" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3">
-      <ul className="flex flex-col gap-0.5">
-        {PLACES.map((item) => {
-          const active = item === place;
-          const sections = sectionsNow(item.sections, premarketOpen);
-          const showSections = active && sections.length > 1;
-          return (
-            <li key={item.href}>
-              <PlaceRow place={item} active={active} current={active && !showSections && pathname === item.href} />
-              {showSections ? (
-                <ul className="mb-2 ml-[21px] mt-0.5 flex flex-col gap-px border-l border-oa-border pl-2">
-                  {sections.map((sub, index) => {
-                    const heading = sub.group && sub.group !== sections[index - 1]?.group ? sub.group : null;
-                    return (
-                      <li key={sub.href}>
-                        {/* A group label, not a link (owner, Nov 11: "feels like I can click them"): small capitals, quieter than any row. */}
-                        {heading ? <p className="select-none px-3 pb-1 text-[10px] font-semibold uppercase leading-4 tracking-[0.1em] text-oa-muted-fg opacity-70 pt-3.5">{heading}</p> : null}
-                        <SectionRow item={sub} current={sub === current} />
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 px-3 pt-4 text-[13px] leading-5">
-        {MORE_LINKS.map((item) => (
-          <IntentLink key={item.href} href={item.href} className={`rounded text-oa-muted-fg hover:text-oa-fg ${FOCUS}`}>
-            {item.label}
-          </IntentLink>
-        ))}
-      </div>
-    </nav>
+    <div className="oa-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2">
+      <nav aria-label="Site">
+        <ul className="flex flex-col gap-[3px]">
+          {SIDEBAR_PLACES.map((item) => (
+            <NavRow key={item.href} item={item} pathname={pathname} state={state} />
+          ))}
+        </ul>
+        <p className="select-none pb-2 pl-3 pt-5 text-[12.5px] font-medium leading-5 text-oa-muted-fg">Explore</p>
+        <ul className="flex flex-col gap-[3px]">
+          {SIDEBAR_EXPLORE.map((item) => (
+            <NavRow key={item.href} item={item} pathname={pathname} state={state} />
+          ))}
+        </ul>
+      </nav>
+      {watchlist}
+    </div>
   );
 }

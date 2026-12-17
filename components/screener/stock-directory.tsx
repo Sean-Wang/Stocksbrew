@@ -47,12 +47,12 @@ export function StockDirectory({ groups }: { groups: DirectoryGroup[] }) {
     if (name) link.title = name;
   };
   return (
-    <div className="flex flex-col gap-4 border-t border-oa-border p-4" onPointerOver={nameOnHover}>
+    <div className="flex flex-col gap-5 border-t border-oa-border px-2 py-4 sm:px-0" onPointerOver={nameOnHover}>
       {groups.map((group) => {
         const lines = group.stocks ? group.stocks.split("\n") : [];
         return (
           <section key={group.slug}>
-            <h3 className="oa-caption mb-1.5">
+            <h3 className="mb-1.5 text-[14px] font-semibold leading-5 text-oa-fg">
               {group.linked ? (
                 <Link prefetch={false} href={`/screener?sector=${group.slug}`} className="hover:underline">
                   {group.name}
@@ -60,7 +60,7 @@ export function StockDirectory({ groups }: { groups: DirectoryGroup[] }) {
               ) : (
                 group.name
               )}{" "}
-              <span className="text-oa-muted-fg">{lines.length}</span>
+              <span className="font-normal text-oa-muted-fg">{lines.length}</span>
             </h3>
             <ul className="sd-list">
               {lines.map((line) => {

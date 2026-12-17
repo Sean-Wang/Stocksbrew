@@ -22,7 +22,7 @@ export const BEFORE_WORDS: Record<RangeId, string> = {
 
 export function RangePicker({ current }: { current: RangeId }) {
   return (
-    <nav aria-label="Range" className="inline-flex h-9 shrink-0 items-stretch rounded-md border border-oa-border bg-oa-bg p-0.5 lg:h-8">
+    <nav aria-label="Range" className="inline-flex h-9 shrink-0 items-stretch gap-0.5 lg:h-8">
       {(Object.keys(RANGE_WORDS) as RangeId[]).map((id) => (
         <Link
           key={id}
@@ -30,8 +30,8 @@ export function RangePicker({ current }: { current: RangeId }) {
           prefetch={false}
           replace
           aria-current={id === current ? "page" : undefined}
-          className={`inline-flex items-center rounded px-2.5 text-[13.5px] transition-colors ${
-            id === current ? "bg-oa-card font-medium text-oa-fg shadow-[0_0_0_1px_var(--oa-border)]" : "text-oa-muted-fg hover:text-oa-fg"
+          className={`inline-flex items-center rounded-[7px] px-2.5 text-[13.5px] transition-colors ${
+            id === current ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
           }`}
         >
           {RANGE_WORDS[id]}

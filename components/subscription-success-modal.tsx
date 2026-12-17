@@ -39,15 +39,24 @@ export function SubscriptionSuccessModal({ open, subscriptionId }: Props) {
     setVisible(true);
   }, [open, storageKey, subscriptionId]);
 
+  useEffect(() => {
+    if (!visible) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setVisible(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [visible]);
+
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 px-4 py-8 overflow-y-auto">
-      <div className="relative my-auto w-full max-w-[680px] rounded-3xl border border-[var(--oa-border)] bg-oa-card p-6 md:p-7 shadow-[0_30px_90px_rgba(17,24,39,0.30)]">
+    <div role="dialog" aria-modal="true" aria-label="Welcome to Pro" className="oa-app fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/40 px-4 py-8 dark:bg-black/65">
+      <div className="relative my-auto w-full max-w-[680px] rounded-xl border border-oa-border-strong bg-oa-card p-6 md:p-7 shadow-[0_24px_64px_-20px_rgba(0,0,0,0.4)]">
         <button
           type="button"
           onClick={() => setVisible(false)}
-          className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--oa-border)] text-[var(--oa-muted-fg)] hover:bg-[#f8f9fa]"
+          className="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-lg text-oa-muted-fg outline-none transition-colors hover:bg-oa-accent hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-oa-ring"
           aria-label="Close welcome modal"
         >
           <AnimatedIcon name="close" size={18} className="text-[18px]" />

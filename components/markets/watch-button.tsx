@@ -74,10 +74,10 @@ export function WatchButton({ assetId, label }: { assetId: string; label: string
         disabled={busy || state === "unknown"}
         aria-pressed={on}
         aria-label={on ? `Stop watching ${label}` : `Watch ${label}`}
-        className={`oa-mono inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-[12.5px] uppercase tracking-[0.06em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring disabled:cursor-default disabled:opacity-60 ${
+        className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 text-[13px] font-medium outline-none sm:h-9 transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring disabled:cursor-default disabled:opacity-60 ${
           on
-            ? "border-oa-border bg-oa-bg text-oa-fg hover:border-oa-fg/40"
-            : "border-oa-primary bg-oa-primary text-oa-primary-fg hover:brightness-110"
+            ? "border-[var(--oa-border-strong)] text-oa-fg hover:bg-oa-accent"
+            : "border-oa-primary bg-oa-primary text-oa-primary-fg hover:opacity-90"
         }`}
       >
         <span aria-hidden="true">{on ? "✓" : "+"}</span>

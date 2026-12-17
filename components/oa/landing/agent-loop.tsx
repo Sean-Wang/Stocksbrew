@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Bar } from "@/components/oa/kit/skeleton";
+import { Verdict } from "@/components/oa/kit/tone";
 import { NavIcon } from "@/components/oa/nav-icon";
 import type { NavIcon as NavIconName } from "@/components/oa/nav-items";
 import { Reveal } from "@/components/reveal";
@@ -34,16 +35,17 @@ const STRIP_TITLE = (
 const HEAD_HREF = "/agent";
 const HEAD_LINK = "Try it on your stocks";
 
-const CARD = "oa-surface border border-oa-border bg-oa-card";
-const STEP = "relative flex min-w-0 gap-3 px-4 py-3.5 sm:px-5 lg:flex-col lg:gap-3 lg:py-5 lg:pl-0 lg:pr-5";
-const WORDS = "truncate text-[14.5px] font-medium leading-[21px] text-oa-fg";
+/** The case sits straight on the page, between two lines. */
+const CARD = "border-y border-oa-border";
+const STEP = "relative flex min-w-0 gap-4 py-4 lg:flex-col lg:gap-4 lg:py-7 lg:pr-6";
+const WORDS = "truncate text-[16px] font-semibold leading-[22px] tracking-[-0.02em] text-oa-fg";
 const BODY = "mt-1.5 min-w-0 lg:mt-2";
 const SMALL = "text-[12.5px] leading-[18px] text-oa-muted-fg";
-const FIGURE = "oa-mono text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums";
+const FIGURE = "oa-figure text-[34px] leading-[1.15]";
 
 function StepIcon({ name }: { name: NavIconName }) {
   return (
-    <span aria-hidden="true" className="relative z-[1] inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-oa-border bg-oa-bg text-oa-primary">
+    <span aria-hidden="true" className="relative z-[1] inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-oa-border bg-oa-page text-oa-primary">
       <NavIcon name={name} className="size-[17px]" />
     </span>
   );
@@ -53,8 +55,8 @@ function StepIcon({ name }: { name: NavIconName }) {
 function Connector() {
   return (
     <>
-      <span aria-hidden="true" className="absolute -bottom-3.5 left-[calc(1rem+15.5px)] top-12 w-px bg-oa-border sm:left-[calc(1.25rem+15.5px)] lg:hidden" />
-      <span aria-hidden="true" className="absolute left-8 right-0 top-[2.25rem] hidden h-px bg-oa-border lg:block" />
+      <span aria-hidden="true" className="absolute -bottom-4 left-[15.5px] top-12 w-px bg-oa-border lg:hidden" />
+      <span aria-hidden="true" className="absolute left-8 right-0 top-[2.75rem] hidden h-px bg-oa-border lg:block" />
     </>
   );
 }
@@ -105,14 +107,14 @@ function AskedStep({ loop }: { loop: AgentLoop }) {
   return (
     <Step icon="ask" words="You asked">
       {/* The agent's rule in a person's words, from its saved trigger: not quoted, since it is not the typed text. */}
-      <p className="w-fit max-w-full text-pretty rounded-2xl rounded-bl-md bg-oa-primary/[.13] px-3 py-2 text-[14px] leading-5 text-oa-fg" title={`Saved as “${loop.asked.name}”`}>
+      <p className="w-fit max-w-full text-pretty rounded-xl rounded-bl-[4px] bg-oa-secondary px-3 py-2 text-[14px] leading-5 text-oa-fg" title={`Saved as “${loop.asked.name}”`}>
         {text.replace(/\.$/, "")}
       </p>
       {tickers.length > 0 ? (
         <div className="mt-2.5 flex items-center gap-2" title={`Watching ${tickers.join(", ")}`}>
           <span aria-hidden="true" className="flex -space-x-1.5">
             {tickers.slice(0, 7).map((ticker) => (
-              <StockLogo key={ticker} ticker={ticker} size={20} circle atOnce className="ring-2 ring-oa-card" />
+              <StockLogo key={ticker} ticker={ticker} size={20} circle atOnce className="ring-2 ring-oa-page" />
             ))}
           </span>
           <span className={SMALL}>
@@ -156,7 +158,7 @@ function WatchedStep({ loop }: { loop: AgentLoop }) {
               <span
                 aria-hidden="true"
                 className={`block size-[15px] rounded-full border-2 ${
-                  entry.next ? "border-dashed border-oa-muted-fg bg-oa-card" : entry.found ? "border-oa-primary bg-oa-primary" : "border-oa-border bg-oa-card"
+                  entry.next ? "border-dashed border-oa-muted-fg bg-oa-page" : entry.found ? "border-oa-primary bg-oa-primary" : "border-oa-border-strong bg-oa-page"
                 }`}
               />
               <span className={`oa-mono text-[11px] leading-[14px] tabular-nums ${entry.next ? "text-oa-fg" : "text-oa-muted-fg"}`}>
@@ -225,10 +227,10 @@ function DecidedStep({ loop, last = false }: { loop: AgentLoop; last?: boolean }
   const { decided } = loop;
   return (
     <Step icon="agents" words="It decided" last={last}>
-      <div className="flex w-fit max-w-full items-start gap-2 rounded-xl border border-oa-border bg-oa-bg px-2.5 py-2" title={stampWords(decided.toldAt)}>
+      <div className="flex w-fit max-w-full items-start gap-2" title={stampWords(decided.toldAt)}>
         <NavIcon name="alerts" className="mt-0.5 size-[14px] shrink-0 text-oa-primary" />
         <span className="min-w-0">
-          <span className="block text-pretty text-[13px] font-medium leading-[18px] text-oa-fg">
+          <span className="block text-pretty text-[14px] font-medium leading-5 text-oa-fg">
             {/* "Crossed your line" only when the stored move really reaches it (the job's line could change later). */}
             {decided.line !== null && loop.found.changePct !== null && Math.abs(loop.found.changePct) >= decided.line
               ? `${loop.ticker} crossed your ${decided.line}% line`
@@ -243,53 +245,13 @@ function DecidedStep({ loop, last = false }: { loop: AgentLoop; last?: boolean }
 
 /* ── 5. What happened next ────────────────────────────────────────────── */
 
-/**
- * The stock and the S&P 500 over the same closes, as bars from a zero line on one scale (owner rule 4: a comparison gets
- * a bar): a fall reaches left, a rise right, so the direction reads without the colour.
- */
-function OutcomeBars({ rows }: { rows: Array<{ label: string; pct: number; ticker: string | null; title?: string }> }) {
-  const scale = Math.max(...rows.map((row) => Math.abs(row.pct)), 0.5);
-  return (
-    <ul className="flex flex-col gap-2">
-      {rows.map((row) => {
-        const width = Math.abs(row.pct) < 0.05 ? 0 : Math.max(4, (Math.abs(row.pct) / scale) * 50);
-        return (
-          <li key={row.label} className="min-w-0" title={row.title}>
-            {/* The name and the figure on one line, the bar under them at the step's full width. */}
-            <span className="flex items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-1.5">
-                {row.ticker ? (
-                  <StockLogo ticker={row.ticker} size={18} circle atOnce />
-                ) : (
-                  <span aria-hidden="true" className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border border-oa-border bg-oa-bg text-oa-primary">
-                    <NavIcon name="markets" className="size-[11px]" />
-                  </span>
-                )}
-                <span className="oa-mono truncate text-[12px] font-semibold leading-4 text-oa-fg">{row.label}</span>
-              </span>
-              <span className={`oa-mono text-[13px] font-semibold tabular-nums ${toneOf(row.pct)}`}>{signed(row.pct)}</span>
-            </span>
-            <span aria-hidden="true" className="relative mt-1 block h-1.5 rounded-full bg-oa-accent">
-              <span className="absolute -inset-y-0.5 left-1/2 w-px -translate-x-1/2 bg-oa-muted-fg/60" />
-              <span
-                className={`absolute inset-y-0 ${row.pct < 0 ? "right-1/2 rounded-l-full bg-signal-bearish" : "left-1/2 rounded-r-full bg-signal-bullish"}`}
-                style={{ width: `${width}%` }}
-              />
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
+/** The stock's own move as the big figure, and the S&P 500 over the same closes in plain words beside a verdict. */
 function OutcomeStep({ loop }: { loop: AgentLoop }) {
   const outcome = loop.outcome!;
   const from = dayPossessive(outcome.fromDay, loop.today);
-  const rows = [
-    { label: loop.ticker, pct: outcome.pct, ticker: loop.ticker },
-    ...(outcome.benchPct !== null ? [{ label: "S&P 500", pct: outcome.benchPct, ticker: null, title: "The S&P 500, measured by SPY, the fund that tracks it" }] : []),
-  ];
+  // Compared as printed, to one decimal, so two figures that read the same are never called different.
+  const gap = outcome.benchPct === null ? 0 : Number(outcome.pct.toFixed(1)) - Number(outcome.benchPct.toFixed(1));
+  const stockTitle = `${loop.ticker} from the ${absoluteDay(outcome.fromDay, loop.today)} close to the ${absoluteDay(outcome.toDay, loop.today)} close`;
   // "2 of 5 trading days so far" while the window fills, so it reads as a running record.
   const span = outcome.full ? `${outcome.sessions} trading days later` : `${outcome.sessions} of ${OUTCOME_SESSIONS} trading days so far`;
   return (
@@ -300,7 +262,17 @@ function OutcomeStep({ loop }: { loop: AgentLoop }) {
       >
         From {from} close: {span}
       </p>
-      <OutcomeBars rows={rows} />
+      <p title={stockTitle} className={`${FIGURE} ${toneOf(outcome.pct)}`}>
+        {signed(outcome.pct)}
+      </p>
+      {outcome.benchPct !== null ? (
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[14px] leading-5 text-oa-muted-fg" title="The S&P 500, measured by SPY, the fund that tracks it">
+          <span>
+            S&amp;P 500 <span className="font-medium tabular-nums text-oa-fg">{signed(outcome.benchPct)}</span>
+          </span>
+          <Verdict tone={gap === 0 ? "flat" : gap > 0 ? "up" : "down"}>{gap === 0 ? "Level" : gap > 0 ? "Beat it" : "Lagged it"}</Verdict>
+        </p>
+      ) : null}
     </Step>
   );
 }
@@ -314,7 +286,7 @@ function Header({ loop }: { loop: AgentLoop }) {
   const day = now?.at ? etDayOf(now.at) : null;
   const time = now?.at && !/^\d{4}-\d{2}-\d{2}$/.test(now.at) ? `${ET_TIME.format(new Date(now.at))} ET` : null;
   return (
-    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border px-4 py-2 sm:px-5">
+    <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border py-2">
       <div className="flex min-w-0 items-center gap-2.5">
         <StockLogo ticker={loop.ticker} size={28} eager />
         <span className="oa-mono text-[15px] font-semibold text-oa-fg">{loop.ticker}</span>
@@ -350,7 +322,7 @@ function Loop({ loop }: { loop: AgentLoop }) {
   return (
     <div className={CARD}>
       <Header loop={loop} />
-      <ol className={`grid grid-cols-1 lg:px-5 ${steps}`} aria-label={`What the agent did with: ${loop.asked.text.replace(/\.$/, "")}`}>
+      <ol className={`grid grid-cols-1 ${steps}`} aria-label={`What the agent did with: ${loop.asked.text.replace(/\.$/, "")}`}>
         <AskedStep loop={loop} />
         <WatchedStep loop={loop} />
         <FoundStep loop={loop} />
@@ -374,13 +346,13 @@ export async function AgentLoopSection() {
   );
 }
 
-/** The section's place while it loads: the heading and the card's frame at the five-step loop's measured height (Nov 13: 775px on a 390px phone, 285px from lg). */
+/** The section's place while it loads: the heading and the card's frame at the five-step loop's height (about 780px on a 390px phone, 310px from lg). */
 export function AgentLoopGhost() {
   return (
     <Band className={BAND_PAD}>
       <SectionHead title={HEAD_TITLE} href={HEAD_HREF} hrefLabel={HEAD_LINK} />
-      <div aria-hidden="true" className={`${CARD} h-[775px] lg:h-[285px]`}>
-        <div className="flex h-14 items-center justify-between gap-3 border-b border-oa-border px-4 sm:px-5">
+      <div aria-hidden="true" className={`${CARD} h-[780px] lg:h-[310px]`}>
+        <div className="flex h-16 items-center justify-between gap-3 border-b border-oa-border">
           <Bar className="h-5 w-40" />
           <ExampleLabel />
         </div>

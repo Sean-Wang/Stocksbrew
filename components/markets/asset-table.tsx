@@ -8,7 +8,6 @@ import { StockLogo } from "@/components/stock-logo";
 import {
   assetHref,
   signalTone,
-  sparkTone,
   ETF_GROUPS,
   formatChange,
   formatCompactNumber,
@@ -121,6 +120,8 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
   const [group, setGroup] = React.useState<string>("all");
   const extras = React.useMemo(() => extraColumns(assetClass), [assetClass]);
 
+  const logos = assetClass === "etf" || assetClass === "crypto";
+
   const groups = React.useMemo(() => {
     if (assetClass !== "etf") return [];
     const present = new Set(assets.map((asset) => asset.group));
@@ -154,18 +155,18 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
         key={key}
         scope="col"
         aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}
-        className={`h-9 whitespace-nowrap border-b border-oa-border bg-oa-bg px-0 font-normal ${align === "left" ? "sticky left-0 z-10 text-left" : "text-right"} ${wide ? "hidden sm:table-cell" : ""}`}
+        className={`h-9 whitespace-nowrap border-b border-oa-border bg-oa-page px-0 font-normal ${align === "left" ? "sticky left-0 z-10 text-left" : "text-right"} ${wide ? "hidden sm:table-cell" : ""}`}
       >
         <button
           type="button"
           onClick={() => toggle(key)}
           title={title}
-          className={`oa-mono inline-flex h-9 w-full cursor-pointer items-center gap-1 px-2.5 text-[12.5px] font-medium uppercase tracking-[0.04em] outline-none transition-colors hover:text-oa-fg focus-visible:text-oa-fg ${
-            align === "left" ? "justify-start pl-3.5" : "justify-end"
+          className={`oa-mono inline-flex h-9 w-full cursor-pointer items-center gap-1 px-2.5 text-[13px] font-medium outline-none transition-colors hover:text-oa-fg focus-visible:text-oa-fg ${
+            align === "left" ? "justify-start pl-2" : "justify-end"
           } ${active ? "text-oa-fg" : "text-oa-muted-fg"}`}
         >
           {label}
-          <span aria-hidden="true" className={`text-[9px] ${active ? "opacity-100" : "opacity-0"}`}>
+          <span aria-hidden="true" className={`text-[11px] ${active ? "opacity-100" : "opacity-0"}`}>
             {sort.desc ? "▼" : "▲"}
           </span>
         </button>
@@ -175,7 +176,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
 
   if (assets.length === 0) {
     return (
-      <div className="oa-surface border border-oa-border bg-oa-card px-3.5 py-6 text-[14px] text-oa-muted-fg">
+      <div className="mx-2 border-y border-oa-border py-8 text-[14px] text-oa-muted-fg sm:mx-0">
         Nothing to show for this class right now.
       </div>
     );
@@ -184,7 +185,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
   return (
     <div className="flex flex-col gap-3">
       {groups.length > 1 ? (
-        <div role="group" aria-label="Filter funds" className="oa-scroll-fade -mx-2 flex gap-2 overflow-x-auto px-4 pr-8 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
+        <div role="group" aria-label="Filter funds" className="oa-scroll-fade -mx-2 flex gap-1 overflow-x-auto px-2 pr-8 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
           {[{ id: "all", title: "All" }, ...groups].map((item) => {
             const on = group === item.id;
             return (
@@ -193,10 +194,10 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
                 type="button"
                 aria-pressed={on}
                 onClick={() => setGroup(item.id)}
-                className={`h-10 shrink-0 cursor-pointer rounded-md border px-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring sm:h-8 ${
+                className={`h-10 shrink-0 cursor-pointer rounded-lg px-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring sm:h-8 ${
                   on
-                    ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg"
-                    : "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
+                    ? "bg-oa-secondary font-semibold text-oa-fg"
+                    : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
                 }`}
               >
                 {item.title}
@@ -205,8 +206,9 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
           })}
         </div>
       ) : null}
-      <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
-        <TableBox rowRem={3} head="bg-oa-bg">
+      <div className="border-y border-oa-border">
+        {/* Dense and straight on the page: fourteen rows before it scrolls inside, the header pinned. */}
+        <TableBox rows={14} rowRem={3.25} head="bg-oa-page">
           <table className="w-full border-collapse text-[14px] sm:min-w-[720px]">
             <thead>
               <tr>
@@ -214,7 +216,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
                 {header("price", assetClass === "rate" ? "Yield" : assetClass === "option" ? "Level" : "Price", "Latest level")}
                 {CHANGE_COLUMNS.map((column) => header(column.key, column.label, column.title, "right", !PHONE_CHANGES.has(column.key)))}
                 {extras.map((column, index) => header(index === 0 ? "extra1" : "extra2", column.label, column.title, "right", true))}
-                <th scope="col" className="oa-caption hidden h-9 border-b border-oa-border bg-oa-bg px-3.5 text-right sm:table-cell">
+                <th scope="col" className="oa-caption hidden h-9 border-b border-oa-border bg-oa-page px-2 text-right sm:table-cell">
                   1 year
                 </th>
               </tr>
@@ -222,21 +224,19 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
             <tbody>
               {rows.map((asset) => (
                 <tr key={asset.id} className="group border-b border-oa-border last:border-b-0">
-                  <th scope="row" className="sticky left-0 z-10 max-w-[9.5rem] bg-oa-card p-0 text-left font-normal group-hover:bg-oa-bg sm:max-w-[19rem]">
-                    <Link prefetch={false} href={assetHref(asset)} className="flex min-h-11 flex-col justify-center px-3.5 py-1.5 outline-none focus-visible:bg-oa-accent">
-                      {asset.class === "etf" ? (
-                        // Funds are real tickers with logos; indexes, rates, commodities, FX and crypto are not.
-                        <span className="oa-mono flex min-w-0 items-center gap-1.5 text-[14px] font-medium leading-[18px] text-oa-fg">
-                          <StockLogo ticker={asset.symbol} size={16} />
-                          <span className="truncate">{asset.symbol}</span>
-                        </span>
-                      ) : (
-                        <span className="oa-mono truncate text-[14px] font-medium leading-[18px] text-oa-fg">{asset.symbol}</span>
-                      )}
-                      <span className="truncate text-[12.5px] leading-4 text-oa-muted-fg">{asset.name}</span>
+                  <th scope="row" className="sticky left-0 z-10 max-w-[11rem] bg-oa-page p-0 text-left font-normal group-hover:bg-oa-bg sm:max-w-[19rem]">
+                    <Link prefetch={false} href={assetHref(asset)} className="flex min-h-[50px] items-center gap-3 px-2 py-2 outline-none focus-visible:bg-oa-accent">
+                      {/* Funds and coins are tickers with logos; an index, a yield, a metal or a currency leads with its name. */}
+                      {logos ? (
+                        <StockLogo ticker={asset.class === "crypto" && !asset.symbol.includes("-") ? `${asset.symbol}-USD` : asset.symbol} size={24} circle={asset.class === "crypto"} />
+                      ) : null}
+                      <span className="flex min-w-0 flex-col">
+                        <span title={logos ? asset.symbol : asset.name} className="truncate text-[14px] font-semibold leading-[18px] text-oa-fg">{logos ? asset.symbol : asset.name}</span>
+                        <span title={logos ? asset.name : asset.symbol} className="truncate text-[12.5px] leading-4 text-oa-muted-fg">{logos ? asset.name : asset.symbol}</span>
+                      </span>
                     </Link>
                   </th>
-                  <td className="oa-mono whitespace-nowrap px-2.5 text-right tabular-nums text-oa-fg group-hover:bg-oa-bg">
+                  <td className="oa-mono whitespace-nowrap px-2.5 text-right font-semibold tabular-nums text-oa-fg group-hover:bg-oa-bg">
                     {formatLevel(asset.price, asset.unit)}
                   </td>
                   {CHANGE_COLUMNS.map((column) => {
@@ -244,7 +244,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
                     return (
                       <td
                         key={column.key}
-                        className={`oa-mono whitespace-nowrap px-2.5 text-right tabular-nums group-hover:bg-oa-bg max-sm:last-of-type:pr-4 ${toneText(signalTone(value, asset.change_mode))} ${
+                        className={`oa-mono whitespace-nowrap px-2.5 text-right tabular-nums group-hover:bg-oa-bg max-sm:pr-2 ${toneText(signalTone(value, asset.change_mode))} ${
                           PHONE_CHANGES.has(column.key) ? "" : "hidden sm:table-cell"
                         }`}
                       >
@@ -257,9 +257,9 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
                       {column.text(asset) ?? <span title="Not reported">·</span>}
                     </td>
                   ))}
-                  <td className="hidden px-3.5 text-right group-hover:bg-oa-bg sm:table-cell">
+                  <td className="hidden px-2 text-right group-hover:bg-oa-bg sm:table-cell">
                     <span className="inline-flex justify-end align-middle">
-                      <Sparkline values={asset.spark} tone={sparkTone(asset.spark, asset.change_mode)} width={84} height={24} />
+                      <Sparkline values={asset.spark} width={84} height={26} />
                     </span>
                   </td>
                 </tr>

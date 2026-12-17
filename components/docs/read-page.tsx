@@ -24,7 +24,7 @@ export function ReadPage({
   label?: React.ReactNode;
   title: React.ReactNode;
   lede?: React.ReactNode;
-  /** A small mono line under the lede: dates, who wrote it. */
+  /** A small line under the lede: dates, who wrote it. */
   meta?: React.ReactNode;
   blocks: Block[];
   /** Show a contents list built from the h2 blocks. */
@@ -40,20 +40,20 @@ export function ReadPage({
       {/* 41rem holds body text at about 70 characters a line. */}
       <article className="mx-auto max-w-[41rem]">
         {before}
-        <header className="mb-6">
+        <header className="mb-10 sm:pt-4">
           {label ? <p className="mb-1 text-[12.5px] leading-4 text-oa-muted-fg">{label}</p> : null}
-          <h1 className="text-balance text-[24px] font-semibold leading-8 tracking-[-0.01em] text-oa-fg sm:text-[28px] sm:leading-9">{title}</h1>
-          {lede ? <p className="mt-2 text-pretty text-[17px] leading-7 text-oa-muted-fg">{lede}</p> : null}
+          <h1 className="text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.042em] text-oa-fg sm:text-[44px] sm:leading-[1.05]">{title}</h1>
+          {lede ? <p className="mt-4 text-pretty text-[18px] leading-7 text-oa-muted-fg">{lede}</p> : null}
           {meta ? <p className="mt-2 text-[12.5px] leading-4 text-oa-muted-fg">{meta}</p> : null}
         </header>
         {intro ? <div className="mb-7">{intro}</div> : null}
         {contents && headings.length > 2 ? (
-          <nav aria-label="Contents" className="oa-surface mb-8 border border-oa-border bg-oa-card px-4 py-3">
+          <nav aria-label="Contents" className="mb-10 border-y border-oa-border py-4">
             <p className="oa-caption mb-1.5">Contents</p>
             <ol className="grid gap-x-6 sm:grid-cols-2">
               {headings.map((heading, index) => (
                 <li key={heading.id} className="grid grid-cols-[1.75rem_minmax(0,1fr)] py-0.5">
-                  <span className="oa-mono pt-0.5 text-[12.5px] tabular-nums text-oa-muted-fg">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="pt-0.5 text-[13px] tabular-nums text-oa-muted-fg">{index + 1}</span>
                   <a href={`#${heading.id}`} className={`rounded text-[14px] leading-6 text-oa-fg hover:underline ${FOCUS}`}>
                     {heading.text}
                   </a>

@@ -10,7 +10,7 @@ import { thesisSentence } from "@/lib/thesis";
 
 import { FOCUS, ROW, ROW_CONTROL, ROW_EVIDENCE, ROW_ICON, ROW_LINE, ROW_NAME } from "./grid";
 
-const BUTTON = `inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-oa-border bg-oa-card px-3 text-[13px] font-medium text-oa-fg hover:border-oa-fg/30 ${FOCUS}`;
+const BUTTON = `oa-btn-outline inline-flex h-8 shrink-0 items-center justify-center rounded-lg px-3 text-[13.5px] font-medium ${FOCUS}`;
 
 /**
  * One row, "Why do you own X?", for their largest holding without a reason: one tap opens the reasons sheet on that stock, with

@@ -10,13 +10,13 @@ import {
   Empty,
   NUM,
   PageHead,
-  Panel,
   SourceLine,
   Segmented,
   StatStrip,
   fmtCompact,
   fmtStampET,
 } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { DataTable, type DataColumn, type DataRow } from "@/components/oa/kit/data-table";
 import { ColumnPicker, FilterBar, type SectorOption } from "@/components/screener/filter-bar";
 import { Menu, MenuLabel } from "@/components/screener/menu";
@@ -26,7 +26,8 @@ import { SectorIcon } from "@/components/oa/sector-icon";
 import { SelectAllCheck, SelectionBar, SelectionProvider } from "@/components/screener/selection";
 import { ScreenerResults, type ResultRow } from "@/components/screener/results";
 import { StockDirectory, type DirectoryGroup } from "@/components/screener/stock-directory";
-import { CONTROL, Unknown } from "@/components/screener/shared";
+import { CONTROL, PLAIN, PLAIN_ACTIVE } from "@/components/screener/controls";
+import { Unknown } from "@/components/screener/shared";
 import { can, limitFor } from "@/lib/entitlements";
 import { canSeeLevels, getViewer } from "@/lib/entitlements-server";
 import { getScreenerSnapshot } from "@/lib/screener";
@@ -173,33 +174,12 @@ function columnMeta(id: string): { short: string; hint: string; numeric: boolean
   return { short: text?.short ?? id, hint: text?.label ?? id, numeric: id === "spark", sortable: true };
 }
 
-/** A list as a small card: its name, how many stocks it finds today, and the sentence that says what it looks for. */
-function ListCard({
-  href,
-  name,
-  description,
-  count,
-  active,
-}: {
-  href: string;
-  name: string;
-  description: string;
-  count: number | null;
-  active: boolean;
-}) {
+/** One of the ready-made lists in the toolbar's second row: its name and how many stocks it finds today. */
+function ListLink({ href, name, count, active, title }: { href: string; name: string; count: number | null; active: boolean; title?: string }) {
   return (
-    <AppLink
-      href={href}
-      aria-current={active ? "true" : undefined}
-      className={`oa-surface flex min-w-0 flex-col border bg-oa-card px-3 py-2.5 outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] ${
-        active ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)]" : "border-oa-border"
-      }`}
-    >
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="min-w-0 text-[14px] font-medium leading-5 text-oa-fg">{name}</span>
-        {count != null ? <span className={`${NUM} shrink-0 text-[12.5px] text-oa-muted-fg`}>{count} stocks</span> : null}
-      </span>
-      <span className="mt-1 text-pretty text-[12.5px] leading-[18px] text-oa-muted-fg">{description}</span>
+    <AppLink href={href} title={title} aria-current={active ? "true" : undefined} className={`${PLAIN} ${active ? PLAIN_ACTIVE : ""}`}>
+      {name}
+      {count != null ? <span className={`${NUM} text-[12.5px] font-normal text-oa-muted-fg`}>{count}</span> : null}
     </AppLink>
   );
 }
@@ -210,7 +190,7 @@ function PresetLine({ preset, count, active, locked }: { preset: ScreenPreset; c
     <Link prefetch={false}
       href={`/screener?preset=${preset.slug}`}
       aria-current={active ? "true" : undefined}
-      className={`block px-3 py-2 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent ${active ? "bg-oa-accent" : ""}`}
+      className={`block px-3 py-2 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent ${active ? "bg-oa-secondary" : ""}`}
     >
       <span className="flex items-center justify-between gap-3">
         <span className="min-w-0 text-[14px] font-medium leading-5 text-oa-fg">{preset.name}</span>
@@ -315,8 +295,10 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
       note={view.tab !== "sectors"}
       inline
       // A phone's title row has no room beside the view switch for the time (it ran into the title).
-      className={`max-sm:[&_.oa-head-compact]:hidden ${view.tab === "sectors" ? "" : "[&_.oa-head-lede]:hidden"}`}
-      actions={<Segmented items={tabs} current={view.tab} label="Screener view" />}
+      // The title keeps its own width there, so a switch that does not fit goes under it instead of over it.
+      className={`max-sm:[&_.oa-head-compact]:hidden max-sm:[&>div]:gap-x-2 max-sm:[&>div>div:first-child]:basis-auto ${view.tab === "sectors" ? "" : "[&_.oa-head-lede]:hidden"}`}
+      // Below 410px "Stock sectors" and the switch only share a row without the switch's counts.
+      actions={<Segmented items={tabs} current={view.tab} label="Screener view" className="max-[409px]:[&_a>span]:hidden" />}
     />
   );
 
@@ -386,8 +368,8 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
           />
           <HeatLegend period={view.period} label={periodLabel} />
         </div>
-        <Panel flush className="mb-5">
-          <div className="hidden p-1.5 lg:block">
+        <div className="mb-8 min-w-0">
+          <div className="hidden lg:block">
             <SectorMap
               rows={dayRows}
               stats={stats}
@@ -400,7 +382,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
           <div className="lg:hidden">
             <SectorHeatGrid stats={stats} period={view.period} sectorHref={sectorHref} />
           </div>
-        </Panel>
+        </div>
         <Panel
           flush
           label="Sectors"
@@ -470,7 +452,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
     }),
   ];
   const screensMenu = (label: string, align: "left" | "right") => (
-    <Menu label={label} align={align} width="w-[22rem]">
+    <Menu label={label} align={align} width="w-[22rem]" plain>
       <div className="pb-1.5">
         {saved.length > 0 ? (
           <div className="border-b border-oa-border px-3 py-2.5">
@@ -495,7 +477,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
   const PHONE_FIXED = new Set(["symbol", "price", "day_pct", "call", "spark"]);
   const phoneExtra = PHONE_FIXED.has(sort.id) ? null : sort.id;
   const phoneHead = (
-    <div className="oa-caption flex h-9 items-center gap-2 border-b border-oa-border bg-oa-bg px-3">
+    <div className="oa-caption flex h-9 items-center gap-2 border-b border-oa-border px-3">
       <span className="min-w-0 flex-1">
         <SortLabel said={said} view={{ ...view, sort }} id="symbol" numeric={false}>Stock</SortLabel>
         {/* The figure beside each ticker is the sorted one: name it once here, not on every row. */}
@@ -540,25 +522,39 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
       ]
     : [];
 
-  // The count and the table's controls sit at the end of the filter menus' row, under the box.
-  const resultControls = (
-    <>
+  // The toolbar's second row: the lists a screen can start from, then how many stocks the table holds.
+  const quickPresets = presets.filter((preset) => !preset.pro || canCallFilters).slice(0, 3);
+  const activeElsewhere = activePreset && !quickPresets.some((preset) => preset.slug === activePreset.slug) ? activePreset : null;
+  const listRow = (
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="max-lg:hidden">{screensMenu(`All ${presets.length + saved.length + 1} lists`, "left")}</span>
       <span className="lg:hidden">{screensMenu("Lists", "left")}</span>
-      <p className="mr-auto min-w-0 whitespace-nowrap text-[14px] leading-5 text-oa-muted-fg lg:mr-1">
-        {firstList ? (
-          <>
-            <span className="font-medium text-oa-fg sm:hidden">{shown.length} biggest</span>
-            <span className="max-sm:hidden">
-              <span className="font-medium text-oa-fg">Biggest companies</span> <span className={NUM}>{shown.length} of {matched.length.toLocaleString("en-US")}</span>
-            </span>
-          </>
-        ) : (
-          <>
-            <span className={`${NUM} font-medium text-oa-fg`}>{lockedByCall ? "" : matched.length.toLocaleString("en-US")}</span>{" "}
-            {lockedByCall ? "" : !hasScreen ? (sort.id === DEFAULT_SORT.id && sort.dir === DEFAULT_SORT.dir ? "stocks, biggest first" : "stocks") : `of ${meta.row_count}`}
-          </>
-        )}
-      </p>
+      {/* Names that do not fit scroll sideways inside the row; every one of them is in the menu too. */}
+      <nav aria-label="Stock lists" className="flex min-w-0 items-center gap-1 overflow-x-auto scrollbar-hide max-lg:hidden">
+        <ListLink href="/screener" name="Biggest companies" count={null} active={firstList} />
+        {[...(activeElsewhere ? [activeElsewhere] : []), ...quickPresets].map((preset) => (
+          <ListLink
+            key={preset.slug}
+            href={`/screener?preset=${preset.slug}`}
+            name={preset.name}
+            title={preset.description}
+            count={presetCounts.get(preset.slug) ?? 0}
+            active={activePreset?.slug === preset.slug}
+          />
+        ))}
+        <MyScreens screens={saved} currentQuery={currentQuery} className="!flex-nowrap" />
+      </nav>
+      {lockedByCall ? null : (
+        // With the CSV button beside Save, the narrowest phones have no room left for the count.
+        <p className={`ml-auto min-w-0 shrink-0 truncate pl-2 text-[13px] leading-5 text-oa-muted-fg ${can("export_data", plan) ? "max-[359px]:hidden" : ""}`}>
+          <span className={`${NUM} font-semibold text-oa-fg`}>{(firstList ? shown.length : matched.length).toLocaleString("en-US")}</span>
+          {hasScreen || firstList ? <span className={NUM}> of {(firstList ? matched.length : meta.row_count).toLocaleString("en-US")}</span> : " stocks"}
+        </p>
+      )}
+    </div>
+  );
+  const tableControls = (
+    <>
       {/* Phones show a fixed list (price, day, our call), so columns are a desktop control. */}
       <span className="max-sm:hidden">
         <ColumnPicker view={view} availableFields={availableFields} zonesEverywhere={plan === "pro"} said={said} />
@@ -573,13 +569,22 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
         suggestedName={activePreset?.name ?? said?.slice(0, 60) ?? description.slice(0, 2).join(", ").slice(0, 60)}
       />
       {can("export_data", plan) ? (
-        <a href={`/api/screener/export${currentQuery ? `?${currentQuery}` : ""}`} data-track="screener_exported" data-track-format="csv" className={`${CONTROL} max-sm:h-10`} download>
-          <span className="max-sm:hidden">Export CSV</span>
-          <span className="sm:hidden">CSV</span>
+        <a
+          href={`/api/screener/export${currentQuery ? `?${currentQuery}` : ""}`}
+          data-track="screener_exported"
+          data-track-format="csv"
+          aria-label="Export CSV"
+          className={`${CONTROL} max-sm:h-10`}
+          download
+        >
+          CSV
         </a>
       ) : null}
     </>
   );
+  // One line at most on what the table holds: the list's own sentence, or the filters in words.
+  // A typed screen shows its parts as the "Understood" chips instead.
+  const screenLine = lockedByCall ? null : activePreset ? activePreset.description : !said && description.length > 0 ? description.join(" · ") : null;
 
   return (
     <AppPage>
@@ -591,73 +596,28 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
         />
       ) : null}
 
-      {/* Desktop: the lists as small cards, each saying what it finds, so the page answers "where do I start" before the table. Phones get the list inside the results bar. */}
-      <nav aria-label="Stock lists" className="mb-3 hidden lg:block">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="text-[14px] font-medium text-oa-fg">Start with a list</h2>
-          {screensMenu(`All ${presets.length + saved.length + 1} lists`, "right")}
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-          <ListCard href="/screener" name="Biggest companies" description="The 20 largest companies we follow, by company value." count={null} active={firstList} />
-          {presets
-            .filter((preset) => !preset.pro || canCallFilters)
-            .slice(0, 3)
-            .map((preset) => (
-              <ListCard
-                key={preset.slug}
-                href={`/screener?preset=${preset.slug}`}
-                name={preset.name}
-                description={preset.description}
-                count={presetCounts.get(preset.slug) ?? 0}
-                active={activePreset?.slug === preset.slug}
-              />
-            ))}
-        </div>
-        {saved.length > 0 ? (
-          <div className="mt-2 flex items-center gap-2">
-            <MyScreens screens={saved} currentQuery={currentQuery} className="shrink-0 !flex-nowrap" />
-          </div>
-        ) : null}
-      </nav>
-
-      {activePreset ? (
-        <p className="mb-3 max-w-[70ch] text-[14px] leading-5 text-oa-muted-fg">
-          <span className="font-medium text-oa-fg">{activePreset.name}.</span> {activePreset.description}
-        </p>
-      ) : null}
-
-
       {onlySector ? <SectorStrip stat={onlySector} dayLabel={dayLabel} /> : null}
 
       <SelectionProvider resetKey={currentQuery}>
-        <Panel flush className="!overflow-visible">
-          <div className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-oa-border p-3">
-            <div className="min-w-0 basis-full">
-              <FilterBar
-                view={view}
-                sectors={sectorOptions}
-                availableFields={availableFields}
-                capCounts={capCounts}
-                plan={plan}
-                canCallFilters={canCallFilters}
-                trialEligible={viewer.trialEligible}
-                said={said}
-                right={resultControls}
-              />
-            </div>
-            {/* A typed screen shows its parts as the "Understood" chips instead. */}
-            {!lockedByCall && !said && description.length > 0 ? (
-              <p className="hidden basis-full text-[12.5px] leading-[18px] text-oa-muted-fg sm:block">Showing: {description.join(" · ")}</p>
-            ) : null}
-            {!lockedByCall ? (
-              <p className="basis-full text-[12.5px] leading-[18px] text-oa-muted-fg">
-                Our call is what we&apos;d do with each stock today. Open a stock to see why. This is research, not advice.
-              </p>
-            ) : null}
+        <section aria-label="Stocks" className="min-w-0">
+          <div className="mb-3 px-2 sm:px-0">
+            <FilterBar
+              view={view}
+              sectors={sectorOptions}
+              availableFields={availableFields}
+              capCounts={capCounts}
+              plan={plan}
+              canCallFilters={canCallFilters}
+              trialEligible={viewer.trialEligible}
+              said={said}
+              right={tableControls}
+              lists={listRow}
+            />
+            {screenLine ? <p className="mt-2 max-w-[90ch] text-pretty text-[13px] leading-5 text-oa-muted-fg">{screenLine}</p> : null}
           </div>
 
           {lockedByCall ? (
-            <div className="p-4">
+            <div className="border-t border-oa-border px-2 py-4 sm:px-0">
               <LockCard feature="screener_call_filters" plan={plan} trialEligible={viewer.trialEligible} />
               <p className="mt-3 text-[13.5px] leading-5 text-oa-muted-fg">
                 This screen filters on our call or price zones.{" "}
@@ -699,16 +659,19 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
                 </div>
               ) : null}
               <SelectionBar order={shown.map((row) => row.symbol)} compareLimit={limitFor("compare", plan)} />
+              <p className="border-t border-oa-border px-2 pt-2.5 text-[13px] leading-5 text-oa-muted-fg sm:px-0">
+                Our call is what we&apos;d do with each stock today. This is research, not advice.
+              </p>
             </>
           )}
-        </Panel>
+        </section>
       </SelectionProvider>
 
       {showDirectory ? (
-        <details className="oa-surface mt-6 border border-oa-border bg-oa-card">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[14px] font-medium text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent [&::-webkit-details-marker]:hidden">
+        <details className="mt-8 border-y border-oa-border">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-2 py-3 text-[16px] font-semibold tracking-[-0.02em] sm:px-0 text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent [&::-webkit-details-marker]:hidden">
             All stocks, A to Z by sector
-            <span className={`${NUM} text-[12px] text-oa-muted-fg`}>{meta.row_count} stocks</span>
+            <span className={`${NUM} text-[13px] font-normal tracking-normal text-oa-muted-fg`}>{meta.row_count} stocks</span>
           </summary>
           <StockDirectory groups={directory} />
         </details>

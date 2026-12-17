@@ -19,6 +19,8 @@ import { getClientSearchIndex, prefetchSearchIndex } from "@/lib/search-index-cl
 import { signInWithGoogle } from "@/lib/sign-in";
 import { scoreSearchEntry } from "@/lib/ticker-search-utils";
 
+import { CallPill } from "./call-pill";
+
 /**
  * The landing's one action: type two or three tickers, see what we think of each right here (the call, the move
  * with its time, the call's first reason with its source), then "Watch these for me". No sign-in to look; signing
@@ -30,8 +32,6 @@ import { scoreSearchEntry } from "@/lib/ticker-search-utils";
 type Slot = { state: "loading" } | { state: "ready"; card: TasteCard } | { state: "missing" } | { state: "error" };
 
 const SUGGESTED = ["NVDA", "JPM", "KO"];
-
-const CALL_TONE: Record<string, string> = { Add: "var(--signal-bullish)", Hold: "var(--oa-fg)", Trim: "var(--signal-bearish)" };
 
 function signedPct(value: number): string {
   const shown = Number(value.toFixed(1));
@@ -266,7 +266,7 @@ export function LandingTaste({
     // shows where the demo was). The cards come first and the action under them; three cards can push it below the
     // fold on a phone, so a slim copy sits just above the bottom tab bar while the cards are on screen and the real one
     // is not (StickyWatch). With no demo and no picks the lower block is empty and hides.
-    <div className="flex w-full flex-col items-center gap-10 sm:gap-14">
+    <div className="flex w-full flex-col items-center gap-10 sm:gap-16">
       <div className="flex w-full min-w-0 flex-col items-center">
         {lead}
         <div ref={boxRef} className="relative mt-7 w-full max-w-xl sm:mt-10">
@@ -276,14 +276,14 @@ export function LandingTaste({
               submit();
             }}
             onClick={() => inputRef.current?.focus()}
-            className="flex min-h-14 flex-wrap items-center gap-1.5 rounded-[28px] border border-oa-border bg-oa-card py-2 pl-4 pr-2 text-left shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-colors focus-within:border-[color-mix(in_srgb,var(--ink)_28%,transparent)]"
+            className="flex min-h-[60px] flex-wrap items-center gap-1.5 rounded-xl border border-oa-border-strong bg-oa-card py-2 pl-5 pr-2.5 text-left transition-colors focus-within:border-oa-fg/60"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="mr-1 size-5 shrink-0 text-oa-muted-fg">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
             </svg>
             {picks.map((ticker) => (
-              <span key={ticker} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-oa-border bg-oa-bg pl-1.5 pr-1">
+              <span key={ticker} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-oa-secondary pl-1.5 pr-1">
                 <StockLogo ticker={ticker} size={22} circle eager />
                 <span className="oa-mono text-[14px] font-semibold text-oa-fg">{ticker}</span>
                 <button
@@ -293,7 +293,7 @@ export function LandingTaste({
                     remove(ticker);
                   }}
                   aria-label={`Remove ${ticker}`}
-                  className="flex size-6 items-center justify-center rounded-full text-oa-muted-fg outline-none hover:bg-oa-accent hover:text-oa-fg focus-visible:bg-oa-accent"
+                  className="flex size-6 items-center justify-center rounded-md text-oa-muted-fg outline-none hover:bg-oa-accent hover:text-oa-fg focus-visible:bg-oa-accent"
                 >
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="size-3">
                     <path d="m4 4 8 8M12 4l-8 8" />
@@ -338,13 +338,13 @@ export function LandingTaste({
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
-                className="h-9 min-w-[8rem] flex-1 bg-transparent text-base text-oa-fg outline-none placeholder:text-oa-muted-fg focus-visible:outline-none"
+                className="h-9 min-w-[8rem] flex-1 bg-transparent text-[17px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus-visible:outline-none"
               />
             )}
           </form>
 
           {showList ? (
-            <ul id="taste-options" role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-oa-border bg-oa-card py-1.5 text-left shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+            <ul id="taste-options" role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-oa-border-strong bg-oa-raised py-1.5 text-left shadow-[0_16px_40px_-16px_rgba(20,25,30,0.3)]">
               {results.length === 0 ? (
                 <li className="px-5 py-3 text-[15px] text-oa-muted-fg">
                   Press Enter to look up <span className="oa-mono font-medium text-oa-fg">{query.trim().toUpperCase()}</span>.
@@ -502,7 +502,7 @@ function StickyWatch({
   if (!cardsSeen || actionSeen) return null;
   return (
     <div
-      className="fixed inset-x-0 z-40 border-t border-oa-border bg-oa-card px-4 py-2 shadow-[0_-6px_16px_-10px_rgba(0,0,0,0.25)] md:hidden"
+      className="fixed inset-x-0 z-40 border-t border-oa-border bg-oa-page px-4 py-2 md:hidden"
       style={{ bottom: navHeight }}
     >
       {error ? (
@@ -548,7 +548,6 @@ function TasteSlot({ ticker, slot, line, onRetry }: { ticker: string; slot: Slot
   }
   const { card } = slot;
   const callWord = card.call ? CALL_PLAIN[card.call] : null;
-  const tone = card.call ? CALL_TONE[card.call] ?? "var(--oa-fg)" : "var(--oa-fg)";
   return (
     <StockCard
       ticker={card.ticker}
@@ -559,12 +558,7 @@ function TasteSlot({ ticker, slot, line, onRetry }: { ticker: string; slot: Slot
       sentence={
         <>
           {callWord ? (
-            <span
-              className="inline-flex h-7 items-center whitespace-nowrap rounded-md px-2.5 text-[15px] font-semibold"
-              style={{ color: tone, background: `color-mix(in srgb, ${tone} 12%, transparent)` }}
-            >
-              {callWord}
-            </span>
+            <CallPill word={callWord} />
           ) : (
             <span className="text-oa-muted-fg">No current call on {card.ticker}.</span>
           )}

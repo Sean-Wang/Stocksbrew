@@ -223,9 +223,12 @@ export default async function StockPage({ params }: Props) {
       </Suspense>
       {/* The long research report is offered inside the report (components/stock-report/report.tsx): in the one
           full-report box for a signed-out reader, as a plain link for a signed-in one. */}
-      <Suspense fallback={null}>
-        <StockFamilyLinks ticker={ticker} />
-      </Suspense>
+      {/* On the report's own measure, so its edges line up with the page above. */}
+      <div className="[&>section]:max-w-[86.875rem] [&>section]:px-4 sm:[&>section]:px-6 lg:[&>section]:px-9 [&>section_h2]:px-0">
+        <Suspense fallback={null}>
+          <StockFamilyLinks ticker={ticker} />
+        </Suspense>
+      </div>
     </main>
   );
 }

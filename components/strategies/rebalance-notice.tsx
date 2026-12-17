@@ -11,7 +11,7 @@ import { dayBefore, getRebalancesSince, REBALANCE_FRESH_DAYS, recentForFollowed 
 import { getUserDoc } from "@/lib/watchlist";
 
 const CARD = "oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card";
-const H2 = "text-pretty text-[16px] font-semibold leading-[22px] tracking-[-0.005em] text-oa-fg sm:text-[17px] sm:leading-6";
+const H2 = "text-pretty text-[16px] font-semibold leading-[22px] tracking-[-0.03em] text-oa-fg sm:text-[18px] sm:leading-6";
 
 /**
  * On My stocks, for Pro: the strategies the person follows that rebalanced in the

@@ -11,7 +11,7 @@ import type { ResearchCharts } from "@/lib/research/types";
  * mean up and down.
  */
 
-const MONO = { fontFamily: "var(--font-geist-mono), ui-monospace, monospace" } as const;
+const MONO = { fontVariantNumeric: "tabular-nums" } as const;
 const UP = "var(--signal-bullish)";
 const DOWN = "var(--signal-bearish)";
 const SELF = "var(--oa-primary)";
@@ -180,7 +180,7 @@ export function PeerBars({ chart }: { chart: NonNullable<ResearchCharts["peers"]
               <span className="relative block h-full flex-1">
                 <span className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ width: at(row.value), background: row.self ? SELF : OTHER, opacity: row.self ? 1 : 0.45 }} />
                 {chart.median !== null ? <span aria-hidden="true" className="absolute -inset-y-1 border-l border-dashed border-oa-fg/60" style={{ left: at(chart.median) }} /> : null}
-                <span className="oa-mono absolute top-1/2 ml-1 -translate-y-1/2 bg-oa-card px-0.5 tabular-nums text-oa-fg" style={{ left: at(row.value) }}>
+                <span className="oa-mono absolute top-1/2 ml-1 -translate-y-1/2 bg-oa-page px-0.5 tabular-nums text-oa-fg" style={{ left: at(row.value) }}>
                   {times(row.value)}
                 </span>
               </span>
@@ -188,7 +188,7 @@ export function PeerBars({ chart }: { chart: NonNullable<ResearchCharts["peers"]
           </React.Fragment>
         ))}
       </div>
-      {chart.median !== null ? <p className="oa-mono mt-1.5 pl-[4rem] text-[11.5px] text-oa-muted-fg">dashed line: peer median {times(chart.median)}</p> : null}
+      {chart.median !== null ? <p className="oa-mono mt-1.5 pl-[4rem] text-[12px] text-oa-muted-fg">dashed line: peer median {times(chart.median)}</p> : null}
       <Caption>{metric} for the stock and the closest companies by size in its group. Lower means less is paid for each dollar of {chart.metric === "pe" ? "earnings" : "sales"}.</Caption>
     </figure>
   );
@@ -205,8 +205,8 @@ export function OwnHistory({ chart }: { chart: NonNullable<ResearchCharts["valua
         <span>cheapest</span>
         <span>dearest</span>
       </div>
-      <div className="relative mt-1 h-2.5 rounded-full bg-oa-bg" title={`P/E ${times(chart.pe)} is above ${pos.toFixed(0)}% of the daily readings we hold`}>
-        <span className="absolute top-1/2 block size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-oa-card" style={{ left: `${pos}%`, background: SELF }} />
+      <div className="relative mt-1 h-2.5 rounded-full bg-oa-secondary" title={`P/E ${times(chart.pe)} is above ${pos.toFixed(0)}% of the daily readings we hold`}>
+        <span className="absolute top-1/2 block size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-oa-page" style={{ left: `${pos}%`, background: SELF }} />
       </div>
       <Caption>
         Today&apos;s P/E of {times(chart.pe)} is higher than on {pos.toFixed(0)}% of the days we hold

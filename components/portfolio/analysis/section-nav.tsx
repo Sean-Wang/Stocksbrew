@@ -32,7 +32,7 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
   return (
     <nav
       aria-label="Sections"
-      className="sticky top-[52px] z-30 -mx-2 border-b border-oa-border bg-[color-mix(in_srgb,var(--oa-page)_90%,transparent)] px-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0"
+      className="sticky top-[var(--oa-bar-h,52px)] z-30 -mx-2 border-b border-oa-border bg-[color-mix(in_srgb,var(--oa-page)_90%,transparent)] px-2 backdrop-blur sm:-mx-6 sm:px-6"
     >
       <ul className="flex h-10 items-center gap-5 overflow-x-auto whitespace-nowrap text-[13px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {links.map((link) => (
@@ -40,7 +40,7 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
             <a
               href={`#${link.id}`}
               aria-current={current === link.id ? "true" : undefined}
-              className={`transition-colors hover:text-oa-fg ${current === link.id ? "text-oa-fg" : "text-oa-muted-fg"}`}
+              className={`transition-colors hover:text-oa-fg ${current === link.id ? "font-semibold text-oa-fg" : "text-oa-muted-fg"}`}
             >
               {link.label}
             </a>

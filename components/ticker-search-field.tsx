@@ -246,7 +246,7 @@ export function TickerSearchField({
                     {pct && (
                       <span
                         className={`text-[12px] font-semibold tabular-nums ${
-                          pct.positive ? "text-[#10b981]" : "text-[#ef4444]"
+                          pct.positive ? "text-signal-bullish" : "text-signal-bearish"
                         }`}
                       >
                         {pct.text}

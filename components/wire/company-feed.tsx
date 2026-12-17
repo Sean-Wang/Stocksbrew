@@ -2,6 +2,7 @@ import Link from "next/link";
 import type * as React from "react";
 
 import { Delta, Empty, FOCUS, NUM, Ticker, fmtMoney } from "@/components/oa/kit";
+import { SECTION_TITLE } from "@/components/markets/open-panel";
 import { HeadlineLine, RowTone } from "@/components/wire/news-read";
 import { ToneColumns } from "@/components/wire/tone-columns";
 import { COMPANY_PAGE, type CompanyGroup } from "@/lib/wire-companies";
@@ -9,7 +10,7 @@ import { cardHeadline, splitByTone, totalOf } from "@/lib/wire-read";
 import { WIRE_PAGE_SIZE, wireHref, type WireFilters } from "@/lib/wire-shared";
 
 /**
- * The wire read by company, stock first (owner rule 7). One card per company in the news: who it is and how the
+ * The wire read by company, stock first (owner rule 7). One open block per company in the news: who it is and how the
  * stock is moving, how its news leans (said once per card, never as a mark on every headline), and the few
  * headlines worth opening as the evidence, whole and in sentence case. The whole card opens all its stories.
  * This is the page's one feed: each section splits its cards into good news on the left and mixed or bad on the right
@@ -23,12 +24,12 @@ function CompanyCard({ group, filters }: { group: CompanyGroup; filters: WireFil
   return (
     // The whole card opens the company's stories; the stock and each headline keep their own links above it.
     // No "see more" arrow repeated on every card (owner, Nov 11).
-    <article className={`oa-surface relative flex min-w-0 flex-col border border-oa-border bg-oa-card transition-colors hover:border-[color-mix(in_srgb,var(--oa-fg)_25%,transparent)]`}>
+    <article className="relative -mx-2 flex min-w-0 flex-col rounded-lg px-2 py-3 transition-colors hover:bg-oa-accent">
       {/* The move and, only when the news clearly leans, its tone, both on the title row: a separate tone strip on some
           cards and not others left their neighbours with an empty band at the bottom (owner rule 4). Each piece has its
           own place (judge90, 390px: ticker, tone and price ran into each other): a narrow card puts the tone under the
           company and the price's day under the price; from 26rem it is one line. The header is its own size container. */}
-      <header className="border-b border-oa-border px-4 py-2.5 [container-type:inline-size]">
+      <header className="[container-type:inline-size]">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 [grid-template-areas:'stock_price'_'tone_day'] [@container(min-width:26rem)]:grid-cols-[minmax(0,1fr)_auto_auto] [@container(min-width:26rem)]:[grid-template-areas:'stock_tone_price']">
           <Ticker symbol={group.ticker} name={group.name} size={22} atOnce className="relative z-10 min-w-0 [grid-area:stock]" />
           {/* The company's tone, the same words as its row in Most talked about (rowTone), on every toned card. A card
@@ -57,7 +58,7 @@ function CompanyCard({ group, filters }: { group: CompanyGroup; filters: WireFil
       </header>
       {/* No footer count: the tone above is the card's one figure (owner rule 5), and the card itself opens the rest. */}
       {lead ? (
-        <div className="flex-1 px-4 py-3">
+        <div className="mt-1 flex-1 pl-[30px]">
           <HeadlineLine item={lead} companyName={group.name ?? ""} className="relative z-10" />
         </div>
       ) : null}
@@ -141,17 +142,17 @@ export function CompanyFeed({
   const total = filters.mine ? groups.length : groups.length - mine.length;
   const restLabel = filters.mine ? "Your companies" : "In the news today";
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-2 flex flex-col gap-8 sm:mx-0">
       {mine.length ? (
         <section>
-          <h2 className="oa-label mb-2.5">Your companies</h2>
+          <h2 className={`mb-3 border-t border-oa-border pt-4 ${SECTION_TITLE}`}>Your companies</h2>
           <CompanyColumns groups={mine} filters={filters} label="Your companies" />
         </section>
       ) : null}
       {rest.length ? (
         <section>
           {/* Signed out the section has no visible title; screen readers still get one over its two tone headers. */}
-          <h2 className={mine.length || signedIn ? "oa-label mb-2.5" : "sr-only"}>{restLabel}</h2>
+          <h2 className={mine.length || signedIn ? `mb-3 border-t border-oa-border pt-4 ${SECTION_TITLE}` : "sr-only"}>{restLabel}</h2>
           <CompanyColumns
             groups={rest}
             filters={filters}
@@ -164,7 +165,7 @@ export function CompanyFeed({
                   href={wireHref(filters, { limit: filters.limit + WIRE_PAGE_SIZE })}
                   prefetch={false}
                   scroll={false}
-                  className={`mt-2 flex h-9 items-center justify-center rounded-md text-[13px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
+                  className={`mt-2 flex h-9 items-center justify-center rounded-lg text-[13px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
                 >
                   More companies ({total - rest.length})
                 </Link>

@@ -6,43 +6,32 @@ type Props = {
   onDismiss?: () => void;
 };
 
-const PRIMARY_LINK =
-  "inline-flex h-9 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-transparent bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg outline-none transition-all hover:bg-[color-mix(in_srgb,var(--oa-secondary)_95%,var(--ink))] focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] active:translate-y-px active:scale-[0.98]";
+const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
 
-const SECONDARY_LINK =
-  "inline-flex h-9 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-oa-muted-fg outline-none transition-colors hover:text-oa-fg focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]";
+const PRIMARY_LINK = `inline-flex h-10 items-center justify-center whitespace-nowrap rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg transition-opacity hover:opacity-90 ${FOCUS}`;
 
+const SECONDARY_LINK = `oa-btn-outline inline-flex h-10 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-4 text-[14px] font-medium transition-colors ${FOCUS}`;
+
+const TITLE = "text-balance text-[22px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[25px] sm:leading-8";
+
+/** What a new subscriber sees: what is open now (the modal), or where to start (the page). */
 export function ProWelcomePanel({ variant = "page", onDismiss }: Props) {
-  const isModal = variant === "modal";
-
-  if (isModal) {
+  if (variant === "modal") {
     return (
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <span className="w-fit rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-            Pro active
-          </span>
-          <h2 className="text-balance font-medium tracking-tight text-oa-fg text-xl leading-tight sm:text-2xl">
-            You&apos;re on Pro.
-          </h2>
-          <p className="max-w-md text-sm leading-6 text-oa-muted-fg">
-            Your detailed calls, Stocksbrew targets, unlimited Watchlist and alerts are active.
-          </p>
-        </div>
+      <div>
+        {/* Room on the right for the dialog's close button. */}
+        <h2 className={`pr-10 ${TITLE}`}>You&apos;re on Pro.</h2>
+        <p className="mt-1 text-[14px] leading-5 text-oa-muted-fg">These are open to you now.</p>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <ul className="mt-5 divide-y divide-oa-border border-y border-oa-border">
           {PRO_VALUE_PILLARS.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col gap-2 rounded-[18px] border border-oa-border bg-oa-bg px-3.5 py-3"
-            >
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-oa-primary" />
-              <span className="text-sm font-medium leading-snug text-oa-fg">{item.shortTitle}</span>
-            </div>
+            <li key={item.id} className="py-3 text-[14px] font-medium leading-5 text-oa-fg">
+              {item.shortTitle}
+            </li>
           ))}
-        </div>
+        </ul>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {onDismiss ? (
             <button type="button" onClick={onDismiss} className={SECONDARY_LINK}>
               Close
@@ -57,39 +46,21 @@ export function ProWelcomePanel({ variant = "page", onDismiss }: Props) {
   }
 
   return (
-    <div className="mx-auto flex max-w-[560px] flex-col items-center gap-5 text-center">
-      <span className="w-fit rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-        Pro active
-      </span>
-      <div className="flex flex-col gap-2">
-        <h2 className="text-balance font-medium tracking-tight text-oa-fg text-[2rem] leading-[1.08] sm:text-4xl sm:leading-[1.06]">
-          You&apos;re in.
-        </h2>
-        <p className="text-pretty text-base leading-7 text-oa-muted-fg">
-          Start with one stock. Then read its call and target, and choose the alerts that should
-          bring you back.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-[560px]">
+      <h2 className={TITLE}>You&apos;re on Pro.</h2>
 
-      <div className="grid w-full grid-cols-1 gap-2 text-left">
-        {PRO_WELCOME_STEPS.map((step, index) => (
-          <Link
-            key={step.title}
-            href={step.href}
-            className="flex items-start gap-3 rounded-[18px] border border-oa-border bg-oa-bg px-4 py-3 no-underline outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent"
-          >
-            <span className="oa-mono shrink-0 pt-0.5 text-xs text-oa-muted-fg">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <span>
-              <span className="block text-sm font-medium text-oa-fg">{step.title}</span>
-              <span className="mt-0.5 block text-sm leading-6 text-oa-muted-fg">{step.body}</span>
-            </span>
-          </Link>
+      <ol className="mt-5 divide-y divide-oa-border border-y border-oa-border">
+        {PRO_WELCOME_STEPS.map((step) => (
+          <li key={step.title}>
+            <Link href={step.href} className={`block rounded-lg py-3.5 no-underline transition-colors hover:bg-oa-accent ${FOCUS}`}>
+              <span className="block text-[14px] font-medium leading-5 text-oa-fg">{step.title}</span>
+              <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg">{step.body}</span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
         <Link href="/portfolio" className={PRIMARY_LINK}>
           Build my Watchlist
         </Link>

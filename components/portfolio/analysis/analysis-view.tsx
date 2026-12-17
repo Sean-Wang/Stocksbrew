@@ -42,7 +42,7 @@ export function AnalysisView({ analysis, plan, trialEligible, share }: { analysi
     ahead ? { id: "ahead", label: "Ahead" } : null,
   ].filter((link): link is SectionLink => link !== null);
   return (
-    <div className="flex flex-col gap-6 lg:gap-8">
+    <div className="flex flex-col gap-8 lg:gap-10">
       {/* Only worth a row of links when there is more than a screen to move through. */}
       {links.length >= 4 ? <SectionNav links={links} /> : null}
       {note ? <p className="-mb-3 px-2 text-[13px] leading-[18px] text-oa-muted-fg sm:px-0 lg:-mb-5">{note}</p> : null}
@@ -61,7 +61,7 @@ export function AnalysisView({ analysis, plan, trialEligible, share }: { analysi
           body={locked.funds.length > 0 ? undefined : "Pro shows your swings, past crashes and what made the money."}
           // Free has no crash module, so links to #crashes (the old stress test's address) land here.
           id="crashes"
-          className="scroll-mt-28 lg:scroll-mt-16"
+          className="scroll-mt-[calc(var(--oa-bar-h,52px)+3.5rem)]"
         />
       ) : null}
       {analysis.risk ? <Swings module={analysis.risk} /> : null}

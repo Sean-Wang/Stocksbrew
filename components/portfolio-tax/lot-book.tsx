@@ -38,10 +38,10 @@ type Draft = { buys: BuyRow[]; sells: SellRow[]; splits: SplitRow[] };
 
 const FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
-const INPUT = `oa-mono h-8 rounded border border-oa-border bg-oa-card px-2 text-[13px] tabular-nums text-oa-fg placeholder:text-oa-muted-fg/60 ${FOCUS}`;
-const BTN = `inline-flex h-8 shrink-0 cursor-pointer items-center rounded border px-3 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
-const BTN_PRIMARY = `${BTN} border-oa-primary bg-oa-primary text-oa-primary-fg hover:brightness-110`;
-const BTN_PLAIN = `${BTN} border-oa-border bg-oa-card text-oa-fg hover:border-oa-fg/30`;
+const INPUT = `oa-mono h-9 rounded-lg border border-oa-border-strong bg-oa-card px-2 text-[13px] tabular-nums text-oa-fg placeholder:text-oa-muted-fg/60 ${FOCUS}`;
+const BTN = `inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
+const BTN_PRIMARY = `${BTN} border-oa-action bg-oa-action text-oa-action-fg hover:opacity-90`;
+const BTN_PLAIN = `${BTN} border-oa-border-strong bg-oa-card text-oa-fg hover:bg-oa-accent`;
 const BTN_QUIET = `inline-flex h-8 shrink-0 cursor-pointer items-center rounded px-2 text-[12.5px] text-oa-muted-fg hover:text-oa-fg ${FOCUS}`;
 
 function newId(prefix: string): string {

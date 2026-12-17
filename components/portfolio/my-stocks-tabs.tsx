@@ -69,7 +69,7 @@ export function MyStocksTabs({
               if (onSelect(tab.id)) event.preventDefault();
             }}
             className={`-mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-[14px] transition-colors ${FOCUS} ${
-              active ? "border-oa-primary font-medium text-oa-fg" : "border-transparent text-oa-muted-fg hover:text-oa-fg"
+              active ? "border-oa-fg font-semibold text-oa-fg dark:border-oa-primary" : "border-transparent text-oa-muted-fg hover:text-oa-fg"
             }`}
           >
             {tab.label}

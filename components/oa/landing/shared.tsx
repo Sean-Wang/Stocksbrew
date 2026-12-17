@@ -4,15 +4,13 @@ import { Reveal } from "@/components/reveal";
 import { AppLink } from "@/components/oa/app-link";
 
 /** Layout and type constants shared by every landing section. */
-export const FRAME = "mx-auto w-full max-w-[76rem] px-4 sm:px-6 xl:px-12";
+export const FRAME = "mx-auto w-full max-w-[76rem] px-4 sm:px-6";
 export const H2 =
-  "text-balance font-medium tracking-[-0.02em] text-oa-fg text-[30px] leading-[1.12] sm:text-[44px] sm:leading-[1.08]";
+  "text-balance font-semibold tracking-[-0.042em] text-oa-fg text-[32px] leading-[1.08] sm:text-[46px] sm:leading-[1.04]";
 export const LEDE = "text-pretty mt-3 max-w-xl text-base leading-7 text-oa-muted-fg";
 export const LABEL = "oa-caption";
-/** Hover for a whole card that is a link: a slightly darker edge and a soft shadow, never a darker fill (owner, Nov 15:
- * the beige fill on hover was "too intense"). */
-export const CARD_HOVER =
-  "transition-[border-color,box-shadow] duration-200 hover:border-[color-mix(in_srgb,var(--oa-fg)_18%,transparent)] hover:shadow-[0_6px_18px_-10px_rgba(0,0,0,0.22)] motion-reduce:transition-none";
+/** Hover for a whole row that is a link: the kit's quiet wash, nothing that moves. */
+export const ROW_HOVER = "transition-colors duration-150 hover:bg-oa-accent motion-reduce:transition-none";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -50,20 +48,18 @@ export function fmtAmountRange(low: number | null, high: number | null): string 
 }
 
 export function ChangeText({ pct, className = "" }: { pct: number; className?: string }) {
-  const tone =
-    pct >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400";
-  return <span className={`tabular-nums ${tone} ${className}`}>{fmtPct(pct)}</span>;
+  return <span className={`tabular-nums ${pct >= 0 ? "text-signal-bullish" : "text-signal-bearish"} ${className}`}>{fmtPct(pct)}</span>;
 }
 
 export function toneClass(tone: "up" | "down" | "flat"): string {
-  if (tone === "up") return "text-emerald-700 dark:text-emerald-400";
-  if (tone === "down") return "text-red-700 dark:text-red-400";
+  if (tone === "up") return "text-signal-bullish";
+  if (tone === "down") return "text-signal-bearish";
   return "text-oa-muted-fg";
 }
 
 /**
- * Section heading, centred, with an optional link under it. The title may carry a muted second half
- * (<Muted>followed all the way through.</Muted>), the one two-tone touch the council kept from tradytics (Nov 18). No line
+ * Section heading on the page's left edge, its link on the right of the same line from md (under it on a phone), the way
+ * the app heads a page. The title may carry a muted second half (<Muted>followed all the way through.</Muted>). No line
  * under the title (owner rule 8): `lede` stays for the rare section that says something its content does not.
  */
 export function SectionHead({
@@ -79,15 +75,15 @@ export function SectionHead({
 }) {
   return (
     <Reveal>
-      <div className="mb-8 flex flex-col items-center gap-5 text-center sm:mb-10">
-        <div className="max-w-3xl">
+      <div className="mb-8 flex flex-col gap-5 sm:mb-12 md:flex-row md:items-end md:justify-between md:gap-10">
+        <div className="min-w-0 max-w-3xl">
           <h2 className={H2}>{title}</h2>
-          {lede ? <p className={`${LEDE} mx-auto`}>{lede}</p> : null}
+          {lede ? <p className={LEDE}>{lede}</p> : null}
         </div>
         {href && hrefLabel ? (
           <AppLink
             href={href}
-            className="inline-flex h-10 w-fit shrink-0 items-center rounded-full border border-oa-border bg-oa-card px-4 text-[15px] font-medium text-oa-fg transition-colors hover:border-oa-fg/30"
+            className="oa-btn-outline inline-flex h-10 w-fit shrink-0 items-center rounded-lg px-4 text-[15px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
           >
             {/* No arrow: every section head carries one of these, and the same "→" on each read as repeated decoration (owner rule 1). */}
             {hrefLabel}
@@ -99,31 +95,39 @@ export function SectionHead({
 }
 
 /** A band's vertical rhythm: room for each section to read on its own, without a heading eating a third of the screen. */
-export const BAND_PAD = "py-12 sm:py-[72px]";
+export const BAND_PAD = "py-14 sm:py-24";
 
 /** The muted second half of a two-tone heading, on its own line from sm so a heading never splits mid-phrase. */
 export function Muted({ children }: { children: React.ReactNode }) {
   return <span className="text-oa-muted-fg sm:block">{children}</span>;
 }
 
+const BAND_TONE = {
+  page: "",
+  /** Night's tokens on this band in both themes. --oa-fg is worked out on the document, so it is set again here. */
+  charcoal: "dark bg-oa-page text-oa-fg [--oa-fg:var(--ink)]",
+} as const;
+
 /**
- * One band of the page: a full-bleed hairline on top (none on the first), the content in the frame, and the frame's own
- * edges drawn as hairlines from xl, where the page is wider than the frame. Together they are the page's grid.
+ * One full-width band of the page: a hairline on top (none on the first) and the content in the frame. `charcoal` is
+ * the page's one dark band in Studio; in Night it is the same colour as the rest.
  */
 export function Band({
   children,
   first = false,
+  tone = "page",
   className = "",
   id,
 }: {
   children: React.ReactNode;
   first?: boolean;
+  tone?: keyof typeof BAND_TONE;
   className?: string;
   id?: string;
 }) {
   return (
-    <section id={id} className={`scroll-mt-24 ${first ? "" : "border-t border-oa-border"}`}>
-      <div className={`${FRAME} xl:border-x xl:border-oa-border ${className}`}>{children}</div>
+    <section id={id} className={`scroll-mt-14 ${BAND_TONE[tone]} ${first ? "" : "border-t border-oa-border"}`}>
+      <div className={`${FRAME} ${className}`}>{children}</div>
     </section>
   );
 }

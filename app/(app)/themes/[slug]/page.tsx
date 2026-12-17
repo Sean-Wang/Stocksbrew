@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { AppPage, Delta, NUM, PageHead, Panel, StatStrip, type StatItem } from "@/components/oa/kit";
 import { OverlayChart, type OverlayRange } from "@/components/screener/overlay-chart";
+import { Panel as Section } from "@/components/backtest/results";
 import { BookHead, BookLine, bookScales } from "@/components/themes-book/book";
 import { ThemeActions } from "@/components/basket-agent/theme-actions";
 import { limitFor } from "@/lib/entitlements";
@@ -131,43 +132,43 @@ export default async function ThemeBookPage({ params }: Props) {
       />
 
       {/* The numbers lead: returns, then the chart, full width. The thesis sits right above the book it explains. */}
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-5">
         <StatStrip stats={stats} />
         <Panel flush label="The basket against the S&P 500" right={<span>Hypothetical</span>}>
           <OverlayChart ranges={ranges} initialRange="1Y" emptyText="Not enough price history to draw this basket." />
         </Panel>
-        <p className="text-[12.5px] leading-5 text-oa-muted-fg">Hypothetical equal-weight basket, picked with hindsight.</p>
+        <p className="px-2 text-[12.5px] leading-5 text-oa-muted-fg sm:px-0">Hypothetical equal-weight basket, picked with hindsight.</p>
       </div>
       <div className="mt-4 sm:hidden">
         <ThemeActions theme={basket.slug} symbols={tickers} compareLimit={limitFor("compare", viewer.plan)} />
       </div>
 
-      <Panel flush className="mt-5" label="The thesis">
+      <Section open className="mt-8" title="The thesis">
         {/* No "The idea" cell: it said the title again (judge89). What has to hold and what it leans on share the width. */}
-        <dl className="grid divide-y divide-oa-border md:grid-cols-2 md:divide-x md:divide-y-0">
-          <div className="min-w-0 px-4 py-3">
+        <dl className="grid gap-x-10 gap-y-5 px-2 sm:px-0 md:grid-cols-2">
+          <div className="min-w-0">
             <dt className="oa-caption">What has to hold</dt>
-            <dd className="mt-1 text-pretty text-[14.5px] leading-[21px] text-oa-fg">{thesisHolds(basket.slug, basket.holds)}</dd>
+            <dd className="mt-1 text-pretty text-[16px] leading-6 text-oa-fg">{thesisHolds(basket.slug, basket.holds)}</dd>
           </div>
-          <div className="min-w-0 px-4 py-3">
+          <div className="min-w-0">
             <dt className="oa-caption">Leans on</dt>
             <dd className="mt-1.5 flex flex-wrap gap-1.5">
               {basket.roles.map((role) => (
-                <span key={role} className="rounded-md bg-oa-bg px-2 py-0.5 text-[12.5px] leading-5 text-oa-fg">
+                <span key={role} className="rounded-md bg-oa-secondary px-2 py-0.5 text-[12.5px] leading-5 text-oa-fg">
                   {role}
                 </span>
               ))}
             </dd>
           </div>
         </dl>
-      </Panel>
+      </Section>
 
-      <Panel
+      <Section
+        open
         id="book"
-        flush
-        className="mt-4"
-        label="The book"
-        right={callTally ? <span className={NUM}>Our call: {callTally}</span> : undefined}
+        className="mt-10"
+        title="The book"
+        aside={callTally ? <span className={NUM}>Our call: {callTally}</span> : undefined}
       >
         <BookHead />
         <ol>
@@ -175,31 +176,31 @@ export default async function ThemeBookPage({ params }: Props) {
             <BookLine key={line.ticker} line={line} index={index} scales={scales} />
           ))}
         </ol>
-      </Panel>
+      </Section>
 
       {alsoWatching.length > 0 ? (
-        <Panel flush className="mt-5" label="Also watching" right={<span>Not in the basket</span>}>
+        <Section open className="mt-10" title="Also watching" aside="Not in the basket">
           <BookHead />
           <ol>
             {alsoWatching.map((line, index) => (
               <BookLine key={line.ticker} line={line} index={index} scales={scales} />
             ))}
           </ol>
-        </Panel>
+        </Section>
       ) : null}
 
       {basket.resources.length > 0 ? (
-        <Panel className="mt-5" label="Sources and further reading">
-          <ul className="flex flex-col gap-1.5">
+        <Section open className="mt-10" title="Sources and further reading">
+          <ul className="flex flex-col gap-1.5 px-2 sm:px-0">
             {basket.resources.map((resource) => (
               <li key={resource.href}>
-                <a href={resource.href} target="_blank" rel="noopener noreferrer" className="text-[14px] text-oa-fg underline decoration-oa-border underline-offset-2 hover:decoration-oa-fg">
+                <a href={resource.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center text-[14px] text-oa-primary hover:underline">
                   {resource.label}
                 </a>
               </li>
             ))}
           </ul>
-        </Panel>
+        </Section>
       ) : null}
     </AppPage>
   );

@@ -137,9 +137,47 @@ export function repeatsFigure(line: string, figures: ReadonlyArray<number | null
   return false;
 }
 
+/** Words for what the writer was handed, as against what the company did. */
+const INPUT_NOUN = "(?:news(?: (?:items?|coverage|articles?|reports?))?|headlines?|guidance(?: (?:specifics|details|figures))?|transcripts?|commentary|information|specifics|details|estimates|market reaction|price reaction)";
+const NOT_GIVEN = "(?:unavailable|unknown|missing|unspecified|not (?:yet )?(?:provided|supplied|available|included|given|specified|known))";
+const INPUT_GAP = new RegExp(
+  [
+    // "No post-earnings news items were provided", "no specific guidance was available"
+    `\\b(?:no|without(?: any)?)\\b[^.;]{0,40}\\b${INPUT_NOUN}\\b[^.;]{0,20}\\b(?:provided|supplied|available|included|given)\\b`,
+    // "Guidance specifics and post-earnings news were unavailable"
+    `\\b${INPUT_NOUN}\\b[^.;,]{0,40}\\b(?:was|were|is|are|remain(?:s|ed)?)\\s+${NOT_GIVEN}\\b`,
+    // "the available intelligence identified", "the provided data does not say"
+    "\\bthe (?:available|provided|supplied) (?:intelligence|information|data(?! cent(?:er|re))|inputs?|context|materials?|news)\\b",
+  ].join("|"),
+  "i",
+);
+
+/**
+ * A write-up's line without the parts that only say what its writer was not given ("No post-earnings news items were
+ * provided; the investment narrative remained AI growth"). What else the line says stays, as its own sentence; null
+ * when that is nothing.
+ */
+export function reportedOnly(text: string | null | undefined): string | null {
+  const clean = String(text ?? "").trim();
+  if (!clean) return null;
+  if (!INPUT_GAP.test(clean)) return clean;
+  const kept = clean
+    .split(/(?<=[.!?])\s+(?=[A-Z"“'(])/)
+    .map((sentence) => {
+      const clauses = sentence.split(/;\s+/);
+      const good = clauses.filter((clause) => !INPUT_GAP.test(clause));
+      if (good.length === clauses.length) return sentence;
+      const rest = good.join("; ").replace(/^(?:but|and|so|however,?|instead,?|meanwhile,?)\s+/i, "").trim();
+      return rest ? `${rest.charAt(0).toUpperCase()}${rest.slice(1)}${/[.!?]["”')]?$/.test(rest) ? "" : "."}` : "";
+    })
+    .filter(Boolean)
+    .join(" ");
+  return kept || null;
+}
+
 /** Guidance worth a line: a write-up's "No specific guidance was provided" says nothing. */
 export function realGuidance(text: string | null | undefined): string | null {
-  const clean = String(text ?? "").trim();
+  const clean = reportedOnly(text);
   if (!clean) return null;
   if (/\b(?:no|not any|did not (?:provide|give|issue|offer)|without)\b[^.]{0,40}\bguidance\b|\bguidance\b[^.]{0,40}\b(?:not (?:provided|given|available|disclosed)|unavailable)\b/i.test(clean)) return null;
   return clean;

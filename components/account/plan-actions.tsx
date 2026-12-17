@@ -140,17 +140,17 @@ export function CancelPlan({ disabled = false }: { disabled?: boolean }) {
         Cancel subscription
       </OaButton>
       {open ? (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-black/40 p-0 sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && !busy && setOpen(false)}>
+        <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-black/40 p-0 dark:bg-black/65 sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && !busy && setOpen(false)}>
           <div
             ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-labelledby="cancel-title"
             tabIndex={-1}
-            className="oa-surface w-full max-w-[32rem] border border-oa-border bg-oa-card p-5 outline-none sm:p-6"
+            className="w-full max-w-[32rem] rounded-t-xl border border-oa-border-strong bg-oa-card p-5 outline-none sm:rounded-xl sm:p-6"
           >
             <p className="oa-caption">{step === "why" ? "Step 1 of 2" : "Step 2 of 2"}</p>
-            <h2 id="cancel-title" className="mt-1 text-[21px] font-medium leading-7 tracking-tight text-oa-fg">
+            <h2 id="cancel-title" className="mt-1 text-[22px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg">
               {step === "why" ? "What made Pro not worth it?" : "Cancel at the end of this period"}
             </h2>
 
@@ -165,8 +165,8 @@ export function CancelPlan({ disabled = false }: { disabled?: boolean }) {
                       role="radio"
                       aria-checked={reason === item.id}
                       onClick={() => setReason(item.id)}
-                      className={`h-10 cursor-pointer rounded-md border px-3 text-left text-[14.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
-                        reason === item.id ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg" : "border-oa-border bg-oa-card text-oa-fg hover:bg-oa-accent"
+                      className={`h-10 cursor-pointer rounded-lg border px-3 text-left text-[14.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
+                        reason === item.id ? "border-oa-fg bg-oa-secondary font-medium text-oa-fg" : "border-oa-border text-oa-fg hover:bg-oa-accent"
                       }`}
                     >
                       {item.label}
@@ -180,7 +180,7 @@ export function CancelPlan({ disabled = false }: { disabled?: boolean }) {
                     onChange={(event) => setFeedback(event.target.value)}
                     rows={3}
                     maxLength={1000}
-                    className="oa-surface mt-1 block w-full resize-none border border-oa-border bg-oa-bg px-3 py-2 text-[15px] leading-6 text-oa-fg outline-none focus-visible:border-[color-mix(in_srgb,var(--oa-ring)_70%,transparent)]"
+                    className="mt-1 block w-full resize-none rounded-lg border border-oa-border-strong bg-oa-page px-3 py-2 text-[15px] leading-6 text-oa-fg outline-none focus-visible:border-[color-mix(in_srgb,var(--oa-ring)_70%,transparent)]"
                   />
                 </label>
               </>
@@ -191,10 +191,10 @@ export function CancelPlan({ disabled = false }: { disabled?: boolean }) {
                   <li>You keep Pro until the period you already paid for ends.</li>
                   <li>Your portfolio, alerts and agents stay. Limits apply again once Pro ends.</li>
                 </ul>
-                <div className="oa-surface mt-4 border border-oa-border bg-oa-bg px-3 py-2.5">
+                <div className="mt-4 border-t border-oa-border pt-4">
                   <p className="text-[14px] leading-5 text-oa-fg">Would a free month change your mind? This code takes one month off at checkout.</p>
                   <div className="mt-2 flex items-center gap-2">
-                    <code className="oa-mono min-w-0 flex-1 truncate rounded border border-oa-border bg-oa-card px-2 py-1.5 text-[13px] tracking-[0.08em] text-oa-fg">{RETENTION_CODE}</code>
+                    <code className="oa-mono min-w-0 flex-1 truncate rounded-lg bg-oa-bg px-2.5 py-1.5 text-[13px] tracking-[0.08em] text-oa-fg">{RETENTION_CODE}</code>
                     <OaButton
                       variant="secondary"
                       size="sm"

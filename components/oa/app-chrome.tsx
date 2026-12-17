@@ -2,18 +2,19 @@ import { Suspense } from "react";
 
 import { AppChromeShell } from "@/components/oa/app-chrome-shell";
 import { OaProfileButton } from "@/components/oa/oa-profile-button";
+import { SidebarWatchlist } from "@/components/oa/sidebar-watchlist";
 import { StartFreeButton } from "@/components/oa/start-free-button";
 import { getLandingUserContext } from "@/components/landing-data";
 import Link from "next/link";
 
 /**
- * The app's chrome: sidebar at lg and up; below lg a slim top bar, the strip
- * of the current place's pages under it, and a bottom tab bar. Pricing, docs, about, security, legal and the blog get the marketing
+ * The app's chrome: a slim top bar (search, inbox, Ask) with the sidebar beside it at lg and up; below lg the strip
+ * of the current place's pages under the bar, and a bottom tab bar. Pricing, docs, about, security, legal and the blog get the marketing
  * top bar instead of the sidebar (AppChromeShell picks by route). It is rendered once, by app/(app)/layout.tsx (and by the 404 page, which sits outside it), and stays mounted
  * while pages change underneath it, so a click never redraws the navigation.
  *
- * Nothing here waits for the session except the account corners, which
- * stream in behind a placeholder of the same size.
+ * Nothing here waits for the session except the account corners, which stream in behind a placeholder of the same
+ * size, and the watchlist under the sidebar's links, which simply appears.
  */
 
 function CornerGhost({ wide }: { wide: boolean }) {
@@ -29,17 +30,17 @@ async function SidebarAccount() {
   const user = await getLandingUserContext();
   // The view's one Start free (judges, ship 39): pages and their example banners carry none, and a lock says what it
   // opens instead ("Read the full report"), so this one is filled.
-  if (!user.signedIn) return <StartFreeButton surface="header" size="sm" label="Start free" className="w-full" />;
+  if (!user.signedIn) return <StartFreeButton surface="header" size="sm" label="Start free" className="min-w-0 flex-1" />;
   return (
     <>
       <OaProfileButton />
-      <Link prefetch={false} href="/profile" className="min-w-0 truncate text-[14px] text-oa-muted-fg hover:text-oa-fg">
+      <Link prefetch={false} href="/profile" className="min-w-0 truncate rounded text-[14px] font-semibold text-oa-fg">
         Account
       </Link>
       {user.isSubscribed ? (
-        <span className="oa-caption ml-auto">Pro</span>
+        <span className="text-[13px] text-oa-muted-fg">Pro</span>
       ) : (
-        <Link prefetch={false} href="/pricing" className="ml-auto text-[13px] font-medium text-oa-primary hover:underline">
+        <Link prefetch={false} href="/pricing" className="shrink-0 rounded text-[13px] font-medium text-oa-primary hover:underline">
           Go Pro
         </Link>
       )}
@@ -49,8 +50,14 @@ async function SidebarAccount() {
 
 async function TopBarAccount() {
   const user = await getLandingUserContext();
-  // Below `lg` the top bar's Start free is the view's one, as the sidebar's is on a wide screen.
-  return user.signedIn ? <OaProfileButton /> : <StartFreeButton surface="header" size="sm" label="Start free" />;
+  // An outline here: Ask beside it is the bar's one filled button. (On a wide screen the sidebar's stays filled.)
+  // data-signed-out: app-shell.css sizes it to match Ask, and on a narrow phone gives it the bell's room.
+  if (user.signedIn) return <OaProfileButton />;
+  return (
+    <span data-signed-out="" className="inline-flex">
+      <StartFreeButton surface="header" size="sm" variant="outline" label="Start free" />
+    </span>
+  );
 }
 
 /** The marketing bar's corner: open the app when signed in, start free (as an outline) when not. */
@@ -75,6 +82,11 @@ export function AppChrome() {
       sidebarAccount={
         <Suspense fallback={<CornerGhost wide />}>
           <SidebarAccount />
+        </Suspense>
+      }
+      watchlist={
+        <Suspense fallback={null}>
+          <SidebarWatchlist />
         </Suspense>
       }
       topBarAccount={

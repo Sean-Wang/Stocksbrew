@@ -170,7 +170,7 @@ export function OverlayChart({
             );
           })}
         </ul>
-        <div role="tablist" aria-label="Chart range" className="flex shrink-0 rounded-md border border-oa-border bg-oa-bg p-0.5">
+        <div role="tablist" aria-label="Chart range" className="-mx-1 flex shrink-0 gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {ranges.map((item) => (
             <button
               key={item.key}
@@ -178,8 +178,8 @@ export function OverlayChart({
               role="tab"
               aria-selected={item.key === range.key}
               onClick={() => choose(item.key)}
-              className={`oa-mono h-6 rounded px-2 text-[11.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
-                item.key === range.key ? "bg-oa-card font-medium text-oa-fg shadow-[0_0_0_1px_var(--oa-border)]" : "text-oa-muted-fg hover:text-oa-fg"
+              className={`oa-mono h-9 rounded-lg px-2.5 text-[13px] sm:h-8 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
+                item.key === range.key ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:text-oa-fg"
               }`}
             >
               {item.label}
@@ -188,7 +188,8 @@ export function OverlayChart({
         </div>
       </div>
 
-      <div ref={ref} className="mt-1 w-full px-1">
+      <div className="mt-2 px-4">
+      <div ref={ref} className="w-full">
         {width > 0 ? (
           <svg
             width={W}
@@ -212,7 +213,7 @@ export function OverlayChart({
                   strokeWidth={tick === 0 ? 1.2 : 1}
                   strokeDasharray={tick === 0 ? undefined : "2 4"}
                 />
-                <text x={pad.left - 7} y={y(tick) + 3.5} textAnchor="end" fontSize="12" fill="var(--oa-muted-fg)" style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}>
+                <text x={pad.left - 7} y={y(tick) + 3.5} textAnchor="end" fontSize="12" fill="var(--oa-muted-fg)" className="oa-mono">
                   {tick === 0 ? "0%" : signed(tick, Math.abs(step) < 1 ? 1 : 0)}
                 </text>
               </g>
@@ -225,7 +226,7 @@ export function OverlayChart({
                 textAnchor={i === 0 ? "start" : i === xLabels.length - 1 ? "end" : "middle"}
                 fontSize="12"
                 fill="var(--oa-muted-fg)"
-                style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}
+                className="oa-mono"
               >
                 {axisLabel(base[index]!.date, spanDays)}
               </text>
@@ -248,7 +249,7 @@ export function OverlayChart({
                 {range.lines.map((line) => {
                   const point = line.points[Math.min(active, line.points.length - 1)];
                   return point ? (
-                    <circle key={line.id} cx={x(active)} cy={y(point.value - 100)} r="3.4" fill={line.color} stroke="var(--oa-card)" strokeWidth="1.5" />
+                    <circle key={line.id} cx={x(active)} cy={y(point.value - 100)} r="3.4" fill={line.color} stroke="var(--oa-page)" strokeWidth="1.5" />
                   ) : null;
                 })}
               </g>
@@ -257,6 +258,7 @@ export function OverlayChart({
         ) : (
           <div style={{ height: 290 }} />
         )}
+      </div>
       </div>
 
       <p className="oa-mono px-4 pb-3 pt-1 text-[11.5px] leading-4 text-oa-muted-fg">

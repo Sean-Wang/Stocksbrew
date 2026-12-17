@@ -1,0 +1,220 @@
+/**
+ * The app shell: the quiet gray sidebar, the slim bar on top and the phone bars. Only the shell's own surfaces are
+ * defined here; ink, borders and the accent come from the --oa-* tokens in app/globals.css.
+ *
+ * --oa-bar-h is the top bar's height. Anything that sticks under it should use
+ * `top-[var(--oa-bar-h,0px)]`.
+ */
+.oa-sidebar,
+.oa-appbar,
+.oa-mobile-nav {
+  --shell-side: var(--oa-side, #f6f7f6);
+  --shell-lit: #ffffff;
+  --shell-hover: #eceeed;
+  --shell-lit-shadow: 0 1px 3px rgba(20, 25, 30, 0.06), 0 0 0 1px var(--oa-border);
+  letter-spacing: -0.012em;
+}
+.dark :is(.oa-sidebar, .oa-appbar, .oa-mobile-nav) {
+  --shell-side: var(--oa-side, #101316);
+  --shell-lit: #22292e;
+  --shell-hover: #1a1f23;
+  --shell-lit-shadow: 0 0 0 1px var(--oa-border);
+}
+
+body:has(.oa-appbar) {
+  --oa-bar-h: 52px;
+}
+@media (min-width: 1024px) {
+  body:has(.oa-appbar) {
+    --oa-bar-h: 64px;
+  }
+  body:has(aside.oa-sidebar) {
+    padding-left: 13.75rem;
+  }
+  /* Page parts written when there was no desktop bar stick at 0, which is now behind it. */
+  body:has(.oa-appbar) main .sticky.lg\:top-0 {
+    top: var(--oa-bar-h);
+  }
+}
+
+.oa-sidebar {
+  width: 13.75rem;
+  background: var(--shell-side);
+}
+.oa-sidebar-scroll {
+  scrollbar-width: none;
+}
+.oa-sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Sidebar rows ── */
+.oa-sidebar .oa-side-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--oa-muted-fg);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.oa-sidebar .oa-side-row:hover {
+  background: var(--shell-hover);
+  color: var(--oa-fg);
+}
+.oa-sidebar .oa-side-row[data-lit] {
+  background: var(--shell-lit);
+  box-shadow: var(--shell-lit-shadow);
+  color: var(--oa-fg);
+  font-weight: 600;
+}
+.oa-sidebar .oa-side-row[data-lit] > svg {
+  color: var(--oa-primary);
+}
+/* The pages of the open place: a hairline, with the page you are on marked on it. */
+.oa-sidebar .oa-side-sub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 31px;
+  padding: 0 8px 0 21px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  line-height: 18px;
+  color: var(--oa-muted-fg);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.oa-sidebar .oa-side-sub:hover {
+  background: var(--shell-hover);
+  color: var(--oa-fg);
+}
+.oa-sidebar .oa-side-sub[aria-current="page"],
+.oa-sidebar .oa-side-sub[aria-current="location"] {
+  color: var(--oa-fg);
+  font-weight: 600;
+}
+.oa-sidebar .oa-side-sub[aria-current]::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--oa-primary);
+}
+.oa-sidebar .oa-side-watch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  transition: background-color 120ms ease;
+}
+.oa-sidebar .oa-side-watch:is(:hover, [aria-current]) {
+  background: var(--shell-hover);
+}
+
+/* One focus mark for the whole shell: a crisp line just inside the control. */
+:is(.oa-sidebar, .oa-appbar, .oa-mobile-nav, .oa-place-strip) :is(a, button):focus-visible {
+  outline: 2px solid var(--oa-primary);
+  outline-offset: -2px;
+  box-shadow: none;
+  border-radius: 8px;
+}
+.oa-sidebar .oa-side-row[data-lit]:focus-visible {
+  box-shadow: var(--shell-lit-shadow);
+}
+
+/* ── Top bar ── */
+.oa-appbar {
+  height: var(--oa-bar-h);
+  background: color-mix(in srgb, var(--oa-page) 92%, transparent);
+}
+/* Ask: the bar's one filled button, ink in Studio and pale ink in Night. 36px tall and under 84px wide on a phone, so
+   it fits beside search, the bell and the account from 320px up. The size is set here because the page's phone type
+   floor would otherwise widen it. */
+.oa-appbar .oa-ask-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--oa-action);
+  color: var(--oa-action-fg);
+  font-size: 13px;
+  font-weight: 510;
+  line-height: 18px;
+  white-space: nowrap;
+  transition: opacity 120ms ease;
+}
+.oa-appbar .oa-ask-trigger:hover {
+  opacity: 0.9;
+}
+.oa-appbar .oa-ask-trigger[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.7;
+}
+/* Copper on ink is too faint inside the button, so its focus line sits outside it. */
+.oa-appbar .oa-ask-trigger:focus-visible {
+  outline-offset: 2px;
+  border-radius: 9px;
+}
+.oa-ask-trigger-mark {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+@media (min-width: 1024px) {
+  .oa-appbar .oa-ask-trigger {
+    gap: 7px;
+    padding: 0 14px;
+  }
+  .oa-ask-trigger-mark {
+    width: 16px;
+    height: 16px;
+  }
+}
+/* The bell's list was drawn for the sidebar and opens rightwards; here the bell is near the right edge. */
+.oa-appbar .oa-appbar-bell [role="dialog"] {
+  left: auto;
+  right: 0;
+}
+/* Signed out, Start free sits beside Ask at the same height, as an outline. Its text size is set here for the same reason
+   as Ask's. */
+.oa-appbar [data-signed-out] button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 510;
+  line-height: 18px;
+}
+/* It gains a 14px ring and a 6px gap while it signs in: take them out of its sides so the bar never changes width. */
+.oa-appbar [data-signed-out] button[aria-disabled] {
+  padding-inline: 2px;
+}
+/* Signed out, a phone has room for Ask and Start free but not the bell too; /inbox stays in Agent's strip. The theme
+   switch comes back at 430px, so the bell waits until both fit. */
+@media (max-width: 479.98px) {
+  .oa-appbar:has([data-signed-out]) .oa-appbar-inbox {
+    display: none;
+  }
+}
+/* The 404 page wraps the chrome in a plain box, which would end the sticky bar at its own height. */
+.oa-app:has(> .oa-appbar) {
+  display: contents;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oa-sidebar a {
+    transition: none !important;
+  }
+}

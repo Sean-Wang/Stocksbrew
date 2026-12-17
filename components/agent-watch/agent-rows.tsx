@@ -40,7 +40,7 @@ const ICON: Record<AgentKind, NavIconName> = {
 };
 
 const STATUS_TONE: Record<AgentLine["status"], string> = {
-  flagged: "font-semibold text-oa-primary",
+  flagged: "font-semibold text-oa-fg",
   quiet: "text-oa-muted-fg",
   failed: "text-signal-bearish",
   waiting: "text-oa-muted-fg",
@@ -48,7 +48,7 @@ const STATUS_TONE: Record<AgentLine["status"], string> = {
 
 function Chip({ chip, showWhen }: { chip: AgentChip; showWhen: boolean }) {
   return (
-    <span className="inline-flex h-6 items-center gap-[3px] rounded-md border border-oa-border bg-oa-bg pl-1 pr-1">
+    <span className="inline-flex h-6 items-center gap-[3px] rounded-md bg-oa-secondary pl-1 pr-1.5">
       <StockLogo ticker={chip.ticker} size={13} eager />
       <span className="oa-mono text-[11px] font-medium tabular-nums text-oa-fg">{chip.ticker}</span>
       {chip.figure ? (

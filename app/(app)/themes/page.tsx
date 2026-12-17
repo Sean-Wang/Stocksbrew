@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { AppPage, Delta, Empty, NUM, PageHead, Panel } from "@/components/oa/kit";
+import { AppPage, Delta, Empty, NUM, PageHead } from "@/components/oa/kit";
 import { BASKET_BENCHMARK, BASKET_WINDOWS, getBaskets, type Basket, type BasketWindow } from "@/lib/screener-themes";
 import { ogImage } from "@/lib/og/url";
 import Link from "next/link";
@@ -65,11 +65,11 @@ function BasketRow({ basket, index, scales }: { basket: Basket; index: number; s
   const partial = priced > 0 && priced < basket.size;
   return (
     <li className="border-b border-oa-border last:border-b-0">
-      <Link prefetch={false} href={`/themes/${basket.slug}`} className={`block px-4 py-3 outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent ${ROW}`}>
+      <Link prefetch={false} href={`/themes/${basket.slug}`} className={`block px-2 py-3.5 outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent ${ROW}`}>
         <span className={`${NUM} hidden text-[12.5px] text-oa-muted-fg lg:block`}>{index + 1}</span>
         <span className="block min-w-0">
           <span className="flex items-baseline justify-between gap-3">
-            <span className="text-[15px] font-semibold leading-6 text-oa-fg lg:text-[15px]">{basket.name}</span>
+            <span className="text-[16px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg">{basket.name}</span>
             {/* Phone: this year's return is the number that leads the row, with its bar against the S&P 500. */}
             <span className="flex w-20 shrink-0 flex-col items-end gap-1 lg:hidden">
               <Pct value={basket.perf[LEAD_WINDOW]?.pct} lead />
@@ -157,12 +157,12 @@ export default async function ThemesPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
       <PageHead title="Idea baskets" />
 
-      <Panel flush>
+      <section aria-label="Idea baskets, best this year first" className="min-w-0 border-y border-oa-border">
         {baskets.length === 0 ? (
           <Empty title="No baskets yet">Try again in a few minutes.</Empty>
         ) : (
           <>
-            <div className={`oa-caption hidden h-9 border-b border-oa-border bg-oa-bg px-4 ${ROW}`}>
+            <div className={`oa-caption hidden h-10 border-b border-oa-border px-2 ${ROW}`}>
               <span />
               <span className="flex items-center gap-3">
                 {baskets.length} ideas, {lines} lines
@@ -176,12 +176,12 @@ export default async function ThemesPage() {
                 </span>
               ))}
             </div>
-            <p className="oa-caption flex items-center justify-between gap-3 border-b border-oa-border bg-oa-bg px-4 py-2 lg:hidden">
+            <p className="oa-caption flex items-center justify-between gap-3 border-b border-oa-border px-2 py-2.5 lg:hidden">
               <span>{baskets.length} ideas, best this year first</span>
               {benchmark ? <SpyKey /> : null}
             </p>
             {benchmark ? (
-              <div className={`border-b border-oa-border px-4 py-2 text-[14px] text-oa-muted-fg ${ROW}`}>
+              <div className={`border-b border-oa-border px-2 py-3 text-[14px] text-oa-muted-fg ${ROW}`}>
                 <span className="hidden lg:block" />
                 <span className="flex items-center justify-between gap-3">
                   <span className="inline-flex min-w-0 items-center gap-2">
@@ -209,7 +209,7 @@ export default async function ThemesPage() {
             </ol>
           </>
         )}
-      </Panel>
+      </section>
       {/* No footnote and no "About this page" (owner rule 8: no mechanics copy); the site footer says past returns
           promise nothing. */}
     </AppPage>

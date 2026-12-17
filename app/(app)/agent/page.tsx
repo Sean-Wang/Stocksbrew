@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 const EXAMPLE_TAG = (
-  <span className="mr-2 inline-flex h-[20px] items-center rounded border border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_7%,transparent)] px-1.5 align-[2px] text-[12px] font-medium text-oa-primary">
+  <span className="mr-2 oa-tag oa-tag-primary align-[2px] text-[12px]">
     Example
   </span>
 );
@@ -76,7 +76,7 @@ function Layout({ thread, record, signedIn, lead = null, prices = {} }: { thread
   const noteOnly = thread.status !== "ready";
   return (
     // On a phone the reply box and the tab bar sit over the page's foot: the column ends clear of both.
-    <div className="flex min-w-0 flex-col gap-5 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="flex min-w-0 flex-col gap-8 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       {thread.example ? (
         <p className="min-w-0 px-1 text-pretty text-[14px] leading-5 text-oa-muted-fg">
           {EXAMPLE_TAG}

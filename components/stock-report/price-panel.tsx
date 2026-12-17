@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { placeMarkers, spreadLane, unpackChartRanges, type ChartEvent, type ChartEventKind, type ChartRange, type ChartRangeKey, type PackedChartRanges } from "@/lib/stock-chart";
+import { MIN_WEEK_POINTS, placeMarkers, rangeMove, spreadLane, unpackChartRanges, type ChartEvent, type ChartEventKind, type ChartRange, type ChartRangeKey, type PackedChartRanges } from "@/lib/stock-chart";
 
 import { fmtDate, signedPct } from "./format";
 
@@ -115,24 +115,36 @@ function spreadLabels(labels: PlotLabel[], gap: number): Map<string, number> {
   return new Map(sorted.map((label, index) => [label.key, tops[index]!]));
 }
 
-/** Up to six labels along the time axis: days, months or years depending on the span. */
 /** The chart's return said as a period a person would name ("over the past year", not "over 1Y"). */
 const PERIOD_WORDS: Record<string, string> = {
   // Short enough to sit beside the range tabs on a 390px phone.
+  "1W": "in a week",
   "1M": "in a month",
+  "3M": "in 3 months",
   "6M": "in 6 months",
   "1Y": "in a year",
   "5Y": "in 5 years",
   MAX: "all time",
 };
 
+/** The same period under the quote, where there is room for the whole words. Max says the day it starts instead. */
+const PAST_WORDS: Record<string, string> = {
+  "1W": "Past week",
+  "1M": "Past month",
+  "3M": "Past 3 months",
+  "6M": "Past 6 months",
+  "1Y": "Past year",
+  "5Y": "Past 5 years",
+};
+
+/** Up to six labels along the time axis: days, months or years depending on the span. */
 function timeMarks(points: ChartRange["points"]): Array<{ x: number; label: string }> {
   const n = points.length;
   if (n < 2) return [];
   const spanDays = (Date.parse(points[n - 1]!.date) - Date.parse(points[0]!.date)) / 86_400_000;
   const marks: Array<{ x: number; label: string }> = [];
   const at = (index: number) => (index / (n - 1)) * 100;
-  if (spanDays <= 45) {
+  if (spanDays <= 100) {
     const stride = Math.max(1, Math.round(n / 5));
     for (let i = stride; i < n - 1; i += stride) {
       const date = points[i]!.date;
@@ -167,6 +179,31 @@ function timeMarks(points: ChartRange["points"]): Array<{ x: number; label: stri
   return spaced;
 }
 
+/** A time label's width in pixels at 13px, a little over what the browser draws ("Dec 15" is about 43). */
+const markWidth = (label: string) => label.length * 7.5 + 3;
+
+/** The time axis on the narrowest plots we draw: a 360px phone and a 320px one. */
+const PHONE_PLOT = 272;
+const SMALL_PHONE_PLOT = 232;
+
+/** Every mark, every second, every third… : the most that fit a plot this wide without touching. */
+function fitMarks<T extends { x: number; label: string }>(marks: T[], plotPx: number, firstStep = 1): T[] {
+  // Where the label's middle lands once it is held inside the plot, as the axis draws it.
+  const middle = (mark: T) => {
+    const half = markWidth(mark.label) / 2;
+    return Math.max(half, Math.min(plotPx - half, (mark.x / 100) * plotPx));
+  };
+  for (let step = firstStep; step < marks.length; step += 1) {
+    const kept = marks.filter((_, index) => index % step === 0);
+    const fits = kept.every((mark, index) => {
+      const before = kept[index - 1];
+      return !before || middle(mark) - middle(before) >= (markWidth(mark.label) + markWidth(before.label)) / 2 + 4;
+    });
+    if (fits) return kept;
+  }
+  return marks.slice(0, 1);
+}
+
 export function PricePanel({
   ticker,
   ranges: rangesProp,
@@ -177,6 +214,9 @@ export function PricePanel({
   currency,
   defaultRange = "1Y",
   notice = null,
+  quote = null,
+  quoteNote = null,
+  moveTitle,
 }: {
   ticker: string;
   /** The ranges as they are, or `packed` (one shared series, see packChartRanges), which is smaller to send. */
@@ -189,6 +229,15 @@ export function PricePanel({
   defaultRange?: ChartRangeKey;
   /** The hidden zones' unlock (report.tsx), shown on the plot between two faint hatched bands. */
   notice?: React.ReactNode;
+  /**
+   * The price, drawn beside the range buttons with the picked range's move under it. The panel then sits straight on
+   * the page: no padding of its own.
+   */
+  quote?: React.ReactNode;
+  /** Under the range's move: the day's own change and after-hours trading, each saying its own period. */
+  quoteNote?: React.ReactNode;
+  /** Hover note on the range's move: what the closes are adjusted for. */
+  moveTitle?: string;
 }) {
   const ranges = useMemo(() => rangesProp ?? (packed ? unpackChartRanges(packed) : []), [rangesProp, packed]);
   const initial = ranges.find((range) => range.key === defaultRange)?.key ?? ranges[ranges.length - 1]?.key;
@@ -233,7 +282,14 @@ export function PricePanel({
     return kinds;
   }, [markers]);
 
-  if (!range || points.length < 5) return null;
+  if (!range || points.length < MIN_WEEK_POINTS) {
+    return quote ? (
+      <div className="min-w-0">
+        {quote}
+        {quoteNote}
+      </div>
+    ) : null;
+  }
 
   const n = points.length;
   const closes = points.map((point) => point.close);
@@ -265,6 +321,9 @@ export function PricePanel({
   const lastY = clampY(last);
   const ticks = niceTicks(lo, hi, 4).filter((tick) => y(tick) > 5 && y(tick) < 95);
   const marks = timeMarks(points);
+  // A phone shows at most every second label of five or six, and a small phone drops more when they would touch.
+  const phoneMarks = fitMarks(marks, PHONE_PLOT, marks.length > 4 ? 2 : 1);
+  const smallPhoneMarks = fitMarks(phoneMarks, SMALL_PHONE_PLOT);
   const up = range.changePct >= 0;
   const lineColor = up ? TONE.up : TONE.down;
 
@@ -304,7 +363,8 @@ export function PricePanel({
     hover != null
       ? markers.reduce<(typeof markers)[number] | null>((best, marker) => {
           const distance = Math.abs(marker.index - hover);
-          if (distance > Math.max(1, n * 0.012)) return best;
+          // A week has a day every fifth of its width: only the day itself, never its neighbour's event.
+          if (distance > (n < 10 ? 0 : Math.max(1, n * 0.012))) return best;
           return !best || distance < Math.abs(best.index - hover) ? marker : best;
         }, null)
       : null;
@@ -361,10 +421,41 @@ export function PricePanel({
     setLaneHover(null);
   };
 
+  const move = rangeMove(range);
+
   return (
-    <figure className="m-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3.5 pb-2 pt-3 sm:px-4">
-        <div className="flex items-center gap-0.5 rounded-lg bg-oa-bg p-0.5" role="group" aria-label="Chart range">
+    <figure className="m-0 min-w-0">
+      <div
+        className={
+          quote
+            ? "flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-3"
+            : "flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3.5 pb-2 pt-3 sm:px-4"
+        }
+      >
+        {quote ? (
+          <div className="min-w-0 grow basis-[14rem]">
+            {quote}
+            {move ? (
+              <p aria-live="polite" title={moveTitle} className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[14px] leading-5">
+                <span className="oa-mono font-medium" style={{ color: lineColor }}>
+                  {move.abs >= 0 ? "+" : "−"}
+                  {money(Math.abs(move.abs), currency)}
+                </span>
+                <span className="oa-mono font-medium" style={{ color: lineColor }}>
+                  {signedPct(move.pct, Math.abs(move.pct) >= 100 ? 0 : 2)}
+                </span>
+                <span className="text-[13px] text-oa-muted-fg">{PAST_WORDS[range.key] ?? `Since ${fmtDate(range.fromDate)}`}</span>
+              </p>
+            ) : null}
+            {quoteNote}
+          </div>
+        ) : null}
+        {/* Under the quote the buttons share a phone's full width; beside it they are compact with no tray. */}
+        <div
+          className={quote ? "flex w-full items-center gap-0.5 sm:w-auto sm:pt-2.5" : "flex items-center gap-0.5 rounded-lg bg-oa-bg p-0.5"}
+          role="group"
+          aria-label="Chart range"
+        >
           {ranges.map((item) => {
             const active = item.key === range.key;
             return (
@@ -377,8 +468,13 @@ export function PricePanel({
                   setHover(null);
                   setLaneHover(null);
                 }}
-                className={`oa-mono h-10 min-w-9 rounded-md px-1.5 text-[12.5px] font-medium min-[360px]:min-w-10 min-[360px]:px-2 sm:h-7 sm:min-w-9 sm:text-[12px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
-                  active ? "bg-oa-card text-oa-fg shadow-[0_1px_2px_rgba(40,25,5,0.14)]" : "text-oa-muted-fg hover:text-oa-fg"
+                className={`oa-mono h-10 rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
+                  quote
+                    ? `min-w-0 flex-1 px-1 text-[13px] sm:h-[30px] sm:min-w-9 sm:flex-none sm:px-2 ${active ? "bg-oa-bg font-semibold text-oa-fg" : "font-medium text-oa-muted-fg hover:text-oa-fg"}`
+                    : // Seven buttons fit a 320px card (min-w-8) and a 360px one (min-w-10).
+                      `min-w-8 px-1 text-[12.5px] font-medium min-[360px]:min-w-10 sm:h-7 sm:min-w-9 sm:px-2 sm:text-[12px] ${
+                        active ? "bg-oa-card text-oa-fg shadow-[0_1px_2px_rgba(40,25,5,0.14)]" : "text-oa-muted-fg hover:text-oa-fg"
+                      }`
                 }`}
               >
                 {item.label}
@@ -387,6 +483,7 @@ export function PricePanel({
           })}
         </div>
 
+        {quote ? null : (
         <p className="oa-mono shrink-0 whitespace-nowrap text-[12px] leading-5 text-oa-muted-fg">
           <span className="font-medium" style={{ color: lineColor }}>
             {signedPct(range.changePct, Math.abs(range.changePct) >= 100 ? 0 : 1)}
@@ -394,6 +491,7 @@ export function PricePanel({
           <span className="max-[359px]:hidden sm:hidden">{PERIOD_WORDS[range.key] ?? `over ${range.label}`}</span>
           <span className="hidden sm:inline">since {fmtDate(range.fromDate)}</span>
         </p>
+        )}
       </div>
 
       <div
@@ -675,21 +773,27 @@ export function PricePanel({
 
         {/* time axis */}
         <div className="absolute bottom-0 left-0 right-14 h-4" aria-hidden="true">
-          {marks.map((mark, index) => (
-            <span
-              key={`${mark.label}-${mark.x}`}
-              className={`oa-mono absolute top-0 -translate-x-1/2 text-[13px] leading-none text-oa-muted-fg ${index % 2 === 1 ? "hidden sm:block" : ""}`}
-              style={{ left: `${mark.x}%` }}
-            >
-              {mark.label}
-            </span>
-          ))}
+          {marks.map((mark) => {
+            const half = markWidth(mark.label) / 2;
+            return (
+              <span
+                key={`${mark.label}-${mark.x}`}
+                className={`oa-mono absolute top-0 -translate-x-1/2 whitespace-nowrap text-[13px] leading-none text-oa-muted-fg ${
+                  smallPhoneMarks.includes(mark) ? "" : phoneMarks.includes(mark) ? "max-[359px]:hidden" : "max-sm:hidden"
+                }`}
+                // Centred on its day, but never past either end of the plot.
+                style={{ left: `clamp(${half}px, ${mark.x}%, 100% - ${half}px)` }}
+              >
+                {mark.label}
+              </span>
+            );
+          })}
         </div>
       </div>
 
       {/* What the letters in the marker lane stand for, only for the kinds this chart shows. */}
       {markerKinds.length ? (
-        <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3.5 pb-2 pt-1 text-[12.5px] leading-5 text-oa-muted-fg sm:px-4">
+        <figcaption className={`flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[12.5px] leading-5 text-oa-muted-fg ${quote ? "" : "px-3.5 pb-2 sm:px-4"}`}>
           {markerKinds.map((kind) =>
             kind === "move" ? (
               <span key={kind} className="inline-flex items-center gap-1.5">

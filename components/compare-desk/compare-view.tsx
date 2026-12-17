@@ -1,8 +1,9 @@
 import * as React from "react";
 
 import { LockCard, ProMark } from "@/components/oa/gate";
-import { SignedBar, ToneGlyph, barDomain } from "@/components/oa/kit/tone";
-import { NUM, Panel, fmtStampET } from "@/components/oa/kit";
+import { ToneGlyph } from "@/components/oa/kit/tone";
+import { NUM, fmtStampET } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { BasketActions } from "@/components/screener/basket-actions";
 import { LINE_COLORS } from "@/components/screener/controls";
 import { OverlayChart, type OverlayRange } from "@/components/screener/overlay-chart";
@@ -34,34 +35,30 @@ import Link from "next/link";
  * so both always show the same numbers.
  */
 
-const CELL = "px-2 py-2 text-right align-top sm:px-3";
-const LABEL_CELL = "sticky left-0 z-[1] bg-oa-card py-2 pl-4 pr-2 text-left align-top text-[13px] font-normal leading-5 text-oa-muted-fg sm:text-[13.5px]";
+const CELL = "px-2 py-2 text-right align-top last:pr-4 sm:px-3 sm:last:pr-4";
+const LABEL_CELL = "sticky left-0 z-[1] bg-oa-page py-2 pl-4 pr-2 text-left align-top text-[13px] font-normal leading-5 text-oa-muted-fg sm:text-[13.5px]";
 
 function GroupHead({ label, span, right }: { label: string; span: number; right?: React.ReactNode }) {
   return (
     <tr>
-      <th colSpan={span} scope="colgroup" className="border-y border-oa-border bg-oa-bg px-4 py-1.5 text-left">
+      <th colSpan={span} scope="colgroup" className="border-b border-oa-border px-4 pb-2 pt-5 text-left">
         <span className="flex items-center justify-between gap-3">
           {/* Bigger than the rows under it (owner: headings bigger than the table text). */}
           <span className="text-[15px] font-semibold leading-5 text-oa-fg">{label}</span>
-          {right ? <span className="text-[12px] font-normal text-oa-muted-fg">{right}</span> : null}
+          {right ? <span className="text-[13px] font-normal text-oa-muted-fg">{right}</span> : null}
         </span>
       </th>
     </tr>
   );
 }
 
-function NumberRows({ group, rows, bars = false }: { group: CompareTableGroup; rows: ReadonlyArray<ScreenerRow | null>; bars?: boolean }) {
+function NumberRows({ group, rows }: { group: CompareTableGroup; rows: ReadonlyArray<ScreenerRow | null> }) {
   return (
     <>
       {group.rows.map((row) => {
         // Margins, returns on capital, debt and our scores also get a good-or-bad mark of their own,
         // from the same thresholds as the stock page: the dot only says which is better of these names.
         const marked = fieldHasMark(row.id);
-        // A signed change (the returns) also gets a bar under each figure, every stock's on one scale with one zero
-        // line, in its line's colour from the chart (owner VISUALS CHECK: a comparison of numbers gets a bar).
-        const signed = bars && row.cells.some((cell) => cell.tone !== null);
-        const domain = signed ? barDomain(row.cells.map((cell) => cell.value)) : null;
         return (
           <tr key={row.id} className="border-b border-oa-border last:border-b-0 hover:bg-oa-accent">
             <th scope="row" title={row.hint} className={`${LABEL_CELL} group-hover:bg-transparent`}>
@@ -83,9 +80,6 @@ function NumberRows({ group, rows, bars = false }: { group: CompareTableGroup; r
                     {marked ? <MarkSlot tone={fieldMark(row.id, cell.value, rows[index] ?? undefined)} /> : null}
                   </span>
                 )}
-                {domain && cell.value !== null ? (
-                  <SignedBar value={cell.value} domain={domain} color={LINE_COLORS[index % LINE_COLORS.length]} className="ml-auto mt-1.5 h-1.5 w-full max-w-[7rem]" />
-                ) : null}
               </td>
             ))}
           </tr>
@@ -120,13 +114,13 @@ function levelLine(row: ScreenerRow | null | undefined): string | null {
  * one line, the call's own level when the plan shows it, else the evidence as one sentence. The card opens the
  * stock. Only stocks with a call get a card (owner rule 4: no card without data).
  */
-function CallCards({ symbols, rows, className = "mt-3" }: { symbols: string[]; rows: ReadonlyArray<ScreenerRow | null>; className?: string }) {
+function CallCards({ symbols, rows, className = "" }: { symbols: string[]; rows: ReadonlyArray<ScreenerRow | null>; className?: string }) {
   const called = symbols.filter((_, index) => rows[index]?.call);
   if (called.length === 0) return null;
-  // A lone card keeps a card's width rather than stretching over the row (owner rule 4).
+  // A lone call keeps a column's width rather than stretching over the row (owner rule 4).
   const cols = called.length === 3 ? "lg:grid-cols-3" : "sm:grid-cols-2";
   return (
-    <ul aria-label="Our call on each" className={`grid grid-cols-1 gap-3 ${cols} ${className}`}>
+    <ul aria-label="Our call on each" className={`mx-2 grid grid-cols-1 gap-x-8 gap-y-5 sm:mx-0 ${cols} ${className}`}>
       {called.map((symbol) => {
         const row = rows[symbols.indexOf(symbol)];
         const reason = row?.call_reason ? wholeSentences(plainCallReason(withoutVagueChange(row.call_reason)), 1) : "";
@@ -143,20 +137,20 @@ function CallCards({ symbols, rows, className = "mt-3" }: { symbols: string[]; r
             data-track-insight-id="compare-call"
             data-track-insight-kind="call"
             data-track-ticker={symbol}
-            className="oa-surface relative flex min-w-0 flex-col border border-oa-border bg-oa-bg px-3.5 pb-3 pt-3 transition-colors hover:border-[color-mix(in_srgb,var(--oa-fg)_25%,transparent)] hover:bg-oa-accent"
+            className="relative flex min-w-0 flex-col border-t border-oa-border pb-1 pt-3.5 transition-colors hover:border-oa-border-strong"
           >
             {/* The figure and what it is wrap under the stock on a narrow card rather than run over its call. */}
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="inline-flex shrink-0 items-center gap-2">
                 <StockLogo ticker={symbol} size={20} />
-                <span className={`${NUM} text-[15px] font-medium text-oa-fg`}>{symbol}</span>
+                <span className={`${NUM} text-[17px] font-semibold tracking-[-0.02em] text-oa-fg`}>{symbol}</span>
                 <CallTag call={row?.call} />
               </span>
               {figure ? (
                 <span className="ml-auto inline-flex shrink-0 items-baseline gap-2">
                   {/* What the figure is, beside it at reading size, never as a caption over it (owner rule 6). */}
                   {label ? <span className="text-[13px] leading-5 text-oa-muted-fg">{label}</span> : null}
-                  <span className={`${NUM} inline-flex items-center gap-1.5 text-[22px] font-semibold leading-7 tracking-[-0.02em] text-oa-fg`}>
+                  <span className={`${NUM} inline-flex items-center gap-1.5 text-[26px] font-semibold leading-8 tracking-[-0.045em] text-oa-fg`}>
                     {figure.value}
                     {sign ? <ToneGlyph tone={sign === "+" ? "up" : "down"} className="size-2.5" decorative /> : null}
                   </span>
@@ -235,13 +229,13 @@ export async function CompareView({
   return (
     <>
       {missing.length > 0 ? (
-        <p className="mb-4 text-[13.5px] leading-5 text-oa-muted-fg">
+        <p className="mb-5 px-2 text-[14px] leading-5 text-oa-muted-fg sm:px-0">
           We do not cover {missing.join(", ")} yet, so {missing.length === 1 ? "its column is" : "their columns are"} empty.
         </p>
       ) : null}
 
       {/* Our call on each stock leads the page. */}
-      {showCalls ? <CallCards symbols={symbols} rows={rows} className="mb-4" /> : null}
+      {showCalls ? <CallCards symbols={symbols} rows={rows} className="mb-8" /> : null}
 
       {(() => {
         const chartPanel = (
@@ -264,13 +258,13 @@ export async function CompareView({
           <table className="w-full border-collapse max-sm:table-fixed" style={{ minWidth: `${7 + symbols.length * 6.5}rem` }}>
             <thead>
               <tr>
-                <th scope="col" className="sticky left-0 top-0 z-[3] w-[36%] bg-oa-card shadow-[inset_0_-1px_0_var(--oa-border)] px-4 py-3 text-left align-bottom sm:w-[28%]">
+                <th scope="col" className="sticky left-0 top-0 z-[3] w-[36%] bg-oa-page shadow-[inset_0_-1px_0_var(--oa-border)] px-4 py-3 text-left align-bottom sm:w-[28%]">
                   <span className="sr-only">Measure</span>
                 </th>
                 {symbols.map((symbol, index) => {
                   const row = rows[index];
                   return (
-                    <th key={symbol} scope="col" className="sticky top-0 z-[2] bg-oa-card px-2 shadow-[inset_0_-1px_0_var(--oa-border)] py-3 text-right align-bottom font-normal sm:px-3">
+                    <th key={symbol} scope="col" className="sticky top-0 z-[2] bg-oa-page px-2 shadow-[inset_0_-1px_0_var(--oa-border)] py-3 text-right align-bottom font-normal last:pr-4 sm:px-3 sm:last:pr-4">
                       <Link prefetch={false} href={`/stock/${encodeURIComponent(symbol)}`} className="group inline-flex flex-col items-end gap-1 outline-none">
                         <span className="inline-flex items-center gap-2">
                           <span aria-hidden="true" className="size-2 rounded-full max-sm:hidden" style={{ background: LINE_COLORS[index % LINE_COLORS.length] }} />
@@ -290,7 +284,7 @@ export async function CompareView({
                 .map((item) => (
                   <React.Fragment key={item.id}>
                     <GroupHead label={item.label} span={span} />
-                    <NumberRows group={item} rows={rows} bars={item.id === "price"} />
+                    <NumberRows group={item} rows={rows} />
                   </React.Fragment>
                 ))}
 
@@ -327,7 +321,7 @@ export async function CompareView({
                               <span className="inline-flex flex-col items-end gap-1">
                                 <ZoneTag zone={row.zone} />
                                 {/* Phones get fixed 6.5rem columns, too narrow for "add under $535.93" on one line, so it wraps there instead of running into the next column. */}
-                                <span className={`${NUM} flex flex-col items-end text-right text-[11.5px] leading-4 text-oa-muted-fg sm:whitespace-nowrap`}>
+                                <span className={`${NUM} flex flex-col items-end text-right text-[12.5px] leading-4 text-oa-muted-fg sm:whitespace-nowrap`}>
                                   {/* Only the call's own level (owner rule 8): the buy-more price on Buy more, the sell-some price on Sell some, none on Keep. */}
                                   {row.call === "Add" && row.add_below !== undefined ? <span>buy more under {levelFormatter("$")(row.add_below)}</span> : null}
                                   {row.call === "Trim" && row.trim_above !== undefined ? <span>sell some over {levelFormatter("$")(row.trim_above)}</span> : null}
@@ -358,7 +352,7 @@ export async function CompareView({
                           {row?.earnings_date ? (
                             <span className="inline-flex flex-col items-end">
                               <EarningsDate row={row} />
-                              <span className={`${NUM} text-[11.5px] text-oa-muted-fg`}>
+                              <span className={`${NUM} text-[12.5px] text-oa-muted-fg`}>
                                 {row.earnings_in_days === 0 ? "today" : `in ${row.earnings_in_days} days`}
                               </span>
                             </span>
@@ -387,9 +381,9 @@ export async function CompareView({
         // chart; with fewer, they run under it so no row is stretched tall (owner rule 4). The table follows as evidence.
         const beside = (scoreboard?.rows.length ?? 0) >= 4;
         return (
-          <div className="flex flex-col gap-4 xl:gap-5">
+          <div className="flex flex-col gap-9">
             {beside ? (
-              <div className="grid gap-4 xl:grid-cols-2 xl:gap-5">
+              <div className="grid gap-x-10 gap-y-9 xl:grid-cols-2">
                 {chartPanel}
                 {separatesPanel}
               </div>
@@ -404,14 +398,14 @@ export async function CompareView({
           </div>
         );
       })()}
-      {zonesLocked ? <LockCard feature="stock_zones" plan={viewer.plan} trialEligible={viewer.trialEligible} className="mt-3" /> : null}
+      {zonesLocked ? <LockCard feature="stock_zones" plan={viewer.plan} trialEligible={viewer.trialEligible} className="mt-6" /> : null}
 
       {symbols.length >= 2 ? (
-        <div className="mt-4 sm:hidden">
+        <div className="mt-6 px-2 sm:hidden">
           <BasketActions symbols={symbols} compareLimit={0} />
         </div>
       ) : null}
-      <p className="mt-4 max-w-[70ch] text-[12.5px] leading-5 text-oa-muted-fg">
+      <p className="mt-6 max-w-[70ch] px-2 text-[13px] leading-5 text-oa-muted-fg sm:px-0">
         {pricedAt ? `Prices as of ${fmtStampET(pricedAt)}. ` : ""}A view, not advice.
       </p>
     </>

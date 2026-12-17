@@ -70,9 +70,9 @@ const NO_NAMES: Readonly<Record<string, string>> = {};
 
 const CARD = "oa-surface overflow-hidden border border-oa-border bg-oa-card";
 const INPUT =
-  "h-9 w-full rounded-lg border border-oa-border bg-oa-bg px-2.5 text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus-visible:border-[color:color-mix(in_srgb,var(--oa-fg)_40%,transparent)] focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_40%,transparent)]";
+  "h-10 w-full rounded-lg border border-oa-border-strong bg-oa-card px-2.5 text-[16px] sm:h-9 sm:text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus-visible:border-[color:color-mix(in_srgb,var(--oa-fg)_40%,transparent)] focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_40%,transparent)]";
 /** The same field without a fixed width, for inputs that sit inside a sentence. */
-const INLINE_INPUT = INPUT.replace("w-full ", "");
+const INLINE_INPUT = INPUT.replace("w-full ", "max-w-full ");
 const WEEKDAYS = [
   { value: 1, label: "Monday" },
   { value: 2, label: "Tuesday" },
@@ -212,15 +212,15 @@ function ReplayPanel({ replay, job }: { replay: Replay; job: Pick<AgentJob, "tri
       </>
     ) : null;
   return (
-    <div className="overflow-hidden rounded-xl border border-oa-border bg-oa-bg">
-      <p className="px-3.5 py-2.5 text-pretty text-[14px] font-medium leading-5 text-oa-fg sm:hidden">{phoneLine}</p>
+    <div className="min-w-0">
+      <p className="pb-2 text-pretty text-[15px] font-medium leading-[21px] text-oa-fg sm:hidden">{phoneLine}</p>
       {/* No strip of day bars beside this: the sentence has the number, and "See all days" lists each one (owner rules 5 and 6). */}
-      <div className="px-3.5 py-3 max-sm:hidden sm:px-4">
+      <div className="pb-3.5 max-sm:hidden">
         <div className="min-w-0">
           <p className="oa-caption">
             What it would have done, {shortDate(replay.from)} to {shortDate(replay.to)}
           </p>
-          <p className="mt-1 text-pretty text-[15px] font-medium leading-snug text-oa-fg">
+          <p className="mt-1 text-pretty text-[17px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg">
             {rows.length === 0
               ? "There was nothing to check in the last four weeks."
               : told === 0 && unchecked === rows.length
@@ -235,23 +235,23 @@ function ReplayPanel({ replay, job }: { replay: Replay; job: Pick<AgentJob, "tri
         </div>
       </div>
       {latestHit ? (
-        <div className="border-t border-oa-border bg-oa-card px-3.5 py-3 max-sm:hidden sm:px-4">
+        <div className="border-t border-oa-border py-3.5 max-sm:hidden">
           <p className="oa-caption mb-1.5">Latest time it would have told you · {shortDate(latestHit.day)}</p>
           <RunReport view={presentRun(latestHit, job, { replay: true })} />
         </div>
       ) : null}
       {rows.length > 0 ? (
-        <details className="group border-t border-oa-border bg-oa-card">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between px-3.5 text-[13px] font-medium text-oa-muted-fg hover:text-oa-fg sm:px-4">
+        <details className="group border-t border-oa-border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded text-[13.5px] font-medium text-oa-primary hover:underline outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] [&::-webkit-details-marker]:hidden">
             See all {rows.length} days
           </summary>
           {/* What the phone line leaves out: the period and the stocks. */}
-          <div className="border-t border-oa-border px-3.5 py-2.5 sm:hidden">
+          <div className="pb-2.5 sm:hidden">
             <p className="text-pretty text-[13px] leading-5 text-oa-muted-fg">
               {shortDate(replay.from)} to {shortDate(replay.to)}. {tickersLine}
             </p>
           </div>
-          <div className="border-t border-oa-border">
+          <div className="-mx-3.5 border-t border-oa-border sm:-mx-4">
             <RunList runs={rows} job={job} limit={20} replay />
           </div>
         </details>
@@ -326,10 +326,10 @@ function Switch({ job, busy, onToggle }: { job: AgentJob; busy: boolean; onToggl
       disabled={busy}
       onClick={onToggle}
       className={`relative h-6 w-10 shrink-0 cursor-pointer rounded-full border transition-colors disabled:opacity-50 ${
-        job.enabled ? "border-oa-primary bg-oa-primary" : "border-oa-border bg-oa-bg"
+        job.enabled ? "border-oa-action bg-oa-action" : "border-oa-border-strong bg-oa-secondary"
       }`}
     >
-      <span className={`absolute top-0.5 size-[18px] rounded-full bg-oa-card shadow transition-[left] ${job.enabled ? "left-[19px]" : "left-0.5"}`} />
+      <span className={`absolute top-0.5 size-[18px] rounded-full bg-oa-page transition-[left] ${job.enabled ? "left-[19px]" : "left-0.5"}`} />
     </button>
   );
 }
@@ -720,12 +720,12 @@ export function JobsWorkspace({
   const messages = (
     <>
       {error ? (
-        <p role="alert" className="rounded-lg border border-[color:color-mix(in_srgb,var(--signal-bearish)_40%,transparent)] bg-oa-card px-3.5 py-2 text-[13px] text-signal-bearish">
+        <p role="alert" className="rounded-lg bg-oa-down-tint px-3.5 py-2.5 text-[13.5px] leading-5 text-signal-bearish">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="rounded-lg border border-oa-border bg-oa-card px-3.5 py-2 text-[13px] text-[color:color-mix(in_srgb,var(--oa-fg)_85%,transparent)]">
+        <p role="status" className="rounded-lg bg-oa-secondary px-3.5 py-2.5 text-[13.5px] leading-5 text-oa-fg">
           {notice}
         </p>
       ) : null}
@@ -737,10 +737,10 @@ export function JobsWorkspace({
     template && draftPreview ? (
       // overflow-clip, not hidden: the phone's Save bar sticks inside this card, and a hidden overflow would stop it.
       <section aria-labelledby="draft-title" className={CARD.replace("overflow-hidden", "overflow-clip")}>
-        <div ref={builderRef} className="grid min-w-0 content-start gap-3.5 px-3.5 py-3.5 sm:px-4">
+        <div ref={builderRef} className="grid min-w-0 content-start gap-4 px-3.5 py-4 sm:px-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="draft-title" className="text-pretty text-[17px] font-semibold leading-6 text-oa-fg">
+              <h2 id="draft-title" className="text-pretty text-[19px] font-semibold leading-[25px] tracking-[-0.03em] text-oa-fg">
                 {describeJob(draftPreview)}
               </h2>
               {starter && replayFor === starter.key && replayIsCurrent ? (
@@ -766,16 +766,16 @@ export function JobsWorkspace({
                 setTemplateId(null);
                 setLinkedOpen(false);
               }}
-              className="-mr-1 h-8 shrink-0 cursor-pointer px-1 text-[13px] font-medium text-oa-muted-fg hover:text-oa-fg"
+              className="-mr-2 -mt-1 h-9 shrink-0 cursor-pointer rounded-lg px-2 text-[13.5px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
             >
               Close
             </button>
           </div>
           {/* Where the phone's Save bar starts to stick: the draft's title and its note have been scrolled past. */}
-          <div ref={saveSentinel} aria-hidden="true" className="-mt-3.5 h-0" />
+          <div ref={saveSentinel} aria-hidden="true" className="-mt-4 h-0" />
 
           {/* A phone gets the agent in three short lines; the first one opens and closes the fields under it. */}
-          <div className="overflow-hidden rounded-xl border border-oa-border bg-oa-bg sm:hidden">
+          <div className="overflow-hidden rounded-lg border border-oa-border-strong sm:hidden">
             {fieldsLocked ? (
               // Something only the person can type is still missing, so the fields stay open and there is nothing to toggle.
               <p className="flex min-h-11 items-center px-3.5 py-2 text-pretty text-[14px] font-medium leading-5 text-oa-fg">{summary}</p>
@@ -799,7 +799,7 @@ export function JobsWorkspace({
             )}
           </div>
 
-          <dl ref={fieldsRef} id="draft-fields" className={`grid gap-x-5 gap-y-3 rounded-xl border border-oa-border bg-oa-bg px-3.5 py-3 sm:grid-cols-2 ${fieldsOpen ? "" : "max-sm:hidden"}`}>
+          <dl ref={fieldsRef} id="draft-fields" className={`grid gap-x-8 gap-y-4 border-y border-oa-border py-4 sm:grid-cols-2 ${fieldsOpen ? "" : "max-sm:hidden"}`}>
             <div className="grid min-w-0 content-start gap-1">
               <dt className={LABEL}>What it watches</dt>
               <dd className="min-w-0">
@@ -901,19 +901,19 @@ export function JobsWorkspace({
           {replayShown && replay ? (
             <ReplayPanel replay={replay} job={draftPreview} />
           ) : busy === "replay" ? (
-            <p role="status" className="rounded-xl border border-oa-border bg-oa-bg px-3.5 py-3 text-[14px] leading-5 text-oa-muted-fg">
+            <p role="status" className="text-[14px] leading-5 text-oa-muted-fg">
               Replaying the last four weeks of real closes…
             </p>
           ) : emptyList ? (
-            <p className="rounded-xl border border-oa-border bg-oa-bg px-3.5 py-3 text-pretty text-[14px] leading-5 text-oa-fg">
+            <p className="text-pretty text-[14px] leading-5 text-oa-fg">
               You don&apos;t track any stocks yet, so this has nothing to watch until you add some in{" "}
-              <Link href="/portfolio" className="font-medium underline underline-offset-2">
+              <Link href="/portfolio" className="font-medium text-oa-primary hover:underline">
                 My stocks
               </Link>
               . Or choose stocks above instead.
             </p>
           ) : replayBlocked ? (
-            <p className="rounded-xl border border-oa-border bg-oa-bg px-3.5 py-3 text-pretty text-[14px] leading-5 text-oa-fg">
+            <p className="text-pretty text-[14px] leading-5 text-oa-fg">
               {needsTickers
                 ? "Type a ticker or two above to see what it would have said over the last four weeks."
                 : "Once you sign in, it watches the stocks you track. To see what it would have said over the last four weeks, choose stocks above and type a ticker or two."}
@@ -944,7 +944,7 @@ export function JobsWorkspace({
               data-stuck={stickSave ? "" : undefined}
               className={`flex items-center gap-2 sm:contents ${
                 stickSave
-                  ? "max-sm:sticky max-sm:bottom-[calc(58px+max(env(safe-area-inset-bottom),4px))] max-sm:z-20 max-sm:-mx-3.5 max-sm:border-t max-sm:border-oa-border max-sm:bg-oa-card max-sm:px-3.5 max-sm:py-2.5 max-sm:shadow-[0_-6px_18px_-12px_rgba(0,0,0,0.35)]"
+                  ? "max-sm:sticky max-sm:bottom-[calc(58px+max(env(safe-area-inset-bottom),4px))] max-sm:z-20 max-sm:-mx-3.5 max-sm:border-t max-sm:border-oa-border max-sm:bg-oa-card max-sm:px-3.5 max-sm:py-2.5"
                   : ""
               }`}
             >
@@ -981,15 +981,15 @@ export function JobsWorkspace({
   return (
     <PlainAgentReadContext.Provider value={onPlainRead}>
     <StockNamesContext.Provider value={names ?? NO_NAMES}>
-    <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+    <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-2 sm:px-0">
         {/* The place's icon beside its title, as in the nav (owner rule 6), the same way PageHead draws it. */}
         <div className="flex items-center gap-2.5">
           <PageIcon />
-          <h1 className="text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">Agents</h1>
+          <h1 className="text-balance text-[22px] font-semibold leading-7 tracking-[-0.04em] text-oa-fg sm:text-[28px] sm:leading-[34px]">Agents</h1>
         </div>
       </header>
-      <p className="-mt-1 max-w-[62ch] text-pretty px-2 text-[15px] leading-[22px] text-oa-muted-fg sm:-mt-2 sm:px-0">
+      <p className="-mt-5 max-w-[62ch] text-pretty px-2 text-[15px] leading-[22px] text-oa-muted-fg sm:-mt-7 sm:px-0">
         Each agent watches your stocks for one thing and tells you. Agents never trade.
       </p>
 
@@ -1002,16 +1002,16 @@ export function JobsWorkspace({
       {linkedOpen ? null : messages}
 
       {hasJobs ? (
-        <section aria-labelledby="jobs-label" className={CARD}>
-          <header className="flex min-h-11 items-center justify-between gap-3 border-b border-oa-border px-3.5 py-2 sm:px-4">
-            <h2 id="jobs-label" className="oa-label flex items-center gap-2">
-              Your agents <span className="oa-mono text-oa-muted-fg">{jobs.length}</span>
+        <section aria-labelledby="jobs-label" className="min-w-0">
+          <header className="flex items-center justify-between gap-3 px-2 pb-3 sm:px-0">
+            <h2 id="jobs-label" className="flex items-baseline gap-2 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]">
+              Your agents <span className="oa-mono text-[14px] font-medium tracking-normal tabular-nums text-oa-muted-fg">{jobs.length}</span>
             </h2>
-            <OaButton size="xs" variant="secondary" onClick={() => setAdding((value) => !value)} aria-expanded={adding}>
+            <OaButton size="sm" variant="outline" onClick={() => setAdding((value) => !value)} aria-expanded={adding}>
               {adding ? "Close" : "Add an agent"}
             </OaButton>
           </header>
-          <ul>
+          <ul className="border-y border-oa-border">
             {statuses.map((status) => (
               <JobRow
                 key={status.job.id}
@@ -1037,12 +1037,12 @@ export function JobsWorkspace({
       {linkedOpen ? null : builder}
 
       {showTemplates ? (
-        <section aria-labelledby="templates-label" className="flex min-w-0 flex-col gap-2">
+        <section aria-labelledby="templates-label" className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-2 sm:px-0">
-            <h2 id="templates-label" className="oa-label">
+            <h2 id="templates-label" className="text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]">
               {hasJobs ? "Add an agent" : template && draftPreview ? "Other agents you can set up" : "Pick an agent to start"}
             </h2>
-            <p className="text-[12.5px] leading-5 text-oa-muted-fg">
+            <p className="text-[13.5px] leading-5 text-oa-muted-fg">
               {signedIn
                 ? tracked > 0
                   ? `Start watches your ${tracked} tracked names. Pick a card to see its last four weeks first.`
@@ -1050,7 +1050,7 @@ export function JobsWorkspace({
                 : "Pick one to try it on the last four weeks of prices before you save it."}
             </p>
           </div>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {/* A filing-risk watch is started from a stock's own page (components/agent-recipes), so the grid keeps its rows full. */}
             {GROUPS.flatMap((group) => offered.filter((entry) => entry.group === group && entry.id !== "filing-risks")).map((entry, index) => {
               const active = entry.id === templateId;
@@ -1062,7 +1062,7 @@ export function JobsWorkspace({
               return (
                 <li
                   key={entry.id}
-                  className={`${CARD} relative flex flex-col gap-2 px-3.5 py-3 transition-colors hover:bg-oa-accent ${active ? "shadow-[inset_0_0_0_1px_var(--oa-primary)]" : ""} ${
+                  className={`${active ? CARD.replace("border-oa-border", "border-oa-fg") : CARD} relative flex flex-col gap-2 px-3.5 py-3.5 transition-colors hover:bg-oa-accent ${
                     !allTemplates && index >= PHONE_TEMPLATES ? "max-lg:hidden" : ""
                   }`}
                 >
@@ -1078,13 +1078,13 @@ export function JobsWorkspace({
                   />
                   <div className="min-w-0">
                     <p className="oa-caption">{GROUP_LABEL[entry.group]}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[14.5px] font-medium leading-5 text-oa-fg">
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[15px] font-semibold leading-5 tracking-[-0.01em] text-oa-fg">
                       <KindIcon name={TEMPLATE_ICON[entry.id] ?? "agents"} className="size-4 text-oa-primary" />
                       {entry.title}
                       {unavailable ? <span className="text-[12px] font-normal text-oa-muted-fg">no data yet</span> : null}
                       {taken ? <span className="text-[12px] font-normal text-oa-muted-fg">already running</span> : null}
                     </p>
-                    <p className="mt-0.5 text-pretty text-[13px] leading-[18px] text-oa-muted-fg">{entry.tells}</p>
+                    <p className="mt-1 text-pretty text-[13.5px] leading-[19px] text-oa-muted-fg">{entry.tells}</p>
                   </div>
                   {signedIn && oneClick(entry, tracked) && !taken ? (
                     <div className="relative z-10 mt-auto flex items-center gap-2 self-start pt-1">
@@ -1102,7 +1102,7 @@ export function JobsWorkspace({
               type="button"
               aria-expanded={allTemplates}
               onClick={() => setAllTemplates((value) => !value)}
-              className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-oa-border bg-oa-card px-4 text-[14px] font-medium text-oa-fg outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] lg:hidden"
+              className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 oa-btn-outline rounded-lg px-4 text-[14px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] lg:hidden"
             >
               {allTemplates ? "Show fewer" : `Show all ${offered.length} agents`}
               <span aria-hidden="true" className={`text-oa-muted-fg transition-transform ${allTemplates ? "rotate-180" : ""}`}>
@@ -1146,24 +1146,24 @@ function JobRow({
   const { job, view, last } = status;
   const earlier = log.slice(1);
   return (
-    <li id={`job-${job.id}`} className="scroll-mt-20 border-b border-oa-border last:border-b-0">
-      <div className="flex items-start gap-3 px-3.5 py-2.5 sm:px-4">
-        <button type="button" aria-expanded={open} onClick={onOpen} className="min-w-0 flex-1 cursor-pointer text-left outline-none">
+    <li id={`job-${job.id}`} className="scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] border-b border-oa-border last:border-b-0">
+      <div className="flex items-start gap-3 px-2 py-3.5 sm:px-0">
+        <button type="button" aria-expanded={open} onClick={onOpen} className="min-w-0 flex-1 cursor-pointer rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {proOnly ? (
               <ProMark className="h-[22px]" />
             ) : !job.enabled ? (
-              <span className="oa-mono inline-flex h-[22px] items-center rounded border border-oa-border px-1.5 text-[11.5px] uppercase tracking-[0.04em] text-oa-muted-fg">
+              <span className="oa-tag border-transparent bg-oa-secondary text-[12px] text-oa-muted-fg">
                 Paused
               </span>
             ) : view ? (
               <VerdictChip verdict={view.verdict} />
             ) : (
-              <span className="oa-mono inline-flex h-[22px] items-center rounded border border-dashed border-oa-border px-1.5 text-[11.5px] uppercase tracking-[0.04em] text-oa-muted-fg">
+              <span className="oa-tag border-dashed border-oa-border-strong text-[12px] text-oa-muted-fg">
                 Not run yet
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 text-[15px] font-medium leading-[22px] text-oa-fg">
+            <span className="order-first inline-flex items-center gap-2 text-[15.5px] font-semibold leading-[22px] tracking-[-0.015em] text-oa-fg">
               <KindIcon name={TEMPLATE_ICON[job.template] ?? "agents"} className="size-4 text-oa-muted-fg" />
               {jobDisplayName(job.name)}
             </span>
@@ -1173,7 +1173,7 @@ function JobRow({
               {job.trigger.type === "event" && job.trigger.who ? null : ` · ${scopeWords(job, tracked)}`}
             </span>
           </span>
-          <span className={`mt-1 block text-[13.5px] leading-5 ${open ? "" : "line-clamp-2 sm:line-clamp-1"} ${view?.verdict === "quiet" ? "text-oa-muted-fg" : "text-oa-fg"}`}>
+          <span className={`mt-1 block text-[14px] leading-5 ${open ? "" : "line-clamp-2 sm:line-clamp-1"} ${view?.verdict === "quiet" ? "text-oa-muted-fg" : "text-oa-fg"}`}>
             {proOnly ? (
               <span className="text-oa-muted-fg">{PRO_EVENTS_PAUSED} It stays saved and does not run until then.</span>
             ) : view ? (
@@ -1191,8 +1191,8 @@ function JobRow({
         </div>
       </div>
       {open ? (
-        <div className="border-t border-oa-border bg-[color:color-mix(in_srgb,var(--oa-bg)_60%,transparent)]">
-          <div className="grid gap-2.5 px-3.5 py-3 sm:px-4">
+        <div className="pb-3">
+          <div className="grid gap-3 px-2 pb-1 sm:px-0">
             {view ? (
               <>
                 <p className="text-pretty text-[14px] leading-5 text-oa-fg">{view.todo}</p>
@@ -1202,8 +1202,8 @@ function JobRow({
             <p className="text-[12.5px] leading-[18px] text-oa-muted-fg">{describeJob(job)}</p>
             <div className="flex flex-wrap items-center gap-2">
               <OaButton
-                size="xs"
-                variant="secondary"
+                size="sm"
+                variant="outline"
                 loading={busy === `run-${job.id}`}
                 disabled={!job.enabled}
                 title={job.enabled ? undefined : "Paused. Switch it on to run it."}
@@ -1212,22 +1212,22 @@ function JobRow({
                 Check now
               </OaButton>
               {/* Its own page: every check it made, quiet days included (app/(app)/agents/jobs/[id]). */}
-              <Link prefetch={false} href={`/agents/jobs/${encodeURIComponent(job.id)}`} className="inline-flex h-7 items-center px-2 text-[12.5px] font-medium text-oa-primary hover:underline">
+              <Link prefetch={false} href={`/agents/jobs/${encodeURIComponent(job.id)}`} className="inline-flex h-8 items-center rounded-lg px-2 text-[13px] font-medium text-oa-primary hover:underline">
                 Every check
               </Link>
               <button
                 type="button"
                 onClick={onRemove}
                 disabled={busy === `remove-${job.id}`}
-                className="h-7 cursor-pointer px-2 text-[12.5px] font-medium text-oa-muted-fg hover:text-signal-bearish"
+                className="h-8 cursor-pointer rounded-lg px-2 text-[13px] font-medium text-oa-muted-fg hover:text-signal-bearish outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
               >
                 Remove
               </button>
             </div>
           </div>
           {earlier.length > 0 ? (
-            <details className="group border-t border-oa-border bg-oa-card">
-              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between px-3.5 text-[13px] font-medium text-oa-muted-fg hover:text-oa-fg sm:px-4">
+            <details className="group mt-2">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded px-2 text-[13.5px] font-medium text-oa-primary hover:underline outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] sm:px-0 [&::-webkit-details-marker]:hidden">
                 Earlier reports ({earlier.length})
               </summary>
               <div className="border-t border-oa-border">

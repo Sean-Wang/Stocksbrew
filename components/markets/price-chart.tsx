@@ -15,12 +15,17 @@ import {
   type MarketSeries,
 } from "@/lib/markets-shared";
 
-const HEIGHT = 240;
+const HEIGHT = 280;
 
 function toneColor(tone: "up" | "down" | "flat"): string {
-  if (tone === "up") return "var(--signal-bullish)";
-  if (tone === "down") return "var(--signal-bearish)";
+  if (tone === "up") return "var(--oa-line-up)";
+  if (tone === "down") return "var(--oa-line-down)";
   return "var(--oa-muted-fg)";
+}
+
+/** The text's own green and red: the line's brighter pair is for drawing, not for words. */
+function toneClass(tone: "up" | "down" | "flat"): string {
+  return tone === "up" ? "text-signal-bullish" : tone === "down" ? "text-signal-bearish" : "text-oa-muted-fg";
 }
 
 /**
@@ -47,6 +52,7 @@ export function PriceChart({
   const [range, setRange] = React.useState<ChartRange>("1Y");
   const [hover, setHover] = React.useState<number | null>(null);
   const plotRef = React.useRef<HTMLDivElement>(null);
+  const fillId = `fill-${React.useId().replace(/:/g, "")}`;
 
   const view = React.useMemo(() => (series ? sliceSeries(series, range) : { dates: [], values: [] }), [series, range]);
   const count = view.values.length;
@@ -55,7 +61,7 @@ export function PriceChart({
 
   if (!series || series.values.length < 2) {
     return (
-      <div className="oa-surface border border-oa-border bg-oa-card px-3.5 py-10 text-center text-[14px] text-oa-muted-fg">
+      <div className="mx-2 border-y border-oa-border py-12 text-center sm:mx-0 text-[14px] text-oa-muted-fg">
         No price history for this asset yet.
       </div>
     );
@@ -89,21 +95,21 @@ export function PriceChart({
   const rangeLabel = CHART_RANGES.find((item) => item.id === range)?.label ?? "";
 
   return (
-    <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-oa-border px-3.5 py-2">
-        <p className="oa-mono text-[12.5px] leading-5 tabular-nums text-oa-muted-fg" aria-live="polite">
-          <span className="text-oa-fg">{formatLevel(view.values[shownIndex], unit)}</span>
+    <div className="mx-2 border-b border-oa-border pb-4 sm:mx-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-2">
+        <p className="text-[13px] leading-5 tabular-nums text-oa-muted-fg" aria-live="polite">
+          <span className="font-semibold text-oa-fg">{formatLevel(view.values[shownIndex], unit)}</span>
           {" · "}
           {formatDay(view.dates[shownIndex], true)}
           {hoverChange !== null ? (
             <>
               {" · "}
-              <span style={{ color: toneColor(signalTone(hoverChange, mode)) }}>{formatChange(hoverChange, mode)}</span>
+              <span className={toneClass(signalTone(hoverChange, mode))}>{formatChange(hoverChange, mode)}</span>
               {active !== null ? ` since ${formatDay(view.dates[0])}` : ` over ${rangeLabel}`}
             </>
           ) : null}
         </p>
-        <div role="group" aria-label="Chart range" className="flex gap-1">
+        <div role="group" aria-label="Chart range" className="flex gap-0.5 max-sm:w-full max-sm:justify-between">
           {CHART_RANGES.map((item) => {
             const on = item.id === range;
             return (
@@ -113,8 +119,8 @@ export function PriceChart({
                 aria-pressed={on}
                 title={item.label}
                 onClick={() => setRange(item.id)}
-                className={`oa-mono h-7 min-w-9 cursor-pointer rounded-md px-2 text-[12.5px] uppercase tracking-[0.06em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring ${
-                  on ? "bg-oa-fg text-oa-page" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
+                className={`h-10 min-w-11 cursor-pointer rounded-lg px-2.5 text-[13px] font-medium tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring sm:h-8 sm:min-w-10 ${
+                  on ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
                 }`}
               >
                 {item.id}
@@ -123,7 +129,7 @@ export function PriceChart({
           })}
         </div>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 px-3.5 pb-2 pt-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 pt-2">
         <div
           ref={plotRef}
           className="relative touch-pan-y select-none"
@@ -136,23 +142,35 @@ export function PriceChart({
         >
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" fill="none">
             {ticks.map((tick) => (
-              <line key={tick} x1={0} x2={100} y1={y(tick)} y2={y(tick)} stroke="var(--oa-border)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+              <line key={tick} x1={0} x2={100} y1={y(tick)} y2={y(tick)} stroke="var(--oa-border)" strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
             ))}
-            <path d={area} fill={color} opacity={0.08} />
-            <path d={line} stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <defs>
+              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={color} stopOpacity={0.18} />
+                <stop offset="1" stopColor={color} stopOpacity={0.01} />
+              </linearGradient>
+            </defs>
+            <path d={area} fill={`url(#${fillId})`} />
+            <path d={line} stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
           {active !== null ? (
             <>
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px bg-oa-fg/30" style={{ left: `${x(active)}%` }} />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-oa-card"
+                className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-oa-page"
                 style={{ left: `${x(active)}%`, top: `${y(view.values[active])}%`, background: color }}
               />
             </>
-          ) : null}
+          ) : (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_0_4px_color-mix(in_srgb,var(--dot)_22%,transparent)]"
+              style={{ left: "100%", top: `${y(view.values[count - 1])}%`, background: color, "--dot": color } as React.CSSProperties}
+            />
+          )}
         </div>
-        <div className="relative w-14" style={{ height: HEIGHT }}>
+        <div className="relative ml-2 w-[4.5rem]" style={{ height: HEIGHT }}>
           {ticks.map((tick) => (
             <span
               key={tick}
@@ -163,7 +181,7 @@ export function PriceChart({
             </span>
           ))}
         </div>
-        <div className="oa-mono mt-1.5 flex justify-between text-[12.5px] uppercase tracking-[0.06em] tabular-nums text-oa-muted-fg">
+        <div className="oa-mono mt-1.5 flex justify-between text-[12.5px] tabular-nums text-oa-muted-fg">
           <span>{formatDay(view.dates[0], true)}</span>
           {count > 2 ? <span className="max-sm:hidden">{formatDay(view.dates[Math.floor(count / 2)], true)}</span> : null}
           <span>{formatDay(view.dates[count - 1], true)}</span>

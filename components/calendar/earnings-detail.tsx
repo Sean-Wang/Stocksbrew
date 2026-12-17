@@ -2,7 +2,8 @@ import * as React from "react";
 
 import { SurprisePct, earningsHref, resultWord } from "@/components/calendar/calendar-view";
 import { DataTable, type DataColumn, type DataRow } from "@/components/oa/kit/data-table";
-import { Delta, Empty, NUM, Panel, SourceLine, StreamRow, Tag, Verdict, fmtCompact, fmtDay, fmtMoney, toneText } from "@/components/oa/kit";
+import { Delta, Empty, NUM, SourceLine, StreamRow, Tag, Verdict, fmtCompact, fmtDay, fmtMoney } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import type { EarningsDetail } from "@/lib/calendar";
 import {
   SESSION_LABEL,
@@ -88,7 +89,7 @@ function historyRows(events: EarningsItem[], today: string): DataRow[] {
               {fmtEps(item.epsActual)}
               {/* The estimate and surprise columns are hidden on phones, so the estimate and the result ride under the figure there. */}
               {item.epsEstimate !== null ? (
-                <span className="whitespace-nowrap text-[11.5px] text-oa-muted-fg sm:hidden">vs {fmtEps(item.epsEstimate)}</span>
+                <span className="whitespace-nowrap text-[12px] text-oa-muted-fg sm:hidden">vs {fmtEps(item.epsEstimate)}</span>
               ) : null}
               {result ? (
                 // The chip alone: with both figures above it the size is plain, and a percentage beside it pushed the move off a phone.
@@ -113,7 +114,7 @@ function historyRows(events: EarningsItem[], today: string): DataRow[] {
           item.reaction ? (
             <span key="m" title={`${reactionBasisLabel(item.reaction, item.session)}.`} className="inline-flex items-baseline gap-1">
               <Delta value={item.reaction.pct} />
-              {item.reaction.basis === "2d" ? <span className={`${NUM} text-[10.5px] text-oa-muted-fg`}>2d</span> : null}
+              {item.reaction.basis === "2d" ? <span className={`${NUM} text-[12px] text-oa-muted-fg`}>2d</span> : null}
             </span>
           ) : (
             <span key="m" className="text-[12.5px] text-oa-muted-fg">
@@ -144,7 +145,7 @@ function FigureGrid({ figures }: { figures: Figure[] }) {
           className={`-mb-px -mr-px min-w-0 border-b border-r border-oa-border px-4 py-3 ${!single && figures.length % 2 === 1 && index === figures.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}
         >
           <dt className="oa-caption">{figure.label}</dt>
-          <dd className={`${NUM} mt-1 text-[17px] font-medium leading-6 text-oa-fg`}>{figure.value}</dd>
+          <dd className={`${NUM} mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] text-oa-fg`}>{figure.value}</dd>
           {figure.line ? <dd className="mt-1 text-[12.5px] leading-[18px] text-oa-muted-fg">{figure.line}</dd> : null}
         </div>
       ))}
@@ -203,8 +204,10 @@ export function EarningsStats({ detail, today }: { detail: EarningsDetail; today
     });
   }
   return (
-    <div className="oa-surface mb-5 overflow-hidden border border-oa-border bg-oa-card">
-      <FigureGrid figures={figures} />
+    <div className="mx-2 mb-7 overflow-hidden border-y border-oa-border sm:mx-0">
+      <div className="-mx-4">
+        <FigureGrid figures={figures} />
+      </div>
     </div>
   );
 }
@@ -260,7 +263,7 @@ export function LastQuarterPanel({ detail, today }: { detail: EarningsDetail; to
       label={latest.inTable ? `Last quarter, reported ${dayWords(latest.date, today)}` : "Last quarter"}
       right={!latest.inTable && latest.filingUrl ? <SecLink day={latest.date} url={latest.filingUrl} today={today} /> : null}
       flush
-      className="mb-5"
+      className="mb-8"
     >
       {!latest.inTable ? (
         <p className="border-b border-oa-border px-4 py-3 text-[14px] leading-5 text-oa-muted-fg">
@@ -288,11 +291,11 @@ function Prose({ label, verdict = null, children }: { label: string; verdict?: T
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h3 className="oa-caption">{label}</h3>
+        <h3 className="text-[14px] font-semibold leading-5 text-oa-fg">{label}</h3>
         {/* Which way the sentence below points, so a reader knows before reading it. */}
         {verdict ? <Verdict tone={verdict.tone}>{verdict.word}</Verdict> : null}
       </div>
-      <div className="text-pretty text-[14.5px] leading-6 text-oa-fg">{children}</div>
+      <div className="text-pretty text-[15px] leading-6 text-oa-fg/90">{children}</div>
     </div>
   );
 }
@@ -357,22 +360,22 @@ export function PreEarningsRead({
   const eps = report.call?.eps_outlook;
   const move = report.call?.post_print_move;
   return (
-    <Panel label={label} right={<span className="oa-mono text-[11.5px]">for {fmtDay(read.event_date, true)}</span>}>
-      <div className="flex flex-col gap-4">
+    <Panel label={label} right={<span className="text-[13px]">for {fmtDay(read.event_date, true)}</span>}>
+      <div className="flex flex-col gap-5">
         <div>
-          <p className="text-balance text-[18px] font-medium leading-6 text-oa-fg">{text(report.headline)}</p>
+          <p className="max-w-[60ch] text-balance text-[19px] font-semibold leading-7 tracking-[-0.02em] text-oa-fg">{text(report.headline)}</p>
           <p className="mt-1.5 text-pretty text-[14.5px] leading-6 text-oa-muted-fg">{text(report.summary)}</p>
         </div>
         {eps || move ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {eps ? (
-              <div className="oa-surface border border-oa-border bg-oa-bg px-3 py-2.5">
+              <div className="min-w-0 border-t border-oa-border pt-2.5">
                 <p className="oa-caption">Earnings</p>
                 <p className="mt-0.5 text-[14.5px] text-oa-fg">{EPS_OUTCOME_LINES[eps]}</p>
               </div>
             ) : null}
             {move ? (
-              <div className="oa-surface border border-oa-border bg-oa-bg px-3 py-2.5">
+              <div className="min-w-0 border-t border-oa-border pt-2.5">
                 <p className="oa-caption">Stock after the report</p>
                 <p className="mt-0.5 text-[14.5px] text-oa-fg">{STOCK_OUTCOME_LINES[move]}</p>
               </div>
@@ -381,11 +384,11 @@ export function PreEarningsRead({
         ) : null}
         <Prose label="What the estimates assume">{text(report.setup?.consensus_context)}</Prose>
         <Prose label="How the stock is set up">{text(report.setup?.pre_earnings_positioning)}</Prose>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           <Prose label="What would go right">{report.setup?.key_bull_case?.length ? <Bullets items={report.setup.key_bull_case} /> : null}</Prose>
           <Prose label="What would go wrong">{report.setup?.key_bear_case?.length ? <Bullets items={report.setup.key_bear_case} /> : null}</Prose>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           <Prose label="If you hold it">{text(report.decision_guide?.for_holders)}</Prose>
           <Prose label="If you are watching">{text(report.decision_guide?.for_watchers)}</Prose>
         </div>
@@ -412,13 +415,13 @@ export function PostEarningsRead({ read }: { read: EarningsIntelDoc }) {
   const report = read.report;
   const scenarios = (report.scenarios_30_90d ?? []).filter((scenario) => scenario?.thesis);
   return (
-    <Panel label="After the report" right={<span className="oa-mono text-[11.5px]">{fmtDay(read.event_date, true)} report</span>}>
-      <div className="flex flex-col gap-4">
+    <Panel label="After the report" right={<span className="text-[13px]">{fmtDay(read.event_date, true)} report</span>}>
+      <div className="flex flex-col gap-5">
         <div>
-          <p className="text-balance text-[18px] font-medium leading-6 text-oa-fg">{text(report.headline)}</p>
+          <p className="max-w-[60ch] text-balance text-[19px] font-semibold leading-7 tracking-[-0.02em] text-oa-fg">{text(report.headline)}</p>
           <p className="mt-1.5 text-pretty text-[14.5px] leading-6 text-oa-muted-fg">{text(report.summary)}</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           <Prose label="Reported against expected" verdict={sentenceOutcome(text(report.facts?.reported_vs_expected), "results")}>
             {text(report.facts?.reported_vs_expected)}
           </Prose>
@@ -432,9 +435,9 @@ export function PostEarningsRead({ read }: { read: EarningsIntelDoc }) {
         {scenarios.length ? (
           <div>
             <h3 className="oa-caption mb-1.5">The next one to three months, as we saw it then</h3>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
               {scenarios.map((scenario) => (
-                <div key={scenario.case} className="oa-surface border border-oa-border bg-oa-bg px-3 py-2.5">
+                <div key={scenario.case} className="min-w-0 border-t border-oa-border pt-2.5">
                   <p className="flex items-baseline justify-between gap-2">
                     <span className="text-[13.5px] font-medium text-oa-fg">{CASE_LABEL[scenario.case] ?? scenario.case}</span>
                     {Number.isFinite(scenario.probability_pct) ? (
@@ -447,7 +450,7 @@ export function PostEarningsRead({ read }: { read: EarningsIntelDoc }) {
             </div>
           </div>
         ) : null}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           <Prose label="If you hold it">{text(report.decision_guide?.for_holders)}</Prose>
           <Prose label="If you are watching">{text(report.decision_guide?.for_watchers)}</Prose>
         </div>

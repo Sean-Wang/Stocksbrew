@@ -45,7 +45,7 @@ function Badge({ count }: { count: number }) {
   return (
     <span
       aria-hidden="true"
-      className="oa-mono absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-oa-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-oa-primary-fg ring-2 ring-[var(--oa-page)]"
+      className="oa-mono absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-oa-action px-1 text-[10px] font-semibold leading-none tabular-nums text-oa-action-fg ring-2 ring-[var(--oa-page)]"
     >
       {badgeText(count)}
     </span>
@@ -304,12 +304,12 @@ export function InboxBell({ variant }: { variant: "sidebar" | "topbar" }) {
           id={popoverId}
           role="dialog"
           aria-label="Inbox"
-          className="oa-surface absolute left-0 top-10 z-50 flex w-[400px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-oa-border bg-oa-card shadow-[0_16px_48px_-20px_rgba(0,0,0,0.35)]"
+          className="oa-surface absolute right-0 top-10 z-50 flex w-[400px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-oa-border-strong bg-oa-raised shadow-lg"
         >
-          <div className="flex items-baseline justify-between gap-3 border-b border-oa-border px-3 py-2.5">
-            <p className="text-[15px] font-semibold text-oa-fg">
+          <div className="flex items-baseline justify-between gap-3 px-3 pb-2 pt-3">
+            <p className="text-[17px] font-semibold tracking-[-0.03em] text-oa-fg">
               {summary?.example ? (
-                <span className="mr-2 inline-flex h-[20px] items-center rounded border border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_7%,transparent)] px-1.5 align-[2px] text-[12px] font-medium text-oa-primary">
+                <span className="mr-2 oa-tag oa-tag-primary align-[2px] text-[12px] tracking-normal">
                   Example
                 </span>
               ) : null}
@@ -324,13 +324,13 @@ export function InboxBell({ variant }: { variant: "sidebar" | "topbar" }) {
               href="/agent#agent-proposals"
               prefetch={false}
               onClick={() => setOpen(false)}
-              className={`block border-b border-oa-border px-3 py-2.5 text-[13.5px] font-medium text-oa-primary hover:bg-oa-accent ${FOCUS}`}
+              className={`block border-t border-oa-border px-3 py-2.5 text-[13.5px] font-medium text-oa-primary hover:bg-oa-accent ${FOCUS}`}
             >
               {proposals === 1 ? "Your agent has a proposal waiting for you" : `Your agent has ${proposals} proposals waiting for you`}
             </Link>
           ) : null}
           {!summary && state !== "failed" ? (
-            <ul aria-hidden="true" className="divide-y divide-oa-border">
+            <ul aria-hidden="true" className="border-t border-oa-border divide-y divide-oa-border">
               {[0, 1, 2].map((row) => (
                 <li key={row} className="flex items-start gap-3 px-3 py-2.5">
                   <span className="size-6 shrink-0 animate-pulse rounded-md bg-oa-accent motion-reduce:animate-none" />
@@ -352,7 +352,7 @@ export function InboxBell({ variant }: { variant: "sidebar" | "topbar" }) {
                 : "The example portfolio has nothing new in the last two weeks."}
             </p>
           ) : (
-            <ul className="scrollbar-hide max-h-[min(26rem,70vh)] divide-y divide-oa-border overflow-y-auto overscroll-contain">
+            <ul className="scrollbar-hide max-h-[min(26rem,70vh)] divide-y border-t border-oa-border divide-oa-border overflow-y-auto overscroll-contain">
               {rows.map((row, index) => {
                 const isNew = (item: (typeof items)[number]) => Boolean(summary.signedIn && seenAt && isUnread(item, seenAt));
                 const newestUnread = newestShown(row.items.filter(isNew));

@@ -26,7 +26,7 @@ export function MadeTheMoney({ module }: { module: AttributionModule }) {
         <div key={window.key} className={`${CARD} ${SPAN[4]} lg:self-stretch`}>
           <div className="flex flex-col gap-1 border-b border-oa-border px-4 py-3">
             <p className="text-[12.5px] leading-4 text-oa-muted-fg">{window.label}</p>
-            <p className={`${NUM} text-[28px] font-medium leading-9 ${toneClass(window.book)}`}>{signedPct(window.book)}</p>
+            <p className={`oa-figure text-[28px] leading-9 ${toneClass(window.book)}`}>{signedPct(window.book)}</p>
             {window.sp !== null ? <VsLine text={`S&P ${signedPct(window.sp)}`} verdict={returnVerdict(window.book, window.sp)} /> : null}
           </div>
           <div className="px-4 py-2">

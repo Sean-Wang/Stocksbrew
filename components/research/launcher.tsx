@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { OaButton } from "@/components/oa/button";
 import { LockCard, MeterNote } from "@/components/oa/gate";
+import { SECTION_TITLE } from "@/components/markets/open-panel";
 import { ResearchProgress } from "@/components/research/progress";
 import type { Plan } from "@/lib/entitlements";
 import { trackLimitHit, trackResearchCompleted, trackResearchFailed, trackResearchStarted } from "@/lib/product-analytics";
@@ -154,10 +155,10 @@ export function ResearchLauncher({
 
   if (state.kind === "running" || state.kind === "done") {
     return (
-      <section aria-label="Research in progress" className="oa-surface border border-oa-border bg-oa-card px-4 py-4 sm:px-5">
-        <p className="oa-label mb-2">Researching {ticker}</p>
+      <section aria-label="Research in progress" className="mx-2 border-y border-oa-border py-5 sm:mx-0">
+        <h2 className={`mb-3 ${SECTION_TITLE}`}>Researching {ticker}</h2>
         <ResearchProgress steps={state.kind === "running" ? state.steps : initialSteps().map((step) => ({ ...step, status: "done" as const }))} startedAt={state.kind === "running" ? state.startedAt : null} />
-        <p className="mt-3 border-t border-oa-border pt-2.5 text-[12.5px] leading-[18px] text-oa-muted-fg">
+        <p className="mt-3 border-t border-oa-border pt-2.5 text-[13px] leading-5 text-oa-muted-fg">
           This takes a minute or two. You can leave this page: the report is saved under {ticker} when it is done.
         </p>
       </section>
@@ -169,7 +170,7 @@ export function ResearchLauncher({
       return <LockCard feature="deep_research" plan="free" ticker={ticker} trialEligible={trialEligible} />;
     }
     return (
-      <section className="oa-surface border border-oa-border bg-oa-card px-4 py-4 sm:px-5">
+      <section className="mx-2 border-y border-oa-border py-5 sm:mx-0">
         <p className="text-[15px] font-medium text-oa-fg">{state.message}</p>
         <p className="mt-1 text-[14px] leading-5 text-oa-muted-fg">The count starts again on the first of the month, and every report you ran stays saved.</p>
       </section>
@@ -177,10 +178,10 @@ export function ResearchLauncher({
   }
 
   return (
-    <section aria-label="Get a long research report" className="oa-surface border border-oa-border bg-oa-card px-4 py-4 sm:px-5">
+    <section aria-label="Get a long research report" className="mx-2 border-y border-oa-border py-5 sm:mx-0">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[16px] font-semibold leading-6 text-oa-fg">{again ? `Run a fresh report on ${name}` : `Get a long research report on ${name}`}</p>
+          <p className={SECTION_TITLE}>{again ? `Run a fresh report on ${name}` : `Get a long research report on ${name}`}</p>
           <p className="mt-1 max-w-xl text-pretty text-[14px] leading-5 text-oa-muted-fg">
             We read the latest 10-K and 10-Q, four quarters of earnings and how the stock reacted, peers, fund and insider trades, and the last 30 days of news, then write it up with a source on every figure.
           </p>

@@ -48,7 +48,7 @@ describe("first Watchlist activation flow", () => {
     // The reasons stay, with any price inside them taken out; the rest of the brief goes with the levels.
     expect(stockPage).toContain("reasons: fullRead.reasons.map((item) => redactLevels(item))");
     expect(stockPage).toContain("body: null,");
-    expect(stockPage).toContain("intelPro: hasLevels ? intelPro : null");
+    expect(stockPage).toContain("intelPro: hasLevels ? reportScorecard(intelPro, revenueFits(storedFacts)) : null,");
     expect(stockPage).not.toContain("callEvidence.conditions = []");
     expect(stockPage).toContain("const preEarningsDoc = hasLevels");
     expect(stockPage).toContain("levels: hasLevels");

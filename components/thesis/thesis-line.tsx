@@ -6,7 +6,7 @@ import { VERDICT_WORDS, type Verdict } from "@/lib/thesis-watch/rules";
 
 const TONE: Record<Verdict, string> = {
   holds: "text-oa-muted-fg",
-  weaker: "font-medium text-oa-primary",
+  weaker: "font-medium text-oa-label",
   broken: "font-medium text-signal-bearish",
   played_out: "font-medium text-oa-fg",
 };

@@ -11,15 +11,15 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(i
 const PICKS = ["NVDA", "AAPL", "TSLA", "MSFT", "AMZN", "META"] as const;
 
 /** The preview stage takes the colour of a page the widget would sit on, so the dark card is seen on a dark page. */
-const STAGE: Record<WidgetTheme, string> = { light: "#f0eadd", dark: "#12100d" };
-const STAGE_INK: Record<WidgetTheme, string> = { light: "#564f44", dark: "#beb5a6" };
-const STAGE_LINK: Record<WidgetTheme, string> = { light: "#9a4816", dark: "#d9843f" };
+const STAGE: Record<WidgetTheme, string> = { light: "#f4f6f5", dark: "#121619" };
+const STAGE_INK: Record<WidgetTheme, string> = { light: "#5f676d", dark: "#a1aab3" };
+const STAGE_LINK: Record<WidgetTheme, string> = { light: "#a54a23", dark: "#f7b277" };
 
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: ReadonlyArray<{ id: T; label: string }>; onChange: (id: T) => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="oa-caption">{label}</span>
-      <div role="group" aria-label={label} className="inline-flex h-9 w-fit items-stretch rounded-md border border-oa-border bg-oa-bg p-0.5">
+      <div role="group" aria-label={label} className="inline-flex h-9 w-fit items-stretch gap-0.5">
         {options.map((option) => {
           const active = option.id === value;
           return (
@@ -28,8 +28,8 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option.id)}
-              className={`inline-flex items-center whitespace-nowrap rounded px-3 text-[14px] transition-colors ${FOCUS} ${
-                active ? "bg-oa-card font-medium text-oa-fg shadow-[0_0_0_1px_var(--oa-border)]" : "text-oa-muted-fg hover:text-oa-fg"
+              className={`inline-flex items-center whitespace-nowrap rounded-lg px-3 text-[14px] transition-colors ${FOCUS} ${
+                active ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
               }`}
             >
               {option.label}
@@ -143,9 +143,9 @@ export function WidgetBuilder({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <section aria-label="Make your widget" className="oa-surface flex min-w-0 flex-col gap-5 border border-oa-border bg-oa-card p-4 sm:p-5">
+    <div className="flex flex-col gap-6 sm:gap-8">
+      <div className="grid items-stretch gap-6 border-t border-oa-border pt-5 sm:pt-6 lg:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <section aria-label="Make your widget" className="flex min-w-0 flex-col gap-5 px-2 sm:px-0">
           <form
             className="flex flex-col gap-2"
             onSubmit={(event) => {
@@ -171,11 +171,11 @@ export function WidgetBuilder({
                 placeholder="Ticker, e.g. NVDA"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? "widget-ticker-error" : undefined}
-                className="oa-mono h-10 min-w-0 flex-1 rounded-lg border border-oa-border bg-oa-bg px-3 text-[15px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-muted-fg"
+                className="oa-mono h-10 min-w-0 flex-1 rounded-lg border border-oa-border-strong bg-oa-page px-3 text-[15px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg"
               />
               <button
                 type="submit"
-                className={`inline-flex h-10 shrink-0 items-center rounded-lg border border-oa-border bg-oa-secondary px-4 text-[14px] font-medium text-oa-fg transition-colors hover:border-oa-muted-fg ${FOCUS}`}
+                className={`inline-flex h-10 shrink-0 items-center oa-btn-outline rounded-lg px-4 text-[14px] font-medium transition-colors ${FOCUS}`}
               >
                 Show
               </button>
@@ -194,11 +194,11 @@ export function WidgetBuilder({
                     type="button"
                     onClick={() => show(pick)}
                     aria-pressed={active}
-                    className={`oa-mono inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full border pl-1 pr-2.5 text-[13px] transition-colors ${FOCUS} ${
-                      active ? "border-oa-muted-fg bg-oa-bg font-medium text-oa-fg" : "border-oa-border text-oa-muted-fg hover:text-oa-fg"
+                    className={`oa-mono inline-flex h-8 min-w-0 items-center gap-1.5 rounded-lg border pl-1.5 pr-2.5 text-[13px] transition-colors ${FOCUS} ${
+                      active ? "border-oa-fg font-medium text-oa-fg" : "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
                     }`}
                   >
-                    <StockLogo ticker={pick} size={22} circle atOnce />
+                    <StockLogo ticker={pick} size={20} atOnce />
                     {pick}
                   </button>
                 );
@@ -233,15 +233,15 @@ export function WidgetBuilder({
         {preview}
       </div>
 
-      <section aria-labelledby="widget-code-title" className="oa-surface flex min-w-0 flex-col gap-3 border border-oa-border bg-oa-card p-4 sm:p-5">
+      <section aria-labelledby="widget-code-title" className="flex min-w-0 flex-col gap-3 border-t border-oa-border px-2 pt-5 sm:px-0 sm:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2 id="widget-code-title" className="text-[16px] font-medium text-oa-fg">
+          <h2 id="widget-code-title" className="oa-label">
             Paste this where the widget goes
           </h2>
           <button
             type="button"
             onClick={() => void copy()}
-            className={`inline-flex h-9 shrink-0 items-center rounded-lg bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg transition-all hover:brightness-110 ${FOCUS}`}
+            className={`inline-flex h-9 shrink-0 items-center rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg transition-opacity hover:opacity-90 ${FOCUS}`}
           >
             <span aria-live="polite">{copied === "copied" ? "Copied" : copied === "failed" ? "Selected: copy it now" : "Copy code"}</span>
           </button>
@@ -249,7 +249,7 @@ export function WidgetBuilder({
         <pre
           ref={codeRef}
           tabIndex={0}
-          className="oa-code min-w-0 whitespace-pre-wrap rounded-lg border border-oa-border bg-oa-bg p-3 text-[12.5px] leading-[1.6] text-oa-fg [overflow-wrap:anywhere]"
+          className="oa-code min-w-0 whitespace-pre-wrap rounded-lg bg-oa-bg p-3 text-[12.5px] leading-[1.6] text-oa-fg [overflow-wrap:anywhere]"
         >
           {code}
         </pre>

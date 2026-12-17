@@ -12,6 +12,7 @@ import {
   multiplePercentile,
   packChartRanges,
   placeMarkers,
+  rangeMove,
   spreadLane,
   stretchChange,
   thinSeries,
@@ -68,18 +69,18 @@ describe("cleanSeries and thinSeries", () => {
 
 describe("buildChartRanges", () => {
   it("offers only the windows the series covers, plus Max when it runs longer", () => {
-    expect(buildChartRanges(daily(260)).map((range) => range.key)).toEqual(["1M", "6M", "MAX"]);
-    expect(buildChartRanges(daily(365 * 2)).map((range) => range.key)).toEqual(["1M", "6M", "1Y", "MAX"]);
-    expect(buildChartRanges(daily(365 * 6)).map((range) => range.key)).toEqual(["1M", "6M", "1Y", "5Y", "MAX"]);
+    expect(buildChartRanges(daily(260)).map((range) => range.key)).toEqual(["1W", "1M", "3M", "6M", "MAX"]);
+    expect(buildChartRanges(daily(365 * 2)).map((range) => range.key)).toEqual(["1W", "1M", "3M", "6M", "1Y", "MAX"]);
+    expect(buildChartRanges(daily(365 * 6)).map((range) => range.key)).toEqual(["1W", "1M", "3M", "6M", "1Y", "5Y", "MAX"]);
   });
 
   it("does not add Max when it would nearly repeat the longest window", () => {
-    expect(buildChartRanges(daily(186)).map((range) => range.key)).toEqual(["1M", "6M"]);
-    expect(buildChartRanges(daily(200)).map((range) => range.key)).toEqual(["1M", "6M"]);
+    expect(buildChartRanges(daily(186)).map((range) => range.key)).toEqual(["1W", "1M", "3M", "6M"]);
+    expect(buildChartRanges(daily(200)).map((range) => range.key)).toEqual(["1W", "1M", "3M", "6M"]);
   });
 
   it("measures change from the first close in the window and reports the range", () => {
-    const [month] = buildChartRanges(daily(400));
+    const month = buildChartRanges(daily(400)).find((range) => range.key === "1M");
     expect(month!.fromDate).toBe("2026-10-09");
     const first = month!.points[0]!.close;
     const last = month!.points[month!.points.length - 1]!.close;
@@ -94,11 +95,67 @@ describe("buildChartRanges", () => {
   });
 });
 
+describe("the week and three months", () => {
+  /** Weekday closes ending on `end`, without the market holidays given. */
+  function sessions(days: number, end: string, holidays: string[] = []): ChartPoint[] {
+    return daily(days, end).filter((point) => {
+      const day = new Date(`${point.date}T00:00:00Z`).getUTCDay();
+      return day !== 0 && day !== 6 && !holidays.includes(point.date);
+    });
+  }
+  const find = (points: ChartPoint[], key: string, max?: number) => buildChartRanges(points, max).find((range) => range.key === key);
+
+  it("measures a week from the close seven days back", () => {
+    const week = find(sessions(60, "2026-12-16"), "1W")!;
+    expect(week.points.map((point) => point.date)).toEqual(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16"]);
+  });
+
+  it("starts a holiday week on the close before the holiday, so it is never a shorter week", () => {
+    // Seven days before Dec 3 is Thanksgiving.
+    const week = find(sessions(60, "2026-12-03", ["2026-11-26"]), "1W")!;
+    expect(week.fromDate).toBe("2026-11-25");
+    // Two closed days inside the week still leave four closes to draw.
+    const short = find(sessions(60, "2026-12-09", ["2026-12-07", "2026-12-08"]), "1W")!;
+    expect(short.points.map((point) => point.date)).toEqual(["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-09"]);
+  });
+
+  it("offers no week over a gap in the closes, or on fewer than four of them", () => {
+    const old = sessions(60, "2026-11-20");
+    expect(find(withLiveClose(old, "2026-12-16", 200), "1W")).toBeUndefined();
+    expect(find(sessions(60, "2026-12-09", ["2026-12-04", "2026-12-07", "2026-12-08"]), "1W")).toBeUndefined();
+    expect(find(daily(6), "1W")).toBeUndefined();
+  });
+
+  it("offers three months only when the closes reach back that far", () => {
+    expect(find(daily(60), "3M")).toBeUndefined();
+    expect(find(daily(60), "1M")).toBeDefined();
+    expect(find(daily(95), "3M")!.fromDate).toBe("2026-08-09");
+  });
+
+  it("cuts each window before thinning, so its ends and its move are the full series' own", () => {
+    const points = daily(400);
+    const full = find(points, "3M")!;
+    const thin = find(points, "3M", 10)!;
+    expect(thin.points.length).toBeLessThan(full.points.length);
+    expect(thin.fromDate).toBe(full.fromDate);
+    expect(rangeMove(thin)).toEqual(rangeMove(full));
+  });
+
+  it("says a range's move in money and percent from the same two closes", () => {
+    const month = find(withLiveClose(daily(400), "2026-11-10", 250), "1M")!;
+    const move = rangeMove(month)!;
+    const first = month.points[0]!.close;
+    expect(move.abs).toBeCloseTo(250 - first, 6);
+    expect(move.pct).toBeCloseTo((move.abs / first) * 100, 6);
+    expect(rangeMove({ points: [], changePct: 1 })).toBeNull();
+  });
+});
+
 describe("withLiveClose", () => {
   const series = daily(120);
 
   it("appends a newer day, and the ranges cut from it recompute the change", () => {
-    const month = buildChartRanges(withLiveClose(series, "2026-11-10", 50))[0]!;
+    const month = buildChartRanges(withLiveClose(series, "2026-11-10", 50)).find((range) => range.key === "1M")!;
     expect(month.points[month.points.length - 1]).toEqual({ date: "2026-11-10", close: 50 });
     expect(month.changePct).toBeLessThan(0);
     expect(month.low).toBe(50);
@@ -150,7 +207,7 @@ describe("packChartRanges", () => {
 
   it("gives back exactly the same ranges, live point included", () => {
     const ranges = buildChartRanges(withLiveClose(tradingDays(12), "2026-11-11", 168.7899932861328));
-    expect(ranges.map((range) => range.key)).toEqual(["1M", "6M", "1Y", "5Y", "MAX"]);
+    expect(ranges.map((range) => range.key)).toEqual(["1W", "1M", "3M", "6M", "1Y", "5Y", "MAX"]);
     const packed = packChartRanges(ranges);
     expect(packed).not.toBeNull();
     expect(unpackChartRanges(JSON.parse(JSON.stringify(packed)))).toEqual(ranges);

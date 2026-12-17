@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { SECTION_TITLE } from "@/components/markets/open-panel";
 import { ResearchProgress } from "@/components/research/progress";
 import type { ResearchStep } from "@/lib/research/types";
 
@@ -34,10 +35,10 @@ export function ResearchPoller({ ticker, reportKey, steps: initial, startedAt }:
     };
   }, [ticker, reportKey, router]);
   return (
-    <section aria-label="Research in progress" className="oa-surface border border-oa-border bg-oa-card px-4 py-4 sm:px-5">
-      <p className="oa-label mb-2">Researching {ticker}</p>
+    <section aria-label="Research in progress" className="mx-2 border-y border-oa-border py-5 sm:mx-0">
+      <h2 className={`mb-3 ${SECTION_TITLE}`}>Researching {ticker}</h2>
       <ResearchProgress steps={steps} startedAt={Date.parse(startedAt)} />
-      <p className="mt-3 border-t border-oa-border pt-2.5 text-[12.5px] leading-[18px] text-oa-muted-fg">This page opens the report as soon as it is saved.</p>
+      <p className="mt-3 border-t border-oa-border pt-2.5 text-[13px] leading-5 text-oa-muted-fg">This page opens the report as soon as it is saved.</p>
     </section>
   );
 }

@@ -5,7 +5,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { JsonLd, breadcrumbLd } from "@/components/docs/json-ld";
 import { InsiderTableGated } from "@/components/follow/insider-table-gated";
-import { AppPage, CardGrid, NUM, PageHead, Panel, SourceLine, StatStrip, fmtDay } from "@/components/oa/kit";
+import { AppPage, NUM, PageHead, SourceLine, StatStrip, fmtDay } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
 import { StockLogo } from "@/components/stock-logo";
 import { todayET } from "@/lib/calendar-shared";
 import { getInsiderTradesForSymbol, type InsiderTrade } from "@/lib/follow";
@@ -99,7 +100,7 @@ export default async function InsiderStockPage({ params }: Props) {
       />
 
       {trades.length === 0 ? (
-        <Panel className="mb-4">
+        <Panel className="mb-8">
           <p className="text-[15px] leading-[22px] text-oa-fg">No open-market insider buys or sales of {ticker} on file in the last 12 months.</p>
         </Panel>
       ) : null}
@@ -107,7 +108,7 @@ export default async function InsiderStockPage({ params }: Props) {
       {trades.length > 0 ? (
         <>
           <StatStrip
-            className="mb-4"
+            className="mb-8"
             stats={[
               { label: "Bought", value: <span className={`${NUM} text-signal-bullish`}>{usd(totals.bought)}</span>, sub: `${totals.buys} ${totals.buys === 1 ? "trade" : "trades"}, ${totals.buyers} ${totals.buyers === 1 ? "insider" : "insiders"}` },
               { label: "Sold", value: <span className={`${NUM} text-signal-bearish`}>{usd(totals.sold)}</span>, sub: `${totals.sells} ${totals.sells === 1 ? "trade" : "trades"}, ${totals.sellers} ${totals.sellers === 1 ? "insider" : "insiders"}` },
@@ -119,7 +120,7 @@ export default async function InsiderStockPage({ params }: Props) {
               { label: "Under 10b5-1 plans", value: <span className={NUM}>{totals.planSells}</span>, sub: `of ${totals.sells} ${totals.sells === 1 ? "sale" : "sales"}` },
             ]}
           />
-          <section aria-label="Trades" className="mb-4">
+          <section aria-label="Trades" className="mb-8">
             {/* The newest few trades for everyone; the rest for Pro, fetched by the browser (never in this shared page). */}
             <InsiderTableGated ticker={ticker} open={sorted.slice(0, OPEN_ROWS)} held={Math.max(0, sorted.length - OPEN_ROWS)} today={etToday()} />
           </section>

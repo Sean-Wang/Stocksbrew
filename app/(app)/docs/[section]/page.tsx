@@ -51,21 +51,21 @@ export default function DocsSectionPage({ params }: Props) {
         crumb={`Part ${index + 1} of ${SECTIONS.length}`}
         title={section.title}
         meta={
-          <p className="oa-mono text-[11.5px] leading-4 text-oa-muted-fg">
+          <p className="text-[12.5px] leading-4 text-oa-muted-fg">
             {guides.length} {guides.length === 1 ? "guide" : "guides"} · about {guides.reduce((sum, guide) => sum + readingMinutes(guide), 0)} minutes
           </p>
         }
       />
-      <ol className="oa-surface border border-oa-border bg-oa-card">
+      <ol className="border-y border-oa-border">
         {guides.map((guide, guideIndex) => (
           <li key={guide.slug} className="border-b border-oa-border last:border-b-0">
-            <Link prefetch={false} href={guideHref(guide)} className={`group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] gap-x-2 px-4 py-3 hover:bg-oa-accent ${FOCUS}`}>
-              <span className="oa-mono pt-0.5 text-[13px] tabular-nums text-oa-label">{String(guideIndex + 1).padStart(2, "0")}</span>
+            <Link prefetch={false} href={guideHref(guide)} className={`group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-3.5 hover:bg-oa-accent ${FOCUS}`}>
+              <span className="pt-0.5 text-[14px] tabular-nums text-oa-muted-fg">{guideIndex + 1}</span>
               <span className="min-w-0">
                 <span className="block text-[16px] font-medium leading-6 text-oa-fg group-hover:underline">{guide.title}</span>
                 <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg">{guide.summary}</span>
               </span>
-              <span className="oa-mono pt-1 text-[11.5px] tabular-nums text-oa-muted-fg">{readingMinutes(guide)} min</span>
+              <span className="pt-1 text-[12.5px] tabular-nums text-oa-muted-fg">{readingMinutes(guide)} min</span>
             </Link>
           </li>
         ))}

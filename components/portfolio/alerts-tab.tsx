@@ -177,10 +177,10 @@ export function AlertsTab({
   }
 
   const pausedCount = alerts.filter((alert) => alert.paused).length;
-  const field = `h-8 rounded border border-oa-border bg-oa-card px-2 text-[13px] text-oa-fg ${FOCUS}`;
+  const field = `h-10 rounded-lg border border-oa-border-strong bg-oa-card px-2.5 text-[14px] text-oa-fg ${FOCUS}`;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <section className={CARD} aria-label="Your alerts">
         <SectionTitle aside={pausedCount > 0 ? `${alerts.length - pausedCount} active, ${pausedCount} paused` : `${alerts.length} active`}>
           Your alerts
@@ -197,12 +197,12 @@ export function AlertsTab({
           <WholeRows rem={26} className="scrollbar-hide max-h-[26rem] overflow-y-auto">
             <ul className="divide-y divide-oa-border">
               {groups.map((group) => (
-                <li key={group.ticker} data-row className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-2 px-3 hover:bg-oa-accent sm:grid-cols-[5.75rem_minmax(0,1fr)] sm:gap-x-3">
+                <li key={group.ticker} data-row className="grid grid-cols-[5.25rem_minmax(0,1fr)] gap-x-2 px-4 py-1 hover:bg-oa-accent sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-x-3">
                   <Link
                     href={`/stock/${group.ticker}`}
-                    className="oa-mono inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-medium text-oa-fg hover:underline"
+                    className="oa-mono inline-flex min-h-11 items-center gap-2 self-start text-[14px] font-semibold text-oa-fg hover:underline"
                   >
-                    <StockLogo ticker={group.ticker} size={18} />
+                    <StockLogo ticker={group.ticker} size={24} />
                     {group.ticker}
                   </Link>
                   {(() => {
@@ -223,7 +223,7 @@ export function AlertsTab({
                         <li key={alert.id} className="group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5">
                           <div className="min-w-0">
                             {/* Wraps on a phone rather than cutting "Email the day before earnings" short. */}
-                            <p className="text-[13.5px] leading-5 text-oa-fg sm:truncate">{describe(alert)}</p>
+                            <p className="text-[14.5px] font-medium leading-5 text-oa-fg sm:truncate">{describe(alert)}</p>
                             <p className="oa-mono text-[11px] leading-4 text-oa-muted-fg sm:truncate">
                               {rowPaused ? (
                                 // A stock removed from the list keeps its alerts, but they wait until it is added back.
@@ -268,7 +268,7 @@ export function AlertsTab({
           </WholeRows>
         )}
         {positions.length > 0 ? (
-          <form onSubmit={(event) => void create(event)} className="flex flex-wrap items-end gap-2 border-t border-oa-border bg-oa-bg px-3 py-3">
+          <form onSubmit={(event) => void create(event)} className="flex flex-wrap items-end gap-3 border-t border-oa-border px-4 py-4">
             <label className="flex flex-col gap-1">
               <span className="oa-caption">Stock</span>
               <select value={form.id} onChange={(event) => setForm({ ...form, id: event.target.value })} className={`${field} oa-mono`}>
@@ -307,7 +307,7 @@ export function AlertsTab({
             <button
               type="submit"
               disabled={creating}
-              className={`inline-flex h-8 items-center rounded border border-oa-primary bg-oa-primary px-3 text-[12.5px] font-medium text-oa-primary-fg hover:brightness-110 disabled:opacity-50 ${FOCUS}`}
+              className={`inline-flex h-10 items-center rounded-lg border border-oa-action bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
             >
               {creating ? "Setting" : "Set price alert"}
             </button>
@@ -322,7 +322,7 @@ export function AlertsTab({
           </form>
         ) : null}
         {error || notice ? (
-          <p role={error ? "alert" : "status"} className={`border-t border-oa-border px-3 py-2 text-[12.5px] ${error ? "text-signal-bearish" : "text-oa-fg"}`}>
+          <p role={error ? "alert" : "status"} className={`border-t border-oa-border px-4 py-2.5 text-[12.5px] ${error ? "text-signal-bearish" : "text-oa-fg"}`}>
             {error ?? notice}
           </p>
         ) : null}
@@ -330,7 +330,7 @@ export function AlertsTab({
 
       {/* Zones and flags are about the stocks on the list: with none, the two empty cards would say nothing. */}
       {positions.length > 0 ? (
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
         <section className={CARD} aria-label="Calls in their zone">
           <SectionTitle aside={`${inZone.length}`}>Price is inside our call&apos;s zone now</SectionTitle>
           {inZone.length === 0 ? (
@@ -341,9 +341,9 @@ export function AlertsTab({
             <ul className="divide-y divide-oa-border">
               {inZone.map((position) => (
                 <li key={position.instrument_id}>
-                  <Link href={`/stock/${position.ticker}`} className="grid min-h-10 grid-cols-[5.75rem_minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-1.5 hover:bg-oa-accent">
-                    <span className="oa-mono inline-flex items-center gap-1.5 text-[13px] font-medium text-oa-fg">
-                      <StockLogo ticker={position.ticker} size={18} />
+                  <Link href={`/stock/${position.ticker}`} className="grid min-h-12 grid-cols-[6.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-1.5 hover:bg-oa-accent">
+                    <span className="oa-mono inline-flex items-center gap-2 text-[14px] font-semibold text-oa-fg">
+                      <StockLogo ticker={position.ticker} size={24} />
                       {position.ticker}
                     </span>
                     <span className="truncate text-[13px] text-oa-fg">
@@ -369,9 +369,9 @@ export function AlertsTab({
             <ul className="divide-y divide-oa-border">
               {signals.map((signal, index) => (
                 <li key={`${signal.ticker}-${index}`}>
-                  <Link href={`/stock/${signal.ticker}`} className="grid min-h-10 grid-cols-[5.75rem_minmax(0,1fr)] items-start gap-x-3 px-3 py-2 hover:bg-oa-accent">
-                    <span className="oa-mono inline-flex items-center gap-1.5 text-[13px] font-medium leading-5 text-oa-fg">
-                      <StockLogo ticker={signal.ticker} size={18} />
+                  <Link href={`/stock/${signal.ticker}`} className="grid min-h-12 grid-cols-[6.25rem_minmax(0,1fr)] items-start gap-x-3 px-4 py-2.5 hover:bg-oa-accent">
+                    <span className="oa-mono inline-flex items-center gap-2 text-[14px] font-semibold leading-5 text-oa-fg">
+                      <StockLogo ticker={signal.ticker} size={24} />
                       {signal.ticker}
                     </span>
                     <span className="min-w-0 text-[13px] leading-5 text-oa-fg">
@@ -401,7 +401,7 @@ export function AlertsTab({
           >
             Email
           </SectionTitle>
-          <div className="divide-y divide-oa-border px-3 py-1">
+          <div className="divide-y divide-oa-border px-4 py-1">
             <PreferenceToggle
               field="email_alerts_enabled"
               label="Alerts"

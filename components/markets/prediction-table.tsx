@@ -3,7 +3,7 @@
 import { TableBox } from "@/components/oa/kit/table-box";
 import * as React from "react";
 
-import { ProbabilityBar, toneText } from "@/components/markets/widgets";
+import { ProbabilityBar, topicLabel, toneText } from "@/components/markets/widgets";
 import {
   formatCompactNumber,
   formatCompactUsd,
@@ -61,17 +61,17 @@ export function PredictionTable({ markets }: { markets: PredictionMarket[] }) {
   function header(key: SortKey, label: string, title: string, className = "") {
     const active = sort.key === key;
     return (
-      <th scope="col" aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"} className={`h-9 border-b border-oa-border bg-oa-bg p-0 font-normal ${className}`}>
+      <th scope="col" aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"} className={`h-9 border-b border-oa-border bg-oa-page p-0 font-normal ${className}`}>
         <button
           type="button"
           title={title}
           onClick={() => setSort((current) => (current.key === key ? { key, desc: !current.desc } : { key, desc: key !== "closes" }))}
-          className={`oa-mono inline-flex h-9 w-full cursor-pointer items-center justify-end gap-1 whitespace-nowrap px-2.5 text-[12.5px] uppercase tracking-[0.04em] outline-none transition-colors hover:text-oa-fg focus-visible:text-oa-fg ${
+          className={`oa-mono inline-flex h-9 w-full cursor-pointer items-center justify-end gap-1 whitespace-nowrap px-2.5 text-[13px] font-medium outline-none transition-colors hover:text-oa-fg focus-visible:text-oa-fg ${
             active ? "text-oa-fg" : "text-oa-muted-fg"
           }`}
         >
           {label}
-          <span aria-hidden="true" className={`text-[9px] ${active ? "opacity-100" : "opacity-0"}`}>
+          <span aria-hidden="true" className={`text-[11px] ${active ? "opacity-100" : "opacity-0"}`}>
             {sort.desc ? "▼" : "▲"}
           </span>
         </button>
@@ -81,18 +81,18 @@ export function PredictionTable({ markets }: { markets: PredictionMarket[] }) {
 
   if (markets.length === 0) {
     return (
-      <div className="oa-surface border border-oa-border bg-oa-card px-3.5 py-6 text-[14px] text-oa-muted-fg">
+      <div className="mx-2 border-y border-oa-border py-8 text-[14px] text-oa-muted-fg sm:mx-0">
         No open prediction markets to show right now.
       </div>
     );
   }
 
-  const plain = "oa-mono h-9 border-b border-oa-border bg-oa-bg px-2.5 text-[12.5px] font-normal uppercase tracking-[0.04em] text-oa-muted-fg";
+  const plain = "h-9 border-b border-oa-border bg-oa-page px-2.5 text-[13px] font-medium text-oa-muted-fg";
 
   return (
     <div className="flex flex-col gap-3">
       {topics.length > 1 ? (
-        <div role="group" aria-label="Filter by topic" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Filter by topic" className="oa-scroll-fade -mx-2 flex gap-1 overflow-x-auto px-2 pr-8 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
           {["all", ...topics].map((item) => {
             const on = topic === item;
             return (
@@ -101,22 +101,22 @@ export function PredictionTable({ markets }: { markets: PredictionMarket[] }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setTopic(item)}
-                className={`oa-mono h-7 cursor-pointer rounded-md border px-2 text-[12.5px] uppercase tracking-[0.06em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring ${
-                  on ? "border-oa-primary bg-oa-primary text-oa-primary-fg" : "border-oa-border bg-oa-card text-oa-muted-fg hover:text-oa-fg"
+                className={`h-10 shrink-0 cursor-pointer rounded-lg px-3 text-[14px] outline-none sm:h-8 transition-colors focus-visible:ring-2 focus-visible:ring-oa-ring ${
+                  on ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
                 }`}
               >
-                {item}
+                {topicLabel(item)}
               </button>
             );
           })}
         </div>
       ) : null}
-      <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
-        <TableBox rowRem={3.25} head="bg-oa-bg">
+      <div className="border-y border-oa-border">
+        <TableBox rows={12} rowRem={3.5} head="bg-oa-page">
           <table className="w-full min-w-[760px] border-collapse text-[14px]">
             <thead>
               <tr>
-                <th scope="col" className={`${plain} pl-3.5 text-left`}>
+                <th scope="col" className={`${plain} pl-2 text-left`}>
                   Market
                 </th>
                 <th scope="col" className={`${plain} text-left`}>
@@ -138,10 +138,10 @@ export function PredictionTable({ markets }: { markets: PredictionMarket[] }) {
                 return (
                   <tr key={market.id} className="group border-b border-oa-border last:border-b-0 hover:bg-oa-bg">
                     <th scope="row" className="max-w-[20rem] p-0 text-left font-normal">
-                      <Link prefetch={false} href={predictionHref(market)} className="flex min-h-12 flex-col justify-center px-3.5 py-1.5 outline-none focus-visible:bg-oa-accent">
-                        <span className="text-[14px] font-medium leading-[18px] text-oa-fg">{market.question}</span>
-                        <span className="oa-mono text-[12.5px] uppercase leading-4 tracking-[0.06em] text-oa-muted-fg">
-                          {market.topic} · {market.source_name}
+                      <Link prefetch={false} href={predictionHref(market)} className="flex min-h-[52px] flex-col justify-center px-2 py-2 outline-none focus-visible:bg-oa-accent">
+                        <span className="text-pretty text-[14px] font-semibold leading-[18px] text-oa-fg">{market.question}</span>
+                        <span className="text-[12.5px] leading-4 text-oa-muted-fg">
+                          {topicLabel(market.topic)} · {market.source_name}
                         </span>
                       </Link>
                     </th>
@@ -153,7 +153,7 @@ export function PredictionTable({ markets }: { markets: PredictionMarket[] }) {
                         <ProbabilityBar probability={top.probability} lead />
                       </span>
                     </td>
-                    <td className="oa-mono whitespace-nowrap px-2.5 text-right font-medium tabular-nums text-oa-fg">{formatProbability(top.probability)}</td>
+                    <td className="oa-mono whitespace-nowrap px-2.5 text-right font-semibold tabular-nums text-oa-fg">{formatProbability(top.probability)}</td>
                     <td className={`oa-mono whitespace-nowrap px-2.5 text-right tabular-nums ${toneText(tone)}`}>{change ?? <span title="No change, or not reported">·</span>}</td>
                     <td className="oa-mono whitespace-nowrap px-2.5 text-right tabular-nums text-oa-muted-fg">{dayVolume(market) ?? "·"}</td>
                     <td className="oa-mono whitespace-nowrap px-3.5 text-right tabular-nums text-oa-muted-fg">{formatDay(market.close_time, true) || "·"}</td>
@@ -164,7 +164,7 @@ export function PredictionTable({ markets }: { markets: PredictionMarket[] }) {
           </table>
         </TableBox>
       </div>
-      <p className="oa-mono text-[12.5px] leading-4 text-oa-muted-fg">
+      <p className="px-2 text-[12.5px] leading-[18px] text-oa-muted-fg sm:px-0">
         Volume is in each venue&apos;s own unit: US dollars on Polymarket, contracts (ct) on Kalshi. The two are not comparable, so the column does not sort.
       </p>
     </div>

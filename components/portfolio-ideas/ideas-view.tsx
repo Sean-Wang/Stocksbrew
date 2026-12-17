@@ -251,7 +251,7 @@ function Weight({
   return (
     <div>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className={`${NUM} text-[28px] font-semibold leading-8 tracking-[-0.02em] text-oa-fg`}>{fmtPct(pct)}</span>
+        <span className={`oa-figure text-[30px] leading-9 text-oa-fg`}>{fmtPct(pct)}</span>
         <span className="min-w-0 truncate text-[13px] text-oa-muted-fg">{label}</span>
         <Price data={data} />
       </div>
@@ -719,7 +719,7 @@ function LossCard({ loss, max, today, data, shared }: { loss: LossIdea; max: num
           <CardHead ticker={loss.ticker} name={loss.name} call={loss.call} />
           <div>
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className={`${NUM} text-[28px] font-semibold leading-8 tracking-[-0.02em] text-[var(--signal-bearish)]`}>−{usd(loss.loss)}</span>
+              <span className={`oa-figure text-[30px] leading-9 text-[var(--signal-bearish)]`}>−{usd(loss.loss)}</span>
               {loss.taxSaved >= 5 ? (
                 <span className="text-[15px] text-oa-fg">
                   → <span className={`${NUM} font-medium`}>~{usd(loss.taxSaved)}</span> tax saved
@@ -925,7 +925,7 @@ function LossSection({ view, tail }: { view: IdeasData; tail: React.ReactNode })
           <Companion cards={losses.length}>
             <div>
               <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className={`${NUM} text-[28px] font-semibold leading-8 tracking-[-0.02em] text-[var(--signal-bearish)]`}>−{usd(total)}</span>
+                <span className={`oa-figure text-[30px] leading-9 text-[var(--signal-bearish)]`}>−{usd(total)}</span>
                 <span className="text-[13px] text-oa-muted-fg">
                   {losses.length === 1 ? "in one holding" : `across ${losses.length} holdings`}
                 </span>

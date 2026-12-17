@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { ToneGlyph } from "@/components/oa/kit/tone";
 import { AppLink } from "@/components/oa/app-link";
 
+import type { ReportTab } from "./section-tabs";
+
 /**
- * Building blocks for the stock report, in the brew system: paper cards with a
- * hairline border, an uppercase mono label, tight rows, mono numbers.
+ * Building blocks for the stock report: an open page where hairlines and headings do the grouping (`OpenPanel`,
+ * `BLOCK`), tight rows and tabular numbers. `Panel` is the boxed card the fund page still uses.
  */
 
 export const NUM = "oa-mono tabular-nums";
@@ -79,6 +81,44 @@ export function Panel({
   );
 }
 
+/** The gap and hairline between two open blocks of the page. */
+export const BLOCK = "mt-6 border-t border-oa-border pt-5";
+/** A block's heading on the open page. */
+export const HEADING = "text-[18px] font-semibold leading-6 tracking-[-0.035em] text-oa-fg lg:text-[19px]";
+
+/**
+ * One part of the report on the open page: a heading with an optional note on its right, then the content straight on
+ * the page. No box; a hairline above separates it from the part before it (not from the tabs, when it comes first).
+ */
+export function OpenPanel({
+  label,
+  meta,
+  id,
+  children,
+  className = "",
+  bodyClassName = "",
+}: {
+  label?: ReactNode;
+  /** Right side of the heading: a unit, a period or a link. */
+  meta?: ReactNode;
+  id?: string;
+  children: ReactNode;
+  className?: string;
+  bodyClassName?: string;
+}) {
+  return (
+    <section id={id} className={`min-w-0 border-t border-oa-border pt-5 text-oa-fg ${className}`}>
+      {label || meta ? (
+        <header className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          {label ? <h3 className={`min-w-0 ${HEADING}`}>{label}</h3> : <span />}
+          {meta ? <div className="oa-mono min-w-0 text-[13px] leading-5 text-oa-muted-fg">{meta}</div> : null}
+        </header>
+      ) : null}
+      <div className={bodyClassName}>{children}</div>
+    </section>
+  );
+}
+
 /** A top-level section of the report: the anchor the rail scrolls to, a title and its panels. */
 export function ReportSection({
   id,
@@ -93,15 +133,16 @@ export function ReportSection({
   children: ReactNode;
 }) {
   return (
-    <section id={id} data-report-section={id} aria-labelledby={`${id}-title`} className="scroll-mt-[6.5rem] lg:scroll-mt-14">
+    <section id={id} data-report-section={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
       {/* The tab above already names the section (owner, Nov 30: "remove duplicated"): the heading is for screen readers. */}
-      <header className={`flex flex-col gap-1 px-2 sm:px-0 ${lede ? "mb-2.5" : ""}`}>
+      <header className={lede ? "mb-5 flex flex-col gap-1" : ""}>
         <h2 id={`${id}-title`} className="sr-only">
           {title ?? SECTION_LABELS[id]}
         </h2>
         {lede ? <p className="max-w-[62ch] text-pretty text-[15px] leading-6 text-oa-muted-fg">{lede}</p> : null}
       </header>
-      <div className="flex flex-col gap-3">{children}</div>
+      {/* Open parts with a hairline between them; the tab strip is the first one's rule. */}
+      <div className="flex flex-col gap-6 [&>.grid:first-child>:first-child]:border-t-0 [&>.grid:first-child>:first-child]:pt-0 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0 sm:[&>.grid:first-child>:nth-child(2)]:border-t-0 sm:[&>.grid:first-child>:nth-child(2)]:pt-0">{children}</div>
     </section>
   );
 }
@@ -127,7 +168,7 @@ export function Row({
   return (
     <div
       title={title}
-      className={`flex min-h-9 items-center justify-between gap-3 border-b border-oa-border px-3.5 py-1.5 text-[14px] leading-5 last:border-b-0 sm:px-4 ${className}`}
+      className={`flex min-h-9 items-center justify-between gap-3 border-b border-oa-border py-1.5 text-[14px] leading-5 last:border-b-0 ${className}`}
     >
       <span className="min-w-0 text-oa-muted-fg">
         {label}
@@ -150,7 +191,7 @@ export function StatGrid({ items }: { items: Array<{ label: string; value: React
   // Two columns from md read top to bottom, like the key facts; a phone gets one column.
   const columns = items.length > 2 ? [items.slice(0, half), items.slice(half)] : [items];
   return (
-    <div className={`grid px-3.5 py-1 sm:px-4 ${columns.length > 1 ? "md:grid-cols-2 md:gap-x-8" : ""}`}>
+    <div className={`grid py-1 ${columns.length > 1 ? "md:grid-cols-2 md:gap-x-8" : ""}`}>
       {columns.map((column, index) => (
         <dl key={index} className={index > 0 ? "max-md:border-t max-md:border-oa-border" : ""}>
           {column.map((item) => (
@@ -178,7 +219,7 @@ export function StatGrid({ items }: { items: Array<{ label: string; value: React
 export function StatStrip({ items }: { items: Array<{ label: string; value: ReactNode; sub?: ReactNode }> }) {
   if (!items.length) return null;
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5 px-3.5 py-3 sm:px-4 md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5 py-3 md:grid-cols-4">
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
           <dt className="truncate text-[12.5px] leading-4 text-oa-muted-fg">{item.label}</dt>
@@ -207,7 +248,7 @@ export function Tag({ children, tone, className = "" }: { children: ReactNode; t
 
 /** A sentence that says plainly what we do not have. */
 export function Missing({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`px-3.5 py-3 text-[14px] leading-5 text-oa-muted-fg sm:px-4 ${className}`}>{children}</p>;
+  return <p className={`py-3 text-[14px] leading-5 text-oa-muted-fg ${className}`}>{children}</p>;
 }
 
 /** Text link with the sliding arrow. */
@@ -248,7 +289,7 @@ export function Details({
         data-track={track ? "read_expanded" : undefined}
         data-track-section={track?.section}
         data-track-ticker={track?.ticker}
-        className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3.5 py-1.5 text-[14px] font-medium text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent sm:min-h-9 sm:px-4 [&::-webkit-details-marker]:hidden">
+        className="flex min-h-10 cursor-pointer list-none items-center gap-2 py-1.5 text-[14px] font-medium text-oa-fg outline-none hover:text-oa-primary focus-visible:text-oa-primary sm:min-h-9 [&::-webkit-details-marker]:hidden">
         <span
           aria-hidden="true"
           className="oa-mono grid size-4 place-items-center text-[13px] leading-none text-oa-primary transition-transform duration-200 group-open/details:rotate-45"
@@ -269,4 +310,17 @@ export function LockIcon({ size = 14 }: { size?: number }) {
       <path d="M7 11V7a5 5 0 0 1 10 0v4" />
     </svg>
   );
+}
+
+/** The strip's tabs: a section whose detail is held back for this reader carries a small lock, the only mark a tab has. */
+export function tabsOf(sections: Array<{ id: SectionId; label: string; locked?: boolean }>): ReportTab[] {
+  return sections.map(({ id, label, locked }) => ({
+    id,
+    label,
+    mark: locked ? (
+      <span role="img" className="text-oa-muted-fg" aria-label="Locked">
+        <LockIcon size={12} />
+      </span>
+    ) : undefined,
+  }));
 }

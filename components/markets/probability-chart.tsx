@@ -1,6 +1,6 @@
 import { formatDay, formatProbability, type PredictionHistorySeries } from "@/lib/markets-shared";
 
-const COLORS = ["var(--oa-primary)", "var(--oa-fg)", "var(--oa-muted-fg)"];
+const COLORS = ["var(--oa-fg)", "var(--oa-primary)", "var(--oa-muted-fg)"];
 const HEIGHT = 220;
 
 function dayMs(iso: string): number {
@@ -15,7 +15,7 @@ export function ProbabilityChart({ series }: { series: PredictionHistorySeries[]
   const lines = series.filter((item) => item.dates.length >= 2).slice(0, COLORS.length);
   if (lines.length === 0) {
     return (
-      <div className="oa-surface border border-oa-border bg-oa-card px-3.5 py-8 text-center text-[14px] text-oa-muted-fg">
+      <div className="border-y border-oa-border py-10 text-center text-[14px] text-oa-muted-fg">
         The venue has no daily history for this market yet.
       </div>
     );
@@ -33,8 +33,8 @@ export function ProbabilityChart({ series }: { series: PredictionHistorySeries[]
   const endIso = new Date(end).toISOString().slice(0, 10);
 
   return (
-    <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 border-b border-oa-border px-3.5 py-2">
+    <div className="min-w-0 border-t border-oa-border pt-3">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 pb-1">
         {lines.map((item, index) => (
           <li key={item.label} className="oa-mono flex min-w-0 items-center gap-1.5 text-[12.5px] leading-5 tabular-nums text-oa-fg">
             <span aria-hidden="true" className="inline-block h-0.5 w-4 shrink-0" style={{ background: COLORS[index] }} />
@@ -43,7 +43,7 @@ export function ProbabilityChart({ series }: { series: PredictionHistorySeries[]
           </li>
         ))}
       </ul>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 px-3.5 pb-2 pt-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 pt-3">
         <div
           className="relative"
           style={{ height: HEIGHT }}
@@ -54,7 +54,7 @@ export function ProbabilityChart({ series }: { series: PredictionHistorySeries[]
         >
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" fill="none">
             {ticks.map((tick) => (
-              <line key={tick} x1={0} x2={100} y1={y(tick)} y2={y(tick)} stroke="var(--oa-border)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+              <line key={tick} x1={0} x2={100} y1={y(tick)} y2={y(tick)} stroke="var(--oa-border)" strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
             ))}
             {[...lines].reverse().map((item) => {
               const index = lines.indexOf(item);
@@ -66,7 +66,7 @@ export function ProbabilityChart({ series }: { series: PredictionHistorySeries[]
                   key={item.label}
                   d={d}
                   stroke={COLORS[index]}
-                  strokeWidth={index === 0 ? 1.8 : 1.3}
+                  strokeWidth={index === 0 ? 2 : 1.5}
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -81,7 +81,7 @@ export function ProbabilityChart({ series }: { series: PredictionHistorySeries[]
             </span>
           ))}
         </div>
-        <div className="oa-mono mt-1.5 flex justify-between text-[12.5px] uppercase tracking-[0.06em] tabular-nums text-oa-muted-fg">
+        <div className="oa-mono mt-1.5 flex justify-between text-[12.5px] tabular-nums text-oa-muted-fg">
           <span>{formatDay(startIso, true)}</span>
           <span>{formatDay(endIso, true)}</span>
         </div>

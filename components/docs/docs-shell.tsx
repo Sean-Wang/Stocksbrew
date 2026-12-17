@@ -95,7 +95,7 @@ export function DocsShell({
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-8 min-[1440px]:grid-cols-[13rem_minmax(0,1fr)_11.5rem]">
         {/* Left: search and the course outline */}
         <aside className="hidden lg:block">
-          <div className="sticky top-6 flex max-h-[calc(100vh-3rem)] flex-col gap-3">
+          <div className="sticky top-[calc(var(--oa-bar-h,56px)+1.5rem)] flex max-h-[calc(100vh-var(--oa-bar-h,56px)-3rem)] flex-col gap-3">
             <Link prefetch={false} href="/docs" className={`oa-label rounded ${FOCUS}`}>
               stocksbrew docs
             </Link>
@@ -126,7 +126,7 @@ export function DocsShell({
 
         {hasToc ? (
           <aside className="hidden min-[1440px]:block">
-            <nav aria-label="On this page" className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto">
+            <nav aria-label="On this page" className="sticky top-[calc(var(--oa-bar-h,56px)+1.5rem)] max-h-[calc(100vh-var(--oa-bar-h,56px)-3rem)] overflow-y-auto">
               <p className="oa-caption mb-2">On this page</p>
               <ul className="border-l border-oa-border">
                 {toc!.map((item) => (

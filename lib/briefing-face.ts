@@ -31,6 +31,8 @@ import { addDays, weekdayOf } from "@/lib/memo/week";
 import { etWallTimeToUtcMs, isNyseHoliday, type MarketSessionKind } from "@/lib/market-session";
 import { asSentence, firstFullSentence } from "@/lib/plain-copy";
 import { vixDayVerdict, yieldDayVerdict, type VerdictLine } from "@/lib/market-verdict";
+import { quoteSessionDay, readQuoteStamp } from "@/lib/quote-session";
+import { oldestStamp } from "@/lib/quote-time";
 import type { ResultRead } from "@/lib/results/types";
 
 export type Tone = "up" | "down" | "flat";
@@ -71,6 +73,17 @@ export function clockWords(mode: FaceMode, pricesDay: string | null, clock: stri
   if (mode === "premarket") return "Before the open";
   if (mode === "session") return clock ? `As of ${clock}` : "Market open";
   return pricesDay ? `${WEEKDAY_SHORT[weekdayOf(pricesDay)]} close` : "Last close";
+}
+
+/**
+ * The session the page's prices are for, and the time to print for them. The newest session any price belongs to (a
+ * 7 AM read is still the day before's), and the oldest time in it, so every figure is at least that fresh. A daily bar
+ * has a day and no time. Both null when no price says when it is from.
+ */
+export function priceClock(stamps: ReadonlyArray<string | null | undefined>, now: Date): { day: string | null; at: string | null } {
+  const dated = stamps.map((stamp) => ({ stamp, day: quoteSessionDay(stamp, now) }));
+  const day = dated.reduce<string | null>((last, entry) => (entry.day && (!last || entry.day > last) ? entry.day : last), null);
+  return { day, at: day ? oldestStamp(dated.filter((entry) => entry.day === day && readQuoteStamp(entry.stamp)?.ms != null).map((entry) => entry.stamp)) : null };
 }
 
 /* ── the call and its own level ─────────────────────────────────────────── */
@@ -194,6 +207,85 @@ export function youFigure(
   return { pct: moves.reduce((sum, value) => sum + value, 0) / moves.length, label: "Your stocks" };
 }
 
+/* ── a month of daily levels behind a figure ───────────────────────────── */
+
+export type DailyPoint = { date: string; close: number };
+
+/** Daily levels on a figure's line: about a month, the figure itself last. */
+export const MONTH_SESSIONS = 22;
+/** How far a day's change may be from the one its price makes against the stored close (a dividend, rounding). */
+const SESSION_FIT = 0.005;
+
+/**
+ * The past month behind a price: the stored closes before the price's own trading day, then the price. Null unless that
+ * day is known, the closes reach the session right before it, and the day's change carries the last of them to the
+ * price. Equal changes on two days prove nothing, so a price with no day never gets a line; a close from the price's
+ * day or later is never on it; and a split the closes have not caught up with draws no cliff.
+ */
+export function monthLine(stored: readonly DailyPoint[] | null | undefined, figure: { price: number | null; pct: number | null; day: string | null }): number[] | null {
+  const { price, pct, day } = figure;
+  if (!stored || !day || !isTradingDay(day) || !fin(price) || price <= 0 || !fin(pct)) return null;
+  const before = stored.filter((point) => point.date.slice(0, 10) < day && fin(point.close) && point.close > 0).slice(-(MONTH_SESSIONS - 1));
+  const last = before[before.length - 1];
+  if (!last || before.length < SPARK_MIN || last.date.slice(0, 10) !== tradingDayBefore(day)) return null;
+  if (Math.abs((last.close * (1 + pct / 100)) / price - 1) > SESSION_FIT) return null;
+  return [...before.map((point) => point.close), price];
+}
+
+/** A holding's past month with the quote it ends on, so it is drawn only beside that same quote (trendFor). */
+export type HoldingTrend = { price: number; pct: number; values: number[] };
+
+/**
+ * Each holding's past month for "Biggest moves". Before the open it ends on this morning's premarket quote (`premarket`
+ * is given only then) and is dated `today`; later it ends on the holding's last price, dated by the session that price
+ * belongs to (a 7 AM read is still the day before's). Given `now`, a price from the future is dated by nothing.
+ */
+export function holdingTrends(input: {
+  positions: readonly BriefingPosition[];
+  series: Readonly<Record<string, readonly DailyPoint[]>> | null;
+  today: string;
+  premarket?: Readonly<Record<string, number>> | null;
+  premarketPrices?: Readonly<Record<string, number>> | null;
+  now?: Date | null;
+}): Record<string, HoldingTrend> {
+  const out: Record<string, HoldingTrend> = {};
+  for (const position of input.positions) {
+    const ticker = upper(position.ticker);
+    if (position.relation !== "holding" || out[ticker]) continue;
+    const quote = input.premarket
+      ? { price: input.premarketPrices?.[ticker] ?? null, pct: input.premarket[ticker] ?? null, day: input.today }
+      : { price: position.price, pct: position.day_change_pct, day: quoteSessionDay(position.price_as_of, input.now) };
+    const values = monthLine(input.series?.[ticker], quote);
+    if (values) out[ticker] = { price: quote.price as number, pct: quote.pct as number, values };
+  }
+  return out;
+}
+
+/**
+ * The line for one row of "Biggest moves": only when the row shows the very quote the line ends on. An after-hours or
+ * pre-market print (`session`), a report's own move or an older price has no line.
+ */
+export function trendFor(
+  trends: Readonly<Record<string, HoldingTrend>>,
+  row: { ticker: string; price: number | null; pct: number | null; session?: string | null },
+): number[] | null {
+  const trend = trends[upper(row.ticker)];
+  if (!trend || row.session || !fin(row.price) || !fin(row.pct)) return null;
+  return Math.abs(row.price - trend.price) < 0.005 && Math.abs(row.pct - trend.pct) < 0.005 ? trend.values : null;
+}
+
+/** The indexes' stored daily levels, by the index's name in the briefing. */
+export type IndexHistory = Readonly<Partial<Record<"S&P 500" | "Nasdaq 100", readonly DailyPoint[] | null>>>;
+
+/** An index's level with its change from the same stored figure, and its month when the figure's session is known. */
+function indexFigure(index: BriefingIndex, history: IndexHistory | null | undefined, now?: Date | null): { level: number | null; spark: number[] | null } {
+  const stored = index.name === "S&P 500" || index.name === "Nasdaq 100" ? history?.[index.name] : null;
+  return {
+    level: fin(index.price) && index.price > 0 ? index.price : null,
+    spark: monthLine(stored, { price: index.price, pct: index.change_pct, day: quoteSessionDay(index.as_of, now) }),
+  };
+}
+
 /**
  * One figure in the strip: the day's change and what it is a change of, coloured by what it means for stocks
  * (lib/market-verdict.ts): the indexes by their direction, the 10-year yield and the VIX by what their day's move means
@@ -205,6 +297,8 @@ export type MarketTile = {
   figure: string;
   pct: number | null;
   good: Tone;
+  /** An index's level, from the same figure as its change; absent on a tile that carries its level in the label. */
+  level?: number | null;
   /** The last month or so of daily levels, oldest first, for the tile's line; null when there is no stored series. */
   spark: number[] | null;
 };
@@ -217,6 +311,47 @@ export type MarketExtra = {
   /** Daily levels, oldest first, ending today (lib/markets getMarketSeries); absent when the series is missing. */
   spark?: number[] | null;
 };
+
+/** The second Monday of October and Veterans Day (a Sunday one on the Monday): stocks trade, Treasuries do not. */
+function isBondHoliday(day: string): boolean {
+  const date = Number(day.slice(8, 10));
+  const monday = weekdayOf(day) === 0;
+  if (day.slice(5, 7) === "10") return monday && date >= 8 && date <= 14;
+  return day.slice(5) === "11-11" || (day.slice(5) === "11-12" && monday);
+}
+
+/** How far a yield's day may be from the one its stored level makes, in points (rounding). */
+const YIELD_FIT = 0.006;
+
+/**
+ * The month behind the 10-year's or the VIX's figure, by monthLine's rules: the stored levels before the figure's own
+ * session, then the figure. Null unless they reach the trading day before it (the bond market's own, for the 10-year)
+ * and the day's change leads from the last of them to the figure.
+ */
+export function extraLine(
+  id: MarketExtra["id"],
+  stored: readonly DailyPoint[] | null | undefined,
+  figure: { price: number; change: number | null; changeMode: MarketExtra["changeMode"]; asOf: string | null | undefined },
+  now?: Date | null,
+): number[] | null {
+  const { price, change, changeMode } = figure;
+  const session = quoteSessionDay(figure.asOf, now);
+  const stamp = readQuoteStamp(figure.asOf);
+  if (!stored || !session || !stamp || !fin(price) || price <= 0 || !fin(change)) return null;
+  // A figure dated by the day alone keeps that day: a Good Friday yield is not Thursday's.
+  const day = stamp.ms === null ? stamp.day : session;
+  const before = stored.filter((point) => point.date.slice(0, 10) < day && fin(point.close)).slice(-(MONTH_SESSIONS - 1));
+  const last = before[before.length - 1];
+  let previous = tradingDayBefore(day);
+  if (id === "us10y" && isBondHoliday(previous)) previous = tradingDayBefore(previous);
+  // Later is fine: Treasuries have a level for Good Friday, when stocks are shut.
+  if (!last || last.date.slice(0, 10) < previous) return null;
+  const fits =
+    changeMode === "pct"
+      ? Math.abs((last.close * (1 + change / 100)) / price - 1) <= SESSION_FIT
+      : Math.abs(last.close + (changeMode === "bps" ? change / 100 : change) - price) <= YIELD_FIT;
+  return fits ? [...before.map((point) => point.close), price] : null;
+}
 
 /** A tile's line needs at least this many daily levels. */
 const SPARK_MIN = 5;
@@ -240,10 +375,10 @@ function signed(value: number, digits = 1): string {
  * no change for the day is left out rather than shown as a bare level. The colour is the day's verdict for stocks
  * (lib/market-verdict.ts): yields or the VIX rising read as bad, falling as good, a small move as plain.
  */
-export function marketTiles(indices: readonly BriefingIndex[], extras: readonly MarketExtra[]): MarketTile[] {
+export function marketTiles(indices: readonly BriefingIndex[], extras: readonly MarketExtra[], history: IndexHistory | null = null, now?: Date | null): MarketTile[] {
   const out: MarketTile[] = [];
   const nasdaq = indices.find((index) => index.name === "Nasdaq 100");
-  if (nasdaq && fin(nasdaq.change_pct)) out.push({ key: "ndx", label: "Nasdaq 100", figure: signed(nasdaq.change_pct), pct: nasdaq.change_pct, good: toneOf(nasdaq.change_pct), spark: null });
+  if (nasdaq && fin(nasdaq.change_pct)) out.push({ key: "ndx", label: "Nasdaq 100", figure: signed(nasdaq.change_pct), pct: nasdaq.change_pct, good: toneOf(nasdaq.change_pct), ...indexFigure(nasdaq, history, now) });
   const ten = extras.find((extra) => extra.id === "us10y");
   const bps = ten && fin(ten.change) ? (ten.changeMode === "bps" ? ten.change : ten.changeMode === "abs" ? ten.change * 100 : null) : null;
   if (ten && fin(ten.price) && bps != null) {
@@ -337,8 +472,11 @@ export function youVsMarketPath(input: {
 
 export type Strip = {
   you: YouFigure | null;
-  /** The S&P 500's move: SPY's premarket (or futures) before the open, else the index. */
-  sp500: { pct: number; source: "index" | "SPY" | "futures" } | null;
+  /**
+   * The S&P 500's move: SPY's premarket (or futures) before the open, else the index. Only the index carries a level
+   * and a month: neither belongs beside SPY's or the futures' move.
+   */
+  sp500: { pct: number; source: "index" | "SPY" | "futures"; level?: number | null; spark?: number[] | null } | null;
   gap: Gap | null;
   tiles: MarketTile[];
   /** You and the S&P 500 over the last few sessions, for the strip's chart; null when the closes are not there. */
@@ -355,8 +493,12 @@ export function marketStrip(input: {
   extras: readonly MarketExtra[];
   /** Daily closes for the holdings and SPY (lib/screener-series.ts), for the chart; absent leaves the strip without one. */
   series?: Readonly<Record<string, ReadonlyArray<{ date: string; close: number }>>> | null;
-  /** The New York day today's figures are for. */
+  /** The session the figures are for; before the open, the day about to trade. */
   today?: string | null;
+  /** The indexes' stored daily levels, for their lines; left out on a saved day, which was read before later closes. */
+  history?: IndexHistory | null;
+  /** The time of the view: a figure stamped later than this is dated by nothing. */
+  now?: Date | null;
 }): Strip {
   const { briefing, positions, mode, premarket, extras } = input;
   const holdings = positions.filter((position) => position.relation === "holding");
@@ -369,11 +511,14 @@ export function marketStrip(input: {
         ? { pct: premarket.sp500.pct, source: premarket.sp500.source }
         : null
       : index && fin(index.change_pct)
-        ? { pct: index.change_pct, source: "index" as const }
+        ? { pct: index.change_pct, source: "index" as const, ...indexFigure(index, input.history, input.now) }
         : null;
   // Before the open the other figures are yesterday's: only the premarket pair is shown then.
-  const tiles = mode === "premarket" ? [] : marketTiles(briefing.market.indices, extras);
+  const tiles = mode === "premarket" ? [] : marketTiles(briefing.market.indices, extras, input.history, input.now);
   const premarketStocks = mode === "premarket" ? premarket?.stocks ?? null : null;
+  // The chart's last point is `today`: a move from another session, or one that does not say, is not drawn there. This
+  // morning's premarket moves come without stamps and are today's by the mode itself.
+  const onDay = (stamp: string | null | undefined) => mode === "premarket" || quoteSessionDay(stamp, input.now) === input.today;
   const path =
     input.series && input.today && you
       ? youVsMarketPath({
@@ -381,8 +526,8 @@ export function marketStrip(input: {
           holdings: you.label === "You" ? holdings : holdings.map((position) => ({ ...position, quantity: null, market_value: null })),
           series: input.series,
           today: input.today,
-          todayPct: (position) => shownPct(position, null, premarketStocks),
-          marketToday: sp500?.pct ?? null,
+          todayPct: (position) => (onDay(position.price_as_of) ? shownPct(position, null, premarketStocks) : null),
+          marketToday: onDay(index?.as_of) ? sp500?.pct ?? null : null,
         })
       : null;
   return { you, sp500, gap: gapOf(you?.pct, sp500?.pct), tiles, path, day: input.today ?? null };

@@ -1,4 +1,4 @@
-import { PairBar, SignedBar, ToneGlyph, barDomain } from "@/components/oa/kit/tone";
+import { SignedBar, ToneGlyph, barDomain } from "@/components/oa/kit/tone";
 import { TableBox } from "@/components/oa/kit/table-box";
 import { barGeometry } from "@/components/stock-report/fact-bars";
 import type { Caveat, CurveStats, YearRow } from "@/lib/backtest/types";
@@ -11,11 +11,11 @@ import { SERIES_VARS, longDay, plainPct, signedPct, toneOf } from "./format";
 export function BacktestedBadge({ start, end, className = "" }: { start: string; end: string; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-sm border border-oa-border bg-oa-bg px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.06em] text-oa-fg ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md bg-oa-secondary px-2 py-0.5 text-[12px] font-medium text-oa-fg ${className}`}
     >
       <span aria-hidden="true" className="size-1.5 rounded-full bg-oa-primary" />
       Backtested, not traded
-      <span className="oa-mono normal-case tracking-normal text-oa-muted-fg">
+      <span className="oa-mono font-normal text-oa-muted-fg">
         {longDay(start)} to {longDay(end)}
       </span>
     </span>
@@ -54,19 +54,27 @@ export function ResultLead({
   const gap = ret != null && benchRet != null ? ret - benchRet : null;
   const gapText = gap === null ? "–" : `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap * 100).toFixed(1)} pts`;
   return (
-    <section className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 pb-3 pt-4 sm:grid-cols-[auto_auto_auto_minmax(0,1fr)] sm:items-end sm:gap-x-10">
+    <section className="min-w-0">
+      {/* Open on the page: the return is the one big figure, what it is held against reads as text beside it. */}
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 px-2 pb-4 sm:grid-cols-[auto_auto_auto_minmax(0,1fr)] sm:items-end sm:gap-x-10 sm:px-0">
         <div className="max-sm:col-span-2">
           <p className="oa-caption">{perYear ? "Return per year" : `Return over ${years}`}</p>
-          <p className={`oa-mono mt-1 text-[32px] font-medium leading-9 tabular-nums ${toneOf(ret)}`}>{signedPct(ret)}</p>
+          <p className={`oa-figure mt-1 text-[38px] leading-[42px] sm:text-[44px] sm:leading-[48px] ${toneOf(ret)}`}>{signedPct(ret)}</p>
         </div>
         <div>
-          <p className="oa-caption">vs {benchmarkLabel}</p>
-          <p className={`oa-mono mt-1 text-[19px] font-medium leading-7 tabular-nums ${toneOf(gap)}`}>{gapText}</p>
+          <p className="oa-caption">
+            vs {benchmarkLabel}
+            {benchRet == null ? null : (
+              <>
+                , <span className="oa-mono tabular-nums">{signedPct(benchRet)}</span>
+              </>
+            )}
+          </p>
+          <p className={`oa-figure mt-1 text-[22px] leading-7 ${toneOf(gap)}`}>{gapText}</p>
         </div>
         <div>
           <p className="oa-caption">Worst fall</p>
-          <p className="oa-mono mt-1 flex items-center gap-1.5 text-[19px] font-medium leading-7 tabular-nums text-oa-fg">
+          <p className="oa-figure mt-1 flex items-center gap-1.5 text-[22px] leading-7 text-oa-fg">
             {signedPct(worstFall)}
             <Mark tone={fallMark(worstFall)} />
           </p>
@@ -81,15 +89,6 @@ export function ResultLead({
           </p>
           {aside}
         </div>
-        {/* Both returns, named and on one scale from zero, under the figures: the gap is seen and the index's own
-            return is read too (owner VISUALS CHECK; council, Nov 12). */}
-        <PairBar
-          value={ret}
-          versus={benchRet}
-          labels={["Strategy", benchmarkLabel]}
-          texts={[signedPct(ret), signedPct(benchRet)]}
-          className="col-span-2 w-full max-w-sm sm:col-span-4"
-        />
       </div>
       {children}
     </section>
@@ -106,41 +105,33 @@ function fallMark(fall: number | null | undefined) {
   return markFor("drawdown", fall == null ? null : fall * 100);
 }
 
-type Pair = { values: [number | null | undefined, number | null | undefined]; texts: [string, string] };
-
 function Cell({
   label,
   value,
   sub,
   tone,
   mark,
-  pair,
-  names,
 }: {
   label: string;
   value: string;
+  /** What it is held against, in words and a figure: "SPY 14.2%". */
   sub?: string;
   tone?: string;
   mark?: "up" | "down" | "flat" | null;
-  /** The figure and the benchmark's, as two named bars with their figures under the big one. */
-  pair?: Pair;
-  /** What the two bars are: the strategy, then the benchmark. */
-  names: [string, string];
 }) {
   return (
-    <div className="min-w-0 bg-oa-card px-3.5 py-3">
+    <div className="min-w-0 bg-oa-page px-3 py-3.5">
       <p className="oa-caption text-pretty">{label}</p>
-      <p className={`oa-mono mt-1 flex items-center gap-1.5 text-[17px] font-medium leading-6 tabular-nums ${tone ?? "text-oa-fg"}`}>
+      <p className={`oa-figure mt-1 flex items-center gap-1.5 text-[22px] leading-7 ${tone ?? "text-oa-fg"}`}>
         <span className="min-w-0 truncate">{value}</span>
         <Mark tone={mark} />
       </p>
-      {sub ? <p className="oa-mono mt-0.5 truncate text-[12.5px] tabular-nums text-oa-muted-fg">{sub}</p> : null}
-      {pair ? <PairBar value={pair.values[0]} versus={pair.values[1]} labels={names} texts={pair.texts} className="mt-2 w-full" /> : null}
+      {sub ? <p className="oa-mono mt-0.5 text-pretty text-[12.5px] leading-[18px] tabular-nums text-oa-muted-fg">{sub}</p> : null}
     </div>
   );
 }
 
-/** Headline figures, each drawn against the benchmark's as two named bars with their figures. */
+/** Headline figures in one ruled strip, each with the benchmark's own figure in words under it. */
 export function StatGrid({
   strategy,
   benchmark,
@@ -150,13 +141,10 @@ export function StatGrid({
   hitRate,
   turnover,
   headline = true,
-  strategyLabel = "Strategy",
   columns,
 }: {
   /** The grid's column classes from `sm` up, when the default is too many for the column it sits in. */
   columns?: string;
-  /** What the copper bars are ("Strategy", "Your mix"). */
-  strategyLabel?: string;
   strategy: CurveStats;
   benchmark: CurveStats;
   benchmarkLabel: string;
@@ -167,7 +155,7 @@ export function StatGrid({
   /** false when the page already shows return and worst fall as its lead numbers. */
   headline?: boolean;
 }) {
-  const names: [string, string] = [strategyLabel, benchmarkLabel];
+  const against = (text: string) => `${benchmarkLabel} ${text}`;
   // One takeaway under the figures, at most 15 words (owner rule 8): the years it beat the index, else its return for
   // its swing, as a sentence rather than "0 of 4" or "0.35".
   const takeaway =
@@ -180,59 +168,42 @@ export function StatGrid({
     : [strategy.total_return, benchmark.total_return];
   return (
     <div
-      className={`oa-surface grid grid-cols-2 gap-px overflow-hidden border border-oa-border bg-oa-border ${
+      className={`grid grid-cols-2 gap-px border-y border-oa-border bg-oa-border ${
         columns ?? (headline ? "sm:grid-cols-3" : "lg:grid-cols-4")
       }`}
     >
       {headline ? (
         <>
-          <Cell
-            label="Return per year"
-            value={signedPct(ret[0])}
-            tone={toneOf(ret[0])}
-            names={names}
-            pair={{ values: ret, texts: [signedPct(ret[0]), signedPct(ret[1])] }}
-          />
+          <Cell label="Return per year" value={signedPct(ret[0])} tone={toneOf(ret[0])} sub={against(signedPct(ret[1]))} />
           <Cell
             label="Worst fall"
             value={signedPct(strategy.max_drawdown)}
             mark={fallMark(strategy.max_drawdown)}
-            names={names}
-            pair={{ values: [strategy.max_drawdown, benchmark.max_drawdown], texts: [signedPct(strategy.max_drawdown), signedPct(benchmark.max_drawdown)] }}
+            sub={against(signedPct(benchmark.max_drawdown))}
           />
         </>
       ) : null}
       {/* Plain words for volatility (owner rule 8): how far it typically swings in a year. */}
+      <Cell label="Typical yearly swing" value={plainPct(strategy.volatility)} sub={against(plainPct(benchmark.volatility))} />
       <Cell
-        label="Typical yearly swing"
-        value={plainPct(strategy.volatility)}
-        names={names}
-        pair={{ values: [strategy.volatility, benchmark.volatility], texts: [plainPct(strategy.volatility), plainPct(benchmark.volatility)] }}
-      />
-      <Cell
-        label="Worst year"
+        label={worstYear ? `Worst year, ${worstYear.year}` : "Worst year"}
         value={worstYear ? signedPct(worstYear.strategy) : "–"}
-        sub={worstYear ? String(worstYear.year) : undefined}
         tone={toneOf(worstYear?.strategy)}
-        names={names}
-        pair={worstYear ? { values: [worstYear.strategy, worstYear.benchmark], texts: [signedPct(worstYear.strategy), signedPct(worstYear.benchmark)] } : undefined}
+        sub={worstYear ? against(signedPct(worstYear.benchmark)) : undefined}
       />
       <Cell
-        label="Best year"
+        label={bestYear ? `Best year, ${bestYear.year}` : "Best year"}
         value={bestYear ? signedPct(bestYear.strategy) : "–"}
-        sub={bestYear ? String(bestYear.year) : undefined}
         tone={toneOf(bestYear?.strategy)}
-        names={names}
-        pair={bestYear ? { values: [bestYear.strategy, bestYear.benchmark], texts: [signedPct(bestYear.strategy), signedPct(bestYear.benchmark)] } : undefined}
+        sub={bestYear ? against(signedPct(bestYear.benchmark)) : undefined}
       />
       <Cell
         label="Mix traded a year"
         value={turnover === null ? "–" : plainPct(turnover, 0)}
         sub={turnover === null ? "needs a full year" : "sold and rebought"}
-        names={names}
       />
       {takeaway ? (
-        <p className="col-span-full bg-oa-card px-3.5 py-3 text-pretty text-[14px] leading-5 text-oa-fg">{takeaway}</p>
+        <p className="col-span-full bg-oa-page px-3 py-3 text-pretty text-[14px] leading-5 text-oa-fg">{takeaway}</p>
       ) : null}
     </div>
   );
@@ -287,8 +258,8 @@ export function YearTable({
    */
   fill?: boolean;
 }) {
-  // Both years' returns as two bars on one scale, one zero line down the column (owner VISUALS CHECK): copper for the
-  // mix, teal for what it is held against, as on the chart. The dots on the column names say which is which.
+  // One bar a year on one scale with one zero line down the column: copper for the mix, and a gray tick where the
+  // comparison ended, the same colours as the chart. The marks on the column names say which is which.
   const rows = [...years].reverse();
   const domain = barDomain(rows.flatMap((row) => [row.strategy, row.benchmark]));
   const table = (
@@ -304,7 +275,7 @@ export function YearTable({
             </th>
             <th className="oa-caption px-2 py-2 text-right">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span aria-hidden="true" className="size-2 rounded-full bg-[var(--series-b)]" />
+                <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-[var(--series-b)]" />
                 {benchmarkLabel}
               </span>
             </th>
@@ -329,10 +300,7 @@ export function YearTable({
                 <td className={`oa-mono px-2 text-right tabular-nums ${toneOf(row.strategy)}`}>{signedPct(row.strategy)}</td>
                 <td className="oa-mono px-2 text-right tabular-nums text-oa-muted-fg">{signedPct(row.benchmark)}</td>
                 <td className={`px-2 ${gap ? "max-sm:pr-3.5" : "pr-3.5"}`}>
-                  <span className="flex flex-col gap-1">
-                    <SignedBar value={row.strategy} domain={domain} color="var(--series-a)" className="h-1.5" />
-                    <SignedBar value={row.benchmark} domain={domain} color="var(--series-b)" className="h-1.5" />
-                  </span>
+                  <SignedBar value={row.strategy} domain={domain} color="var(--series-a)" mark={row.benchmark} markColor="var(--series-b)" className="!h-1.5" />
                 </td>
                 {gap ? <td className={`oa-mono px-3.5 text-right tabular-nums max-sm:hidden ${toneOf(diff)}`}>{signedPct(diff)}</td> : null}
               </tr>
@@ -367,7 +335,10 @@ export function CaveatList({ caveats }: { caveats: Caveat[] }) {
   );
 }
 
-/** A plain bordered panel with a label strip, the building block of these pages. */
+/**
+ * A titled block of these pages. By default a flat card, its title sitting right on the content with no strip under
+ * it. `open` drops the card: a section on the page under one thin rule, for the main column.
+ */
 export function Panel({
   title,
   aside,
@@ -376,6 +347,7 @@ export function Panel({
   bodyClassName = "",
   id,
   style,
+  open = false,
 }: {
   title: React.ReactNode;
   aside?: React.ReactNode;
@@ -384,11 +356,16 @@ export function Panel({
   bodyClassName?: string;
   id?: string;
   style?: React.CSSProperties;
+  open?: boolean;
 }) {
   return (
-    <section id={id} style={style} className={`oa-surface min-w-0 scroll-mt-20 overflow-hidden border border-oa-border bg-oa-card ${className}`}>
-      <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border px-3.5 py-2">
-        <h2 className="oa-label">{title}</h2>
+    <section
+      id={id}
+      style={style}
+      className={`min-w-0 scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] ${open ? "border-t border-oa-border pt-4" : "oa-surface overflow-hidden border border-oa-border bg-oa-card"} ${className}`}
+    >
+      <header className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 ${open ? "px-2 pb-2 sm:px-0" : "min-h-[45px] px-3.5 pb-1.5 pt-2.5"}`}>
+        <h2 className={open ? "text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]" : "oa-label"}>{title}</h2>
         {aside ? <div className="text-[12.5px] tabular-nums text-oa-muted-fg">{aside}</div> : null}
       </header>
       <div className={bodyClassName}>{children}</div>

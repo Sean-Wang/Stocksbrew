@@ -8,7 +8,7 @@
 
 export type ChartPoint = { date: string; close: number };
 
-export type ChartRangeKey = "1M" | "6M" | "1Y" | "5Y" | "MAX";
+export type ChartRangeKey = "1W" | "1M" | "3M" | "6M" | "1Y" | "5Y" | "MAX";
 
 export type ChartRange = {
   key: ChartRangeKey;
@@ -22,8 +22,9 @@ export type ChartRange = {
   low: number;
 };
 
-const RANGE_WINDOWS: Array<{ key: Exclude<ChartRangeKey, "MAX">; months: number }> = [
+const RANGE_WINDOWS: Array<{ key: Exclude<ChartRangeKey, "1W" | "MAX">; months: number }> = [
   { key: "1M", months: 1 },
+  { key: "3M", months: 3 },
   { key: "6M", months: 6 },
   { key: "1Y", months: 12 },
   { key: "5Y", months: 60 },
@@ -88,8 +89,33 @@ export function thinSeries(points: ChartPoint[], max: number, keep: ReadonlySet<
   return [...picked].sort((a, b) => a - b).map((index) => points[index]!);
 }
 
-function rangeFrom(key: ChartRangeKey, label: string, window: ChartPoint[], maxPoints: number, keep?: ReadonlySet<string>): ChartRange | null {
-  if (window.length < 5) return null;
+/** Closes a range needs before it is drawn. A week may have fewer: two market holidays leave it four. */
+const MIN_POINTS = 5;
+export const MIN_WEEK_POINTS = 4;
+/** How far before the week mark its starting close may sit: a long holiday weekend, never a gap in the closes. */
+const WEEK_START_SLACK_DAYS = 4;
+
+/**
+ * The last week, from the last close on or before the day seven days back, so a holiday on that day never shortens the
+ * week to four days of change. Null when the closes have a gap there.
+ */
+function weekWindow(clean: ChartPoint[]): ChartPoint[] | null {
+  const markMs = dayMs(clean[clean.length - 1]!.date) - 7 * 86_400_000;
+  let start = clean.length - 1;
+  while (start >= 0 && dayMs(clean[start]!.date) > markMs) start -= 1;
+  if (start < 0 || markMs - dayMs(clean[start]!.date) > WEEK_START_SLACK_DAYS * 86_400_000) return null;
+  return clean.slice(start);
+}
+
+function rangeFrom(
+  key: ChartRangeKey,
+  label: string,
+  window: ChartPoint[],
+  maxPoints: number,
+  keep?: ReadonlySet<string>,
+  minPoints = MIN_POINTS,
+): ChartRange | null {
+  if (window.length < minPoints) return null;
   const first = window[0]!;
   const last = window[window.length - 1]!;
   let high = first.close;
@@ -110,6 +136,17 @@ function rangeFrom(key: ChartRangeKey, label: string, window: ChartPoint[], maxP
 }
 
 /**
+ * What the stock did over a range, in money and percent, from the range's own first and last close. Both ends survive
+ * the thinning (thinSeries), so the two figures always describe the same move.
+ */
+export function rangeMove(range: Pick<ChartRange, "points" | "changePct">): { abs: number; pct: number } | null {
+  const first = range.points[0];
+  const last = range.points[range.points.length - 1];
+  if (!first || !last || !fin(range.changePct)) return null;
+  return { abs: last.close - first.close, pct: range.changePct };
+}
+
+/**
  * Cut one series into the range tabs. A window is only offered when the
  * series really covers it (a 5Y tab over two years of data would mislead),
  * and "Max" appears when the series runs longer than the longest window shown.
@@ -121,6 +158,10 @@ export function buildChartRanges(series: ReadonlyArray<ChartPoint>, maxPoints = 
   const first = clean[0]!;
   const last = clean[clean.length - 1]!;
   const out: ChartRange[] = [];
+  // The week does not count toward the longest window below: it says nothing about how much of the history is shown.
+  const week = weekWindow(clean);
+  const weekRange = week ? rangeFrom("1W", "1W", week, maxPoints, keep, MIN_WEEK_POINTS) : null;
+  if (weekRange) out.push(weekRange);
   let longestCovered = 0;
   for (const { key, months } of RANGE_WINDOWS) {
     const cutoff = monthsBefore(last.date, months);

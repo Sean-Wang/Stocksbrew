@@ -122,3 +122,40 @@ describe("Why it moved beside the week", () => {
     expect(html).toContain("lg:col-span-4");
   });
 });
+
+describe("the market band and the biggest moves", () => {
+  const month = [95, 96, 97, 98, 99, 100];
+  function render(over: Partial<BriefingFaceProps>): string {
+    const props: BriefingFaceProps = {
+      mode: "personal", viewer: "member", date: "2026-11-12", clock: "Thu close", days: [{ day: "2026-11-12" }], archived: false, degraded: false, example: false,
+      strip: { you: null, sp500: null, gap: null, tiles: [], path: null, day: "2026-11-12" }, topNews: [], doToday: null, heat: [], levels: [], moved: [], week: [], agentFindings: 0, sessionOpened: true,
+      ...over,
+    };
+    return renderToStaticMarkup(<BriefingFace {...props} />);
+  }
+  const strip = (sp500: BriefingFaceProps["strip"]["sp500"]): BriefingFaceProps["strip"] => ({ you: null, sp500, gap: null, tiles: [], path: null, day: "2026-11-12" });
+
+  it("shows the index's level, with its line only when it has one", () => {
+    const lined = render({ strip: strip({ pct: 1, source: "index", level: 7600.4, spark: month }) });
+    expect(lined).toContain("7,600");
+    expect(lined).toContain("The line is the past month.");
+    const plain = render({ strip: strip({ pct: 1, source: "index", level: 7600.4, spark: null }) });
+    expect(plain).toContain("7,600");
+    expect(plain).not.toContain("The line is the past month.");
+  });
+
+  it("names SPY before the open by its whole name, with the move alone", () => {
+    const html = render({ strip: strip({ pct: 0.4, source: "SPY" }) });
+    expect(html).toContain("S&amp;P 500 ETF, pre-market");
+    expect(html).toContain("+0.4%");
+    expect(html).not.toContain("The line is the past month.");
+  });
+
+  it("gives a stock's after-hours row no line from its session's price", () => {
+    const trends = { AAA: { price: 100, pct: 4, values: month } };
+    expect(render({ heat: [cell("AAA", 4)], trends })).toContain("1 month trend");
+    const after = render({ heat: [cell("AAA", 4)], trends, biggest: [{ ticker: "AAA", name: "AAA", price: 108, pct: 8, href: "/stock/AAA", session: "after hours" }] });
+    expect(after).toContain("after hours");
+    expect(after).not.toContain("1 month trend");
+  });
+});

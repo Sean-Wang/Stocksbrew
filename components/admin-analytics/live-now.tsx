@@ -52,7 +52,7 @@ export function LiveNow({ initial }: { initial: LiveData | null }) {
           {data && data.visitors > 0 ? <span className="absolute inline-flex size-full animate-ping rounded-full bg-signal-bullish opacity-60 motion-reduce:animate-none" /> : null}
           <span className={`relative inline-flex size-2.5 rounded-full ${data && data.visitors > 0 ? "bg-signal-bullish" : "bg-oa-muted-fg/50"}`} />
         </span>
-        <span className="oa-mono text-[34px] font-semibold leading-10 tabular-nums text-oa-fg">{data ? fmtCount(data.visitors) : "n/a"}</span>
+        <span className="oa-figure text-[38px] leading-10 text-oa-fg">{data ? fmtCount(data.visitors) : "n/a"}</span>
         <span className="mb-1.5 text-[13.5px] text-oa-muted-fg">
           {data?.visitors === 1 ? "visitor" : "visitors"} · {data ? fmtCount(data.pageviews) : "n/a"} views
         </span>

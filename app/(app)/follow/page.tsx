@@ -9,9 +9,10 @@ import {
 import { AppPage, PageHead, PageNote, ShowMore, TabBar, type TabItem } from "@/components/oa/kit";
 import { InsightRow } from "@/components/oa/insight";
 import { KindIcon } from "@/components/oa/nav-icon";
-import { TallyBars } from "@/components/follow/stock-tally";
+import { TallyRows } from "@/components/follow/stock-tally";
 import { MarketingSchema } from "@/components/seo/marketing-schema";
-import { Bar, PanelGhost } from "@/components/oa/kit/skeleton";
+import { Bar } from "@/components/oa/kit/skeleton";
+import { PanelGhost, SECTION_TITLE } from "@/components/markets/open-panel";
 import {
   ClusterCard,
   InsiderRow,
@@ -169,18 +170,18 @@ async function InsidersTab({
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
     .slice(0, 8);
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {insiderMeta ? (
-        <p className="text-[14px] leading-5 text-oa-muted-fg">
+        <p className="px-2 text-[14px] leading-5 text-oa-muted-fg sm:px-0">
           Past {insiderMeta.days} days:{" "}
           <span className="font-medium text-oa-fg">{insiderMeta.buys.toLocaleString("en-US")} buys</span> worth {fmtUsd(insiderMeta.buy_value)},{" "}
           <span className="font-medium text-oa-fg">{insiderMeta.sells.toLocaleString("en-US")} sales</span> worth {fmtUsd(insiderMeta.sell_value)}.
         </p>
       ) : null}
       {summary.clusters.length > 0 ? (
-        <div>
-          <p className="oa-label mb-2">Several insiders buying one stock</p>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mx-2 sm:mx-0">
+          <h2 className={`mb-3 ${SECTION_TITLE}`}>Several insiders buying one stock</h2>
+          <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
             {summary.clusters.slice(0, 6).map((cluster) => (
               <ClusterCard key={cluster.symbol} cluster={cluster} />
             ))}
@@ -196,9 +197,9 @@ async function InsidersTab({
         right={
           <Link prefetch={false}
             href="/insiders"
-            className="font-medium text-oa-fg hover:text-oa-primary"
+            className="font-medium text-oa-primary hover:underline"
           >
-            All insider trades →
+            All insider trades
           </Link>
         }
       >
@@ -291,20 +292,20 @@ async function LatestMoves({
 /** A stock's name for a sentence: the short company name, else the ticker. */
 const nameOf = (row: { ticker: string; name: string | null }) => shortCompanyName(row.name) || row.ticker;
 
-/** The tab's one picture: a headline that says what stands out, then a bar per stock. */
+/** The tab's lead: a headline that says what stands out, then the stocks behind it. */
 function Focal({ label, title, note, children }: { label: string; title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="oa-surface min-w-0 border border-oa-border bg-oa-card px-4 pb-3 pt-4 sm:px-5">
-      <p className="oa-label">{label}</p>
-      <h2 className="mt-1.5 text-balance text-[19px] font-semibold leading-[26px] tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-[29px]">{title}</h2>
+    <section className="mx-2 min-w-0 sm:mx-0">
+      <p className="text-[13px] leading-5 text-oa-muted-fg">{label}</p>
+      <h2 className="mt-1 text-balance text-[22px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[28px] sm:leading-[34px]">{title}</h2>
       {note ? <p className="mt-1 text-pretty text-[13.5px] leading-5 text-oa-muted-fg">{note}</p> : null}
-      <div className="mt-2">{children}</div>
+      <div className="mt-3 border-t border-oa-border">{children}</div>
     </section>
   );
 }
 
 /**
- * The top of each tab: one focal card (what this group bought, as bars, with
+ * The top of each tab: one lead list (what this group bought, with
  * what they sold one tap away), and beside it the other two groups in a line
  * each, so the page answers "what stands out" before the directory starts.
  */
@@ -324,11 +325,11 @@ async function ReadBlock({ read, tab }: { read: Promise<FollowRead | null>; tab:
         title={data.fundLead || (quarter ? `What funds bought in ${quarter}` : "What funds bought")}
         note="A fund counts once for a stock if it bought it for the first time or added to it."
       >
-        <TallyBars rows={bought} side="buy" unit="fund" total={data.fundsInPeriod} empty="No fund reports to count yet." />
+        <TallyRows rows={bought} side="buy" unit="fund" total={data.fundsInPeriod} empty="No fund reports to count yet." />
         {sold.length > 0 ? (
           <ShowMore always label="See what funds sold most" less="Hide what funds sold" className="mb-1">
             <p className="mt-3 text-[14px] font-medium text-oa-fg">Sold some or all in {quarter}</p>
-            <TallyBars rows={sold} side="sell" unit="fund" total={data.fundsInPeriod} empty="No sales to count yet." />
+            <TallyRows rows={sold} side="sell" unit="fund" total={data.fundsInPeriod} empty="No sales to count yet." />
           </ShowMore>
         ) : null}
       </Focal>
@@ -345,11 +346,11 @@ async function ReadBlock({ read, tab }: { read: Promise<FollowRead | null>; tab:
         label="Reported in the last 30 days"
         title={leads ? `More members of Congress reported buying ${nameOf(top)} than any other stock.` : "What members of Congress bought in the last 30 days"}
       >
-        <TallyBars rows={bought} side="buy" unit="member" empty="No buys reported in the last 30 days." />
+        <TallyRows rows={bought} side="buy" unit="member" empty="No buys reported in the last 30 days." />
         {sold.length > 0 ? (
           <ShowMore always label="See what Congress sold most" less="Hide what Congress sold" className="mb-1">
             <p className="mt-3 text-[14px] font-medium text-oa-fg">Sold, last 30 days</p>
-            <TallyBars rows={sold} side="sell" unit="member" empty="No sales reported in the last 30 days." />
+            <TallyRows rows={sold} side="sell" unit="member" empty="No sales reported in the last 30 days." />
           </ShowMore>
         ) : null}
       </Focal>
@@ -368,24 +369,24 @@ async function ReadBlock({ read, tab }: { read: Promise<FollowRead | null>; tab:
             : "What company insiders bought in the last two weeks"
         }
       >
-        <TallyBars rows={bought} side="buy" unit="insider" empty="No open-market insider buys in the last two weeks." />
+        <TallyRows rows={bought} side="buy" unit="insider" empty="No open-market insider buys in the last two weeks." />
       </Focal>
     );
   }
   const others = data.insights.filter((insight) => !ownIds(insight.id));
   return (
-    <div className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="mb-8 grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_22rem]">
       {focal}
       {others.length > 0 ? (
-        <section className="oa-surface min-w-0 self-start border border-oa-border bg-oa-card px-4 pt-3 sm:px-5">
-          <h2 className="oa-label">Also worth knowing</h2>
+        <section className="mx-2 min-w-0 self-start border-t border-oa-border pt-4 sm:mx-0 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <h2 className={SECTION_TITLE}>Also worth knowing</h2>
           {/* Each row opens its own page; no link words under every sentence (owner, Nov 11). */}
           <ul className="mt-1 divide-y divide-oa-border [&>li_div]:!text-[14.5px]">
             {others.map((insight) => (
               <InsightRow key={insight.id} insight={insight} />
             ))}
           </ul>
-          {data.source ? <p className="border-t border-oa-border py-2.5 text-[12.5px] leading-[18px] text-oa-muted-fg">{data.source}</p> : null}
+          {data.source ? <p className="border-t border-oa-border py-2.5 text-[13px] leading-[18px] text-oa-muted-fg">{data.source}</p> : null}
         </section>
       ) : null}
     </div>
@@ -446,14 +447,14 @@ export default function FollowPage({
           tab === "insiders" ? undefined : (
             <Link prefetch={false}
               href="/follow/copy"
-              className="inline-flex min-h-10 items-center whitespace-nowrap text-[14px] font-medium text-oa-fg underline decoration-oa-border underline-offset-4 hover:decoration-oa-fg sm:min-h-0"
+              className="inline-flex min-h-10 items-center whitespace-nowrap text-[14px] font-medium text-oa-primary hover:underline sm:min-h-0"
             >
-              Whose moves were worth copying? →
+              Whose moves were worth copying?
             </Link>
           )
         }
       />
-      <Suspense fallback={<div aria-busy="true" className="mb-4"><PanelGhost rows={4} /></div>}>
+      <Suspense fallback={<div aria-busy="true" className="mb-8"><PanelGhost rows={4} /></div>}>
         <ReadBlock read={read} tab={tab} />
       </Suspense>
 
@@ -465,12 +466,12 @@ export default function FollowPage({
           </Suspense>
           <Suspense
             fallback={
-              <div className="space-y-4" aria-busy="true">
-                <div>
-                  <Bar className="mb-2 h-5 w-[30rem] max-w-full" />
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="space-y-8" aria-busy="true">
+                <div className="mx-2 sm:mx-0">
+                  <Bar className="mb-3 h-5 w-[30rem] max-w-full" />
+                  <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
                     {Array.from({ length: 6 }, (_, index) => (
-                      <div key={index} className="oa-surface h-[9.5rem] border border-oa-border bg-oa-card p-4">
+                      <div key={index} className="h-[9.5rem] border-t border-oa-border pt-3">
                         <Bar className="h-4 w-24" />
                         <Bar className="mt-3 h-3 w-40 max-w-full" />
                         <Bar className="mt-5 h-3 w-full" />
@@ -500,7 +501,7 @@ export default function FollowPage({
         </Suspense>
       )}
 
-      <div className="mt-6">
+      <div className="mt-9">
         <Suspense fallback={<div aria-busy="true"><PanelGhost rows={10} /></div>}>
           <LatestMoves activity={activity} followed={followed} />
         </Suspense>

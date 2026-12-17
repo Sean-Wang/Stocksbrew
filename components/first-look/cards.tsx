@@ -29,7 +29,7 @@ function moveTone(value: number | null): string {
   return value > 0 ? "text-signal-bullish" : "text-signal-bearish";
 }
 
-export const CARD = "oa-surface flex h-full min-w-0 flex-col border border-oa-border bg-oa-card px-3.5 py-3";
+export const CARD = "oa-surface flex h-full min-w-0 flex-col border border-oa-border bg-oa-card px-4 py-4";
 
 export function FindingCard({ finding, quote, today }: { finding: Finding; quote: FindingQuote | null; today: string }) {
   // When it happened, in words (owner rule 4), for the one-off events; a report's line already says its day, and a
@@ -63,7 +63,7 @@ export function FindingCard({ finding, quote, today }: { finding: Finding; quote
         {day ? <span className="shrink-0 text-[12px] leading-5 text-oa-muted-fg">{day}</span> : null}
       </span>
       <span className="mt-2.5 flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className={`oa-mono text-[21px] font-semibold leading-7 tabular-nums ${TONE[finding.tone]}`}>{finding.figure}</span>
+        <span className={`oa-figure text-[30px] leading-9 ${TONE[finding.tone]}`}>{finding.figure}</span>
         <span className="text-[12px] text-oa-muted-fg">{finding.figureLabel}</span>
       </span>
       <span className="mt-0.5 block text-pretty text-[13.5px] leading-5 text-oa-fg">{finding.text}</span>
@@ -102,14 +102,14 @@ export function DecisionCard({ decision, calls, stocks }: { decision: FirstLookD
   return (
     <div className={CARD}>
       <span className="flex min-w-0 items-center gap-2.5">
-        <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] text-oa-primary">
-          <NavIcon name="agents" className="size-[16px]" />
+        <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center text-oa-primary">
+          <NavIcon name="agents" className="size-[20px]" />
         </span>
         <span className="min-w-0 text-[14px] font-semibold leading-5 text-oa-fg">
           My take on {stocks} {stocks === 1 ? "stock" : "stocks"}
         </span>
       </span>
-      <span className={`mt-2.5 text-[21px] font-semibold leading-7 ${decision.urgent ? "text-oa-primary" : "text-oa-fg"}`}>{decision.figure}</span>
+      <span className={`mt-2.5 text-[26px] font-semibold leading-9 tracking-[-0.035em] ${decision.urgent ? "text-oa-primary" : "text-oa-fg"}`}>{decision.figure}</span>
       <span className="mt-0.5 block text-pretty text-[13.5px] leading-5 text-oa-fg">{decision.text}</span>
       {calls ? <CallBar mix={calls} className="mt-auto pt-3" /> : null}
     </div>
@@ -123,11 +123,11 @@ export function DecisionCard({ decision, calls, stocks }: { decision: FirstLookD
 export function DecisionStrip({ decision, calls, stocks }: { decision: FirstLookDecision; calls: CallMix | null; stocks: number }) {
   return (
     <div className={`${CARD} gap-3 [@container(min-width:40rem)]:flex-row [@container(min-width:40rem)]:items-center`}>
-      <span aria-hidden="true" className="hidden size-7 shrink-0 items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] text-oa-primary [@container(min-width:40rem)]:flex">
-        <NavIcon name="agents" className="size-[16px]" />
+      <span aria-hidden="true" className="hidden size-7 shrink-0 items-center justify-center text-oa-primary [@container(min-width:40rem)]:flex">
+        <NavIcon name="agents" className="size-[20px]" />
       </span>
       <span className="block min-w-0 flex-1">
-        <span className={`block text-[17px] font-semibold leading-6 ${decision.urgent ? "text-oa-primary" : "text-oa-fg"}`}>
+        <span className={`block text-[20px] font-semibold leading-7 tracking-[-0.025em] ${decision.urgent ? "text-oa-primary" : "text-oa-fg"}`}>
           {decision.figure}
           <span className="ml-2 text-[12.5px] font-normal text-oa-muted-fg">
             My take on {stocks} {stocks === 1 ? "stock" : "stocks"}

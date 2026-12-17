@@ -5,10 +5,10 @@ import Link from "next/link";
 import { AppLink } from "@/components/oa/app-link";
 
 const PLACES: Array<{ href: string; label: string; what: string }> = [
-  { href: "/briefing", label: "Briefing", what: "What moved today and what needs you" },
-  { href: "/explore", label: "Explore", what: "The research desk: news, screener, calendar, markets" },
+  { href: "/briefing", label: "Today", what: "What moved today and what needs you" },
+  { href: "/explore", label: "Market today", what: "The day's biggest moves and what drove them" },
   { href: "/ask", label: "Ask", what: "A sourced answer about a stock or an idea" },
-  { href: "/follow", label: "Follow", what: "What funds, Congress and insiders filed" },
+  { href: "/follow", label: "Investors", what: "What funds, Congress and insiders filed" },
   { href: "/docs", label: "Docs", what: "How each part works" },
 ];
 

@@ -141,7 +141,7 @@ export function WeekGrid({
                 id={`d-${card.day}`}
                 data-day={card.day}
                 aria-label={card.label}
-                className={`oa-surface flex min-w-0 scroll-mt-16 flex-col overflow-hidden border border-oa-border lg:order-none ${last ? "lg:flex-1" : ""} ${card.className}`}
+                className={`flex min-w-0 scroll-mt-[calc(var(--oa-bar-h,52px)+0.75rem)] flex-col overflow-hidden rounded-xl border lg:order-none ${last ? "lg:flex-1" : ""} ${card.className}`}
               >
                 {card.head}
                 <div id={id} className={hiddenRows ? "" : "pb-2"}>

@@ -142,11 +142,14 @@ export function ScreenerResults({
   }));
   return (
     <>
-      <div className="hidden sm:block">
+      {/* Wider than its frame by one cell's padding and clipped, so the first column starts where the toolbar does. */}
+      <div className="hidden overflow-hidden border-t border-oa-border sm:block">
+        <div className="-mx-4 [&_th]:!bg-oa-page">
         {/* The screener is for scanning: about 14 rows before it scrolls inside (owner, Nov 11), header pinned. */}
         <DataTable columns={columns} rows={tableRows} compact maxRows={14} />
+        </div>
       </div>
-      <div className="sm:hidden">
+      <div className="-mx-1 border-t border-oa-border sm:hidden">
         {phoneHead}
         <ul>
           {rows.slice(0, PHONE_FIRST).map((row) => (

@@ -21,13 +21,14 @@ export function OaProfileButton() {
     <Link
       href="/profile"
       title={user.displayName || user.email || "Profile"}
+      aria-label="Your account"
       className="flex size-8 items-center justify-center overflow-hidden rounded-full outline-none ring-2 ring-transparent transition-all hover:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
     >
       {user.photoURL ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={user.photoURL} alt="" className="size-8 object-cover" />
       ) : (
-        <span className="flex size-8 items-center justify-center bg-oa-primary text-sm font-medium text-oa-primary-fg">
+        <span className="flex size-8 items-center justify-center bg-oa-secondary text-[13px] font-semibold text-oa-fg">
           {(user.displayName || user.email || "?").trim().charAt(0).toUpperCase()}
         </span>
       )}

@@ -44,7 +44,7 @@ function kindParam(value: string | string[] | undefined): InboxKind | null {
 }
 
 const EXAMPLE_TAG = (
-  <span className="mr-2 inline-flex h-[20px] items-center rounded border border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_7%,transparent)] px-1.5 align-[2px] text-[12px] font-medium text-oa-primary">
+  <span className="mr-2 oa-tag oa-tag-primary align-[2px] text-[12px]">
     Example inbox
   </span>
 );
@@ -102,7 +102,7 @@ async function ExampleInbox({ kind }: { kind: InboxKind | null }) {
   const reports = exampleReports(await exampleReportStocks(portfolio, said, inbox.today), said, inbox.today);
   const empty = inbox.items.length === 0 && inbox.upcoming.length === 0;
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
+    <div className="flex flex-col gap-6">
       {/* The badge alone says what this is (owner rule 8: no paragraph under the title), and no button: the shell's
           Start free (the sidebar, or the top bar on a phone) is the view's one (judges, ship 39). */}
       <p className="min-w-0 px-1 leading-5">{EXAMPLE_TAG}</p>
@@ -139,7 +139,7 @@ async function UserInbox({ uid, kind }: { uid: string; kind: InboxKind | null })
   const rows = rowsAfterRead(inbox.items, inbox.upcoming, NOTHING_TOLD, inbox.today);
   if (rows.items.length === 0 && rows.upcoming.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
+    <div className="flex flex-col gap-6">
       <InboxList
         items={rows.items.map(forClient)}
         upcoming={rows.upcoming}
@@ -165,7 +165,7 @@ async function InboxBody({ kind }: { kind: InboxKind | null }) {
   const brief = proposalsBrief(session.uid).catch(() => null);
   const [list, waiting] = await Promise.all([UserInbox({ uid: session.uid, kind }), brief]);
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
+    <div className="flex flex-col gap-6">
       <ProposalsLine brief={waiting} />
       {list}
     </div>

@@ -127,15 +127,15 @@ function RangeBar({ asset, showReading }: { asset: MarketAsset; showReading: boo
   if (low === null || high === null || high <= low) return null;
   const at = Math.min(100, Math.max(0, ((price - low) / (high - low)) * 100));
   return (
-    <div className="oa-surface border border-oa-border bg-oa-card px-4 py-3">
+    <div className="mx-2 sm:mx-0">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="oa-caption">1-year range</span>
+        <h2 className="oa-label">1-year range</h2>
         {showReading ? <span className="text-[12.5px] leading-4 text-oa-muted-fg">{rangeReading(asset)}</span> : null}
       </div>
-      <div className="relative mt-3 h-1.5 rounded-full bg-oa-bg">
-        <span aria-hidden="true" className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-oa-card bg-oa-primary" style={{ left: `${at}%` }} />
+      <div className="relative mt-4 h-1.5 rounded-full bg-oa-secondary">
+        <span aria-hidden="true" className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-oa-page bg-oa-fg" style={{ left: `${at}%` }} />
       </div>
-      <div className="oa-mono mt-2 flex justify-between text-[12.5px] tabular-nums text-oa-muted-fg">
+      <div className="oa-mono mt-2 flex justify-between gap-3 text-[12.5px] tabular-nums text-oa-muted-fg">
         <span>
           <span className="text-oa-fg">{formatLevel(low, asset.unit)}</span> low · {formatDay(asset.low_1y_date)}
         </span>
@@ -167,16 +167,16 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
         <div className="min-w-0">
           <Crumbs items={[{ label: "Markets", href: "/markets" }, { label: info.title, href: classHref(info.slug) }]} />
-          <h1 className="mt-1 text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">
-            {asset.name} <span className="oa-mono text-[14px] font-normal text-oa-muted-fg">{asset.symbol}</span>
+          <h1 className="mt-1.5 text-balance text-[24px] font-semibold leading-7 tracking-[-0.04em] text-oa-fg sm:text-[28px] sm:leading-[34px]">
+            {asset.name} <span className="text-[15px] font-normal tracking-normal text-oa-muted-fg">{asset.symbol}</span>
           </h1>
         </div>
         <WatchButton assetId={asset.id} label={asset.name} />
-        <div className="col-span-2 mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="oa-mono text-[32px] font-medium leading-9 tabular-nums tracking-tight text-oa-fg sm:text-[34px] sm:leading-10">{formatLevel(asset.price, asset.unit)}</span>
+        <div className="col-span-2 mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="oa-figure text-[36px] leading-10 text-oa-fg sm:text-[44px] sm:leading-[48px]">{formatLevel(asset.price, asset.unit)}</span>
           {formatChange(asset.change.d1, asset.change_mode) ? (
-            <span className={`oa-mono text-[17px] font-medium leading-6 tabular-nums ${toneText(tone)}`}>
-              {formatChange(asset.change.d1, asset.change_mode)} <span className="font-sans text-[12.5px] font-normal text-oa-muted-fg">{dayLabel}</span>
+            <span className={`text-[16px] font-semibold leading-6 tabular-nums ${toneText(tone)}`}>
+              {formatChange(asset.change.d1, asset.change_mode)} <span className="text-[13px] font-normal text-oa-muted-fg">{dayLabel}</span>
             </span>
           ) : null}
           <div className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] leading-[18px] text-oa-muted-fg">
@@ -220,12 +220,12 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
         <>
           <SectionLabel aside={asset.holdings_weight_pct !== null ? `${asset.holdings_weight_pct.toFixed(1)}% of the fund` : undefined}>Top holdings</SectionLabel>
           {asset.holdings.length === 0 ? (
-            <div className="oa-surface border border-oa-border bg-oa-card px-3.5 py-4 text-[14px] leading-5 text-oa-muted-fg">
+            <div className="mx-2 border-y border-oa-border py-5 text-[14px] leading-5 text-oa-muted-fg sm:mx-0">
               Our source does not list stock holdings for this fund. That is normal for funds that hold Treasuries, bullion, futures or crypto.
             </div>
           ) : (
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-              <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
+            <div className="mx-2 grid gap-x-12 gap-y-8 sm:mx-0 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+              <div className="min-w-0 border-t border-oa-border">
                 <ol className="divide-y divide-oa-border">
                   {asset.holdings.map((holding, index) => {
                     const linked = holding.symbol !== null && tickers.has(holding.symbol);
@@ -234,8 +234,8 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
                         <span className="oa-mono text-[12.5px] tabular-nums text-oa-muted-fg">{String(index + 1).padStart(2, "0")}</span>
                         <span className="flex min-w-0 flex-col">
                           {holding.symbol ? (
-                            <span className={`oa-mono flex min-w-0 items-center gap-1.5 text-[14px] font-medium leading-4 ${linked ? "text-oa-primary" : "text-oa-fg"}`}>
-                              <StockLogo ticker={holding.symbol} size={16} />
+                            <span className={`oa-mono flex min-w-0 items-center gap-1.5 text-[14px] font-semibold leading-[18px] text-oa-fg`}>
+                              <StockLogo ticker={holding.symbol} size={18} />
                               <span className="truncate">{holding.symbol}</span>
                             </span>
                           ) : (
@@ -243,13 +243,13 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
                           )}
                           <span className="truncate text-[12.5px] leading-4 text-oa-muted-fg">{holding.name}</span>
                         </span>
-                        <span aria-hidden="true" className="hidden h-1.5 overflow-hidden rounded-full bg-oa-bg sm:block">
-                          <span className="block h-full rounded-full bg-oa-primary/70" style={{ width: `${maxWeight > 0 ? (holding.weight_pct / maxWeight) * 100 : 0}%` }} />
+                        <span aria-hidden="true" className="hidden h-1.5 overflow-hidden rounded-full bg-oa-secondary sm:block">
+                          <span className="block h-full rounded-full bg-oa-fg/70" style={{ width: `${maxWeight > 0 ? (holding.weight_pct / maxWeight) * 100 : 0}%` }} />
                         </span>
                         <span className="oa-mono text-right text-[14px] tabular-nums text-oa-fg">{holding.weight_pct.toFixed(2)}%</span>
                       </>
                     );
-                    const cls = "grid min-h-11 grid-cols-[1.5rem_minmax(0,1fr)_4rem] items-center gap-3 px-3.5 py-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)_7rem_4rem]";
+                    const cls = "grid min-h-11 grid-cols-[1.5rem_minmax(0,1fr)_4rem] items-center gap-3 rounded-lg px-2 py-2 -mx-2 sm:grid-cols-[1.5rem_minmax(0,1fr)_7rem_4rem]";
                     return (
                       <li key={`${holding.symbol}-${holding.name}`}>
                         {linked ? (
@@ -263,21 +263,21 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
                     );
                   })}
                 </ol>
-                <div className="border-t border-oa-border bg-oa-bg px-3.5 py-2">
+                <div className="pt-2">
                   <AsOfLine asOf={asset.profile_as_of} prefix="Weights as the fund last reported them" />
                 </div>
               </div>
               {asset.sectors.length > 0 ? (
-                <div className="oa-surface h-fit overflow-hidden border border-oa-border bg-oa-card">
-                  <div className="border-b border-oa-border px-3.5 py-2">
+                <div className="h-fit min-w-0 border-t border-oa-border">
+                  <div className="pt-3">
                     <h3 className="oa-label">Sector mix</h3>
                   </div>
-                  <ul className="flex flex-col gap-2.5 px-3.5 py-3">
+                  <ul className="flex flex-col gap-3 py-3">
                     {asset.sectors.map((sector) => (
                       <li key={sector.sector} className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-x-3 gap-y-1">
                         <span className="truncate text-[14px] capitalize leading-4 text-oa-fg">{sector.sector}</span>
                         <span className="oa-mono text-right text-[12.5px] tabular-nums text-oa-muted-fg">{sector.weight_pct.toFixed(1)}%</span>
-                        <span aria-hidden="true" className="col-span-2 h-1.5 overflow-hidden rounded-full bg-oa-bg">
+                        <span aria-hidden="true" className="col-span-2 h-1.5 overflow-hidden rounded-full bg-oa-secondary">
                           <span className="block h-full rounded-full bg-oa-muted-fg/50" style={{ width: `${Math.min(100, sector.weight_pct)}%` }} />
                         </span>
                       </li>
@@ -293,7 +293,7 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
       {asset.class === "commodity" && asset.curve.length >= 2 ? (
         <>
           <SectionLabel aside="price by delivery month">Futures curve</SectionLabel>
-          <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
+          <div className="mx-2 border-t border-oa-border pt-1 sm:mx-0">
             <CurveChart
               points={asset.curve.map((point) => ({ label: point.label, value: point.price, prior: null }))}
               format={(value) => formatLevel(value, asset.unit)}
@@ -301,8 +301,8 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
               minSpan={Math.abs(asset.price) * 0.02}
             />
             {structureReading(asset) ? (
-              <div className="border-t border-oa-border bg-oa-bg px-3.5 py-2">
-                <p className="text-[12.5px] leading-[18px] text-oa-fg">{structureReading(asset)}</p>
+              <div className="pt-2">
+                <p className="text-pretty text-[14px] leading-5 text-oa-fg">{structureReading(asset)}</p>
               </div>
             ) : null}
           </div>
@@ -340,14 +340,13 @@ async function PredictionPage({ market }: { market: PredictionMarket }) {
 
   return (
     <MarketsPageFrame>
-      <Crumbs items={[{ label: "Markets", href: "/markets" }, { label: "Prediction markets", href: classHref("predictions") }, { label: market.topic }]} />
+      <div className="px-2 sm:px-0">
+        <Crumbs items={[{ label: "Markets", href: "/markets" }, { label: "Prediction markets", href: classHref("predictions") }, { label: market.topic }]} />
+      </div>
 
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 max-w-3xl flex-col gap-1.5">
-          <p className="oa-caption">
-            {market.topic} · {market.source_name}
-          </p>
-          <h1 className="text-[24px] font-medium leading-8 tracking-tight text-oa-fg">{market.question}</h1>
+          <h1 className="text-balance text-[24px] font-semibold leading-8 tracking-[-0.04em] text-oa-fg sm:text-[28px] sm:leading-[34px]">{market.question}</h1>
           {market.detail ? <p className="text-[14px] leading-5 text-oa-muted-fg">{market.detail}</p> : null}
           {reading ? <p className="text-[14px] leading-[21px] text-oa-fg">{reading}</p> : null}
           <AsOfLine asOf={market.as_of} />
@@ -357,7 +356,7 @@ async function PredictionPage({ market }: { market: PredictionMarket }) {
             href={market.source_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="oa-mono inline-flex h-8 items-center rounded-lg border border-oa-border bg-oa-card px-3 text-[12.5px] uppercase tracking-[0.06em] text-oa-fg outline-none transition-colors hover:border-oa-fg/40 focus-visible:ring-2 focus-visible:ring-oa-ring"
+            className="inline-flex h-10 items-center rounded-lg border border-[var(--oa-border-strong)] px-3.5 text-[13px] font-medium text-oa-fg outline-none transition-colors hover:bg-oa-accent sm:h-9 focus-visible:ring-2 focus-visible:ring-oa-ring"
           >
             Open on {market.source_name} ↗
           </a>
@@ -365,20 +364,22 @@ async function PredictionPage({ market }: { market: PredictionMarket }) {
         </span>
       </header>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="oa-surface h-fit overflow-hidden border border-oa-border bg-oa-card">
-          <div className="flex items-center justify-between gap-3 border-b border-oa-border px-3.5 py-2">
+      <div className="mx-2 grid gap-x-12 gap-y-8 sm:mx-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div className="h-fit min-w-0 border-t border-oa-border pt-3">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="oa-label">Outcomes</h2>
             <span className="oa-mono text-[12.5px] text-oa-muted-fg">24h change · odds</span>
           </div>
-          <ul className="flex flex-col gap-3 px-3.5 py-3">
+          <ul className="flex flex-col gap-4 py-3">
             {market.outcomes.map((outcome) => (
               <OutcomeRow key={outcome.label} outcome={outcome} lead={outcome.probability === top} />
             ))}
           </ul>
-          <p className="oa-mono border-t border-oa-border bg-oa-bg px-3.5 py-2 text-[12.5px] leading-4 text-oa-muted-fg">
-            {hidden > 0 ? `${hidden} less likely ${hidden === 1 ? "outcome" : "outcomes"} not shown.` : null}
-          </p>
+          {hidden > 0 ? (
+            <p className="text-[12.5px] leading-4 text-oa-muted-fg">
+              {hidden} less likely {hidden === 1 ? "outcome" : "outcomes"} not shown.
+            </p>
+          ) : null}
         </div>
         <ProbabilityChart series={history} />
       </div>
@@ -391,7 +392,7 @@ async function PredictionPage({ market }: { market: PredictionMarket }) {
       </StatGrid>
 
       <SectionLabel aside={market.rules_outcome ? `as written for "${market.rules_outcome}"` : undefined}>How it resolves</SectionLabel>
-      <div className="oa-surface border border-oa-border bg-oa-card px-3.5 py-3">
+      <div className="mx-2 border-t border-oa-border pt-4 sm:mx-0">
         {market.rules ? (
           <p className="max-w-3xl whitespace-pre-line break-words text-[14px] leading-[21px] text-oa-fg">{market.rules}</p>
         ) : (

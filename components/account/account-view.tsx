@@ -45,7 +45,7 @@ function Row({ label, children, sub }: { label: React.ReactNode; children: React
 function Section({ id, title, lede, children }: { id: string; title: string; lede?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24">
-      <h2 id={`${id}-h`} className="text-[19px] font-medium leading-7 tracking-tight text-oa-fg">
+      <h2 id={`${id}-h`} className="text-[22px] font-semibold leading-7 text-oa-fg">
         {title}
       </h2>
       {lede ? <p className="mb-3 mt-0.5 max-w-[44rem] text-pretty text-[14.5px] leading-6 text-oa-muted-fg">{lede}</p> : <div className="mb-3" />}
@@ -178,7 +178,7 @@ export function AccountView({ data }: { data: AccountData }) {
           <Panel flush>
             <div className="flex flex-col gap-3 border-b border-oa-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-[19px] font-medium leading-7 text-oa-fg">
+                <p className="flex flex-wrap items-center gap-2 text-[19px] font-semibold leading-7 tracking-[-0.03em] text-oa-fg">
                   {line.title}
                   {plan.isPro ? <Tag tone={plan.cancelAtPeriodEnd ? "warn" : "up"}>{plan.cancelAtPeriodEnd ? "ending" : "active"}</Tag> : null}
                 </p>
@@ -315,9 +315,9 @@ export function AccountView({ data }: { data: AccountData }) {
           <Panel label="Today's API allowance" flush>
             <div className="px-4 py-3">
               <div className="flex items-baseline justify-between gap-3">
-                <p className={`${NUM} text-[19px] font-medium text-oa-fg`}>
+                <p className="oa-figure text-[28px] leading-8 text-oa-fg">
                   {data.developer.usage.used}
-                  <span className="text-[14px] font-normal text-oa-muted-fg"> of {data.developer.usage.limit} calls</span>
+                  <span className="font-body text-[14px] font-normal tracking-normal text-oa-muted-fg"> of {data.developer.usage.limit} calls</span>
                 </p>
                 <p className={`${NUM} text-[11.5px] text-oa-muted-fg`}>resets 00:00 UTC</p>
               </div>

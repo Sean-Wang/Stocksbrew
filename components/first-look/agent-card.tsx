@@ -66,8 +66,8 @@ export function AgentOfferRow({ offer }: { offer: AgentOffer }) {
 
   return (
     <li className={ROW}>
-      <span aria-hidden="true" className={`${ROW_ICON} flex size-7 items-center justify-center rounded-md border border-oa-border bg-oa-bg text-oa-muted-fg`}>
-        <KindIcon name={TEMPLATE_ICON[offer.template] ?? "agents"} className="size-[15px]" />
+      <span aria-hidden="true" className={`${ROW_ICON} flex size-7 items-center justify-center text-oa-muted-fg`}>
+        <KindIcon name={TEMPLATE_ICON[offer.template] ?? "agents"} className="size-[18px]" />
       </span>
       <span className={ROW_NAME}>{offer.title}</span>
       <span className={ROW_LINE}>{offer.does}</span>
@@ -94,12 +94,12 @@ export function AgentOfferRow({ offer }: { offer: AgentOffer }) {
           disabled={busy}
           onClick={() => void toggle()}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors disabled:cursor-wait disabled:opacity-70 ${
-            on ? "border-[color-mix(in_srgb,var(--oa-primary)_80%,#3a3480)] bg-oa-primary" : "border-oa-border bg-oa-bg hover:border-oa-fg/30"
+            on ? "border-oa-action bg-oa-action" : "border-oa-border-strong bg-oa-secondary hover:border-oa-fg/30"
           } ${FOCUS}`}
         >
           <span
             aria-hidden="true"
-            className={`absolute size-[18px] rounded-full shadow-sm transition-transform ${on ? "translate-x-[21px] bg-oa-primary-fg" : "translate-x-[2px] bg-oa-card ring-1 ring-oa-border"} ${busy ? "animate-pulse" : ""}`}
+            className={`absolute size-[18px] rounded-full transition-transform ${on ? "translate-x-[21px] bg-oa-action-fg" : "translate-x-[2px] bg-oa-muted-fg"} ${busy ? "animate-pulse" : ""}`}
           />
         </button>
       </span>

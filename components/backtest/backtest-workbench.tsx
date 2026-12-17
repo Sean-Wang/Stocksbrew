@@ -35,7 +35,7 @@ export type Preset = { href: string; label: string; group: string };
 const EXAMPLES = EXAMPLE_MIXES.map((mix) => ({ label: mix.label, rows: mix.holdings.map((item): [string, number] => [item.symbol, item.weight]) }));
 
 const FIELD =
-  "h-9 w-full min-w-0 rounded-md border border-oa-border bg-oa-page px-2.5 text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-primary";
+  "h-9 w-full min-w-0 rounded-lg border border-oa-border-strong bg-oa-card px-2.5 text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg max-sm:h-10 max-sm:text-[16px]";
 
 let nextId = 1;
 /** 10 basis points as the field shows them: "0.1" (percent of each trade). */
@@ -69,7 +69,7 @@ function HoldingCards({ run, quotes }: { run: BacktestRun; quotes: Record<string
     // One holding: one line across the panel, not a half-width card beside an empty half (owner rule 4).
     const quote = quotes?.[only.symbol.toUpperCase()];
     return (
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-3.5 py-3">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-oa-border px-2 py-3 sm:px-0">
         <span className="inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-medium text-oa-fg">
           <StockLogo ticker={only.symbol} size={20} eager />
           <span className="oa-mono">{only.symbol}</span>
@@ -80,7 +80,7 @@ function HoldingCards({ run, quotes }: { run: BacktestRun; quotes: Record<string
             {quote.dayPct !== null ? <span className={toneOf(quote.dayPct)}>{signedPct(quote.dayPct / 100)}</span> : null}
           </span>
         ) : null}
-        <span className={`oa-mono text-[20px] font-medium leading-7 tabular-nums ${toneOf(only.total_return)}`}>{signedPct(only.total_return, 0)}</span>
+        <span className={`oa-figure text-[22px] leading-7 ${toneOf(only.total_return)}`}>{signedPct(only.total_return, 0)}</span>
         {only.last_price_date && only.last_price_date < run.period.end ? (
           <span className="text-[12px] text-oa-muted-fg">Last price {longDay(only.last_price_date)}</span>
         ) : null}
@@ -88,7 +88,7 @@ function HoldingCards({ run, quotes }: { run: BacktestRun; quotes: Record<string
     );
   }
   return (
-    <div className="p-3">
+    <div>
       {/* Two holdings share the row in halves; three or more go three (four on wide screens) to a row. */}
       <ShowMoreGrid
         count={run.holdings.length}
@@ -100,7 +100,7 @@ function HoldingCards({ run, quotes }: { run: BacktestRun; quotes: Record<string
           return (
             <li key={holding.symbol} className="min-w-0">
               {/* Not a link: funds such as TLT or GLD have no stock page. */}
-              <div className="h-full rounded-md border border-oa-border bg-oa-bg px-3 py-2.5">
+              <div className="oa-surface h-full border border-oa-border bg-oa-card px-3 py-3">
                 {/* The price wraps under the ticker on a narrow card rather than cutting the ticker short. */}
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span className="inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-medium text-oa-fg">
@@ -114,7 +114,7 @@ function HoldingCards({ run, quotes }: { run: BacktestRun; quotes: Record<string
                     </span>
                   ) : null}
                 </div>
-                <p className={`oa-mono mt-1.5 text-[20px] font-medium leading-7 tabular-nums ${toneOf(holding.total_return)}`}>{signedPct(holding.total_return, 0)}</p>
+                <p className={`oa-figure mt-2 text-[24px] leading-8 ${toneOf(holding.total_return)}`}>{signedPct(holding.total_return, 0)}</p>
                 {run.holdings.length > 1 ? <SignedBar value={holding.total_return} domain={domain} className="my-1.5 !h-1.5" /> : null}
                 <p className="oa-mono text-[12.5px] tabular-nums text-oa-muted-fg">
                   {plainPct(holding.weight, 0)} of the mix, {plainPct(holding.end_weight, 0)} at the end
@@ -153,8 +153,10 @@ function ResultView({ run, example, quotes, today }: { run: BacktestRun; example
     };
   }, [run.curve, run.period.start]);
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-8">
       <Panel
+        open
+        className="!border-t-0 !pt-0"
         title={`What $10,000 became, ${longDay(run.period.start)} to ${longDay(run.period.end)}`}
         aside={
           <span className="flex items-center gap-3">
@@ -165,29 +167,28 @@ function ResultView({ run, example, quotes, today }: { run: BacktestRun; example
                 Costs {(run.costs.total_drag * 100).toFixed(1)}%
               </span>
             ) : null}
-            <a href="#mix" className="text-oa-primary underline underline-offset-2 lg:hidden">
+            <a href="#mix" className="font-medium text-oa-primary hover:underline lg:hidden">
               Change the mix
             </a>
           </span>
         }
       >
-        <div className="px-4 py-3">
+        <div className="px-2 pt-1 sm:px-0">
           <EquityChart curve={curve} strategyLabel={example ? "60/40 mix" : "Your mix"} benchmarkLabel={benchmark} unit="money" note={false} />
         </div>
         {run.limited_by ? (
-          <p className="max-w-[78ch] border-t border-oa-border px-4 py-3 text-[14px] leading-[22px] text-oa-fg">
+          <p className="max-w-[78ch] px-2 pt-3 text-[14px] sm:px-0 leading-[22px] text-oa-fg">
             The test starts on {longDay(run.period.start)} because {run.limited_by.symbol} has no price before then.
           </p>
         ) : null}
-        <p className="border-t border-oa-border px-4 py-2.5 text-pretty text-[12.5px] leading-[18px] text-oa-muted-fg">{note}</p>
+        <p className="px-2 pt-2 text-pretty sm:px-0 text-[12.5px] leading-[18px] text-oa-muted-fg">{note}</p>
       </Panel>
 
-      {/* Two figures a row until the main column is wide enough for four, each pair of bars named short ("Mix", the
-          comparison) so names, bars and figures fit whole. */}
+      {/* Two figures a row until the main column is wide enough for four, each with the comparison's own
+          figure in words under it. */}
       <StatGrid
         headline={false}
         columns="sm:grid-cols-2 xl:grid-cols-4"
-        strategyLabel="Mix"
         strategy={s}
         benchmark={b}
         benchmarkLabel={benchmark}
@@ -197,7 +198,7 @@ function ResultView({ run, example, quotes, today }: { run: BacktestRun; example
         turnover={run.turnover.annual}
       />
 
-      <Panel title="What each holding did">
+      <Panel open title="What each holding did">
         <HoldingCards run={run} quotes={quotes} />
       </Panel>
     </div>
@@ -372,27 +373,27 @@ export function BacktestWorkbench({
   const groups = [...new Set(presets.map((preset) => preset.group))];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
       {/* The right column: the mix, then (after a run) the year table and the holdings under it, so it ends level with
           the results. On a phone the results come first and the mix after them; before a run, the mix comes first. */}
       <div className={`flex min-w-0 flex-col gap-4 lg:order-last ${response?.ok ? "max-lg:order-last" : ""}`}>
       <form
         id="mix"
-        className="oa-surface scroll-mt-16 overflow-hidden border border-oa-border bg-oa-card max-lg:order-last"
+        className="oa-surface scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] overflow-hidden border border-oa-border bg-oa-card max-lg:order-last"
         onSubmit={(event) => {
           event.preventDefault();
           void run();
         }}
       >
-        <div className="flex min-h-10 items-center justify-between gap-2 border-b border-oa-border px-3.5 py-2">
+        <div className="flex min-h-[45px] items-baseline justify-between gap-2 px-3.5 pb-1.5 pt-2.5">
           <h2 className="oa-label">Your mix</h2>
-          <span className={`oa-mono text-[12.5px] tabular-nums ${Math.abs(total - 100) < 0.5 || total === 0 ? "text-oa-muted-fg" : "text-oa-primary"}`}>
+          <span className={`oa-mono text-[12.5px] tabular-nums ${Math.abs(total - 100) < 0.5 || total === 0 ? "text-oa-muted-fg" : "text-oa-label"}`}>
             {total > 0 ? `adds up to ${Math.round(total * 10) / 10}` : ""}
           </span>
         </div>
 
         {presets.length > 0 ? (
-          <div className="border-b border-oa-border px-3.5 py-2.5">
+          <div className="px-3.5 pb-2.5 pt-0.5">
             <label className="oa-caption" htmlFor="bt-preset">
               Start from
             </label>
@@ -421,7 +422,7 @@ export function BacktestWorkbench({
           </div>
         ) : null}
 
-        <div className="px-3.5 py-2.5">
+        <div className="px-3.5 pb-3.5 pt-1">
           <div className="grid grid-cols-[minmax(0,1fr)_5rem_2rem] gap-x-2 gap-y-1.5">
             <span className="oa-caption">Ticker</span>
             <span className="oa-caption text-right">Weight</span>
@@ -458,7 +459,7 @@ export function BacktestWorkbench({
                 <button
                   type="button"
                   aria-label={`Remove ${row.symbol || `row ${index + 1}`}`}
-                  className="h-9 rounded-md text-[16px] text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg disabled:opacity-30"
+                  className="h-9 cursor-pointer rounded-lg text-[16px] outline-none focus-visible:ring-2 focus-visible:ring-oa-ring max-sm:h-10 text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg disabled:opacity-30"
                   disabled={rows.length === 1}
                   onClick={() => setRows((current) => current.filter((item) => item.id !== row.id))}
                 >
@@ -482,7 +483,7 @@ export function BacktestWorkbench({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-2 gap-y-2.5 border-t border-oa-border px-3.5 py-2.5">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-3 border-t border-oa-border px-3.5 py-3.5">
           <label className="min-w-0">
             <span className="oa-caption">From</span>
             <input type="date" className={`${FIELD} oa-mono mt-1`} value={typed.start ? start : ranFrom} min={firstDate ?? undefined} max={lastDate ?? undefined} onChange={(event) => { setStart(event.target.value); setTyped((was) => ({ ...was, start: true })); }} />
@@ -528,7 +529,7 @@ export function BacktestWorkbench({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-oa-border px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-t border-oa-border px-3.5 py-3">
           <OaButton type="submit" loading={busy}>
             Run backtest
           </OaButton>
@@ -539,7 +540,7 @@ export function BacktestWorkbench({
           ) : null}
         </div>
         {formError ? (
-          <p role="alert" className="border-t border-oa-border bg-oa-bg px-3.5 py-2 text-[13px] leading-5 text-signal-bearish">
+          <p role="alert" className="border-t border-oa-border bg-oa-down-tint px-3.5 py-2.5 text-[13px] leading-5 text-signal-bearish">
             {formError}
           </p>
         ) : null}
@@ -547,16 +548,16 @@ export function BacktestWorkbench({
       {response?.ok ? <ResultSide run={response.result} /> : null}
       </div>
 
-      <div ref={resultRef} className="min-w-0 scroll-mt-16">
+      <div ref={resultRef} className="min-w-0 scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)]">
         {notice && !(example && !showingExample) ? (
-          <p className="mb-4 max-w-[78ch] rounded-md border border-oa-border bg-oa-bg px-3.5 py-2.5 text-[14px] leading-[22px] text-oa-fg">{notice}</p>
+          <p className="mb-5 max-w-[78ch] px-2 text-pretty text-[14px] sm:px-0 leading-[22px] text-oa-fg">{notice}</p>
         ) : null}
         {response === null ? (
-          <div className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
-            <div className="border-b border-oa-border px-3.5 py-2">
-              <h2 className="oa-label">Nothing run yet</h2>
+          <div className="min-w-0 border-y border-oa-border px-2 py-5 sm:px-0">
+            <div>
+              <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]">Nothing run yet</h2>
             </div>
-            <div className="px-3.5 py-4">
+            <div className="pt-2">
               <p className="max-w-xl text-[14.5px] leading-6 text-oa-fg">
                 Enter tickers and weights, then run it. You get the growth of the mix against a benchmark, the worst fall, a year-by-year table
                 and the ways the result is likely to mislead you.
@@ -569,7 +570,7 @@ export function BacktestWorkbench({
                     type="button"
                     disabled={busy}
                     onClick={() => loadExample(example)}
-                    className="rounded-md border border-oa-border bg-oa-page px-3 py-2 text-left hover:border-oa-primary disabled:opacity-50"
+                    className="cursor-pointer rounded-lg border border-oa-border-strong bg-oa-card px-3 py-2 text-left outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-oa-ring disabled:opacity-50"
                   >
                     <span className="block text-[13.5px] font-medium text-oa-fg">{example.label}</span>
                     <span className="oa-mono block text-[12px] text-oa-muted-fg">{example.rows.map(([symbol, weight]) => `${symbol} ${weight}`).join(" · ")}</span>
@@ -585,16 +586,16 @@ export function BacktestWorkbench({
         ) : response.error.code === "limit_reached" ? (
           <LockCard feature="backtest" plan={response.gate.plan} trialEligible={response.gate.trialEligible} body={response.error.message} />
         ) : (
-          <div role="alert" className="oa-surface overflow-hidden border border-oa-border bg-oa-card">
-            <div className="border-b border-oa-border px-3.5 py-2">
-              <h2 className="oa-label">{response.error.code === "missing_history" ? "No price history" : "That did not run"}</h2>
+          <div role="alert" className="min-w-0 border-y border-oa-border px-2 py-5 sm:px-0">
+            <div>
+              <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]">{response.error.code === "missing_history" ? "No price history" : "That did not run"}</h2>
             </div>
-            <div className="px-3.5 py-4">
+            <div className="pt-2">
               <p className="max-w-xl text-[14.5px] leading-6 text-oa-fg">{response.error.message}</p>
               {response.error.symbols && response.error.symbols.length > 0 ? (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {response.error.symbols.map((symbol) => (
-                    <span key={symbol} className="oa-mono rounded-sm border border-oa-border bg-oa-bg px-2 py-0.5 text-[13px] text-oa-fg">
+                    <span key={symbol} className="oa-mono rounded-md bg-oa-secondary px-2 py-0.5 text-[13px] text-oa-fg">
                       {symbol}
                     </span>
                   ))}

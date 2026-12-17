@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { JsonLd, breadcrumbLd } from "@/components/docs/json-ld";
 import { closeWords } from "@/lib/benchmark-day";
-import { AppPage, CardGrid, NUM, PageHead, Panel, SourceLine, fmtDay } from "@/components/oa/kit";
+import { AppPage, NUM, PageHead, SourceLine, fmtDay } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
 import { KindIcon, type KindIconName } from "@/components/oa/nav-icon";
 import { StockLogo } from "@/components/stock-logo";
 import { BEST_LISTS, LIST_GROUPS, bestListHref, monthYear, type ListGroup } from "@/lib/best-stocks";
@@ -137,7 +138,7 @@ export default async function BestHubPage() {
         meta={<SourceLine source="Prices, company data and filings" asOf={closeDay} />}
         note={false}
       />
-      <div className="mb-4">
+      <div className="mb-8">
         <ListGrid cards={cards} groups={groups} />
       </div>
 

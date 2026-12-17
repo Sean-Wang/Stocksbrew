@@ -1,107 +1,148 @@
 "use client";
 
 import * as React from "react";
-import { useRef } from "react";
-
-import { FADE_BOTTOM, useMoreBelow } from "@/components/follow/use-more-below";
 
 import { AppLink } from "@/components/oa/app-link";
 import type { StockTimelineItem } from "@/lib/stock-timeline";
 
-import { shortFact } from "./format";
 import { Missing, Tag, TONE_COLOR, ToneGlyph } from "./primitives";
-import { dayWord, KIND_WORD, type TimelineWeek } from "./timeline-weeks";
+import { hashTarget } from "./hash";
+import { FILING_ANCHOR, headlineMark, type TimelineDay } from "./timeline-weeks";
 
-function EventCard({ item }: { item: StockTimelineItem }) {
-  const tone = item.tone && item.tone !== "flat" ? item.tone : undefined;
-  const href = item.href ?? item.sourceUrl ?? null;
-  const kind = KIND_WORD[item.kind];
-  const cover = "absolute inset-0 z-[1] rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-oa-border";
-  const label = item.kind === "news" && item.source ? `${item.title} (${item.source})` : item.title;
-  // A long line is said by its main clause when it has a whole one (the Zacks summary's "…, reflecting growing
-  // optimism…" goes); otherwise it stays whole. Never cut mid-sentence.
-  const said = item.title.split(/\s+/).length > 15 ? shortFact(item.title) || item.title : item.title;
+/** Stories on screen before "Show more". */
+const FIRST_ITEMS = 8;
+
+/** A headline that reads good or bad shows it on its own figure, green or red, or with the small ▲ or ▼ (`headlineMark`). */
+function Headline({ item }: { item: StockTimelineItem }) {
+  const mark = headlineMark(item.title, item.tone);
+  if (!mark) return <>{item.title}</>;
+  const tone = item.tone === "up" ? "up" : "down";
+  if (mark === "glyph") {
+    return (
+      <>
+        <ToneGlyph tone={tone} className="mr-1.5 -translate-y-px align-middle" />
+        {item.title}
+      </>
+    );
+  }
   return (
-    <li
-      className={`relative rounded-lg border px-2.5 py-2 ${tone ? "" : "border-oa-border bg-oa-bg"} ${href ? "transition-colors hover:brightness-[0.97]" : ""}`}
-      // Good and bad read at a glance (owner, Nov 30: "doesn't get info if positive or negative"): a faint tint of the tone.
-      style={
-        tone
-          ? {
-              borderColor: `color-mix(in srgb, ${TONE_COLOR[tone]} 35%, var(--oa-border))`,
-              background: `color-mix(in srgb, ${TONE_COLOR[tone]} 6%, var(--oa-bg))`,
-            }
-          : undefined
-      }
-    >
-      {href ? (
-        item.href ? (
-          <AppLink href={item.href} aria-label={label} className={cover} />
-        ) : (
-          <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={item.source ? `From ${item.source}` : undefined} className={cover} />
-        )
-      ) : null}
-      <p className="oa-mono text-[11px] leading-4 text-oa-muted-fg">
-        {dayWord(item)}
-        {kind ? <span style={item.kind === "call" ? { color: "var(--oa-primary)" } : undefined}>{` · ${kind}`}</span> : null}
-      </p>
-      <p className="mt-0.5 text-pretty text-[13.5px] font-medium leading-5 text-oa-fg">
-        {/* Every row says which way it reads (owner, Nov 30): ▲ good, ▼ bad, a grey dot for neither. */}
-        {tone ? (
-          <ToneGlyph tone={tone} className="mr-1 -translate-y-px align-middle" />
-        ) : (
-          <span aria-label="Neutral" className="mr-1.5 inline-block size-1.5 -translate-y-0.5 rounded-full bg-oa-muted-fg/60 align-middle" />
-        )}
-        {said}
+    <>
+      {item.title.slice(0, mark.start)}
+      <span style={{ color: TONE_COLOR[tone] }}>{item.title.slice(mark.start, mark.end)}</span>
+      {item.title.slice(mark.end)}
+      <span className="sr-only">{tone === "up" ? " (good)" : " (bad)"}</span>
+    </>
+  );
+}
+
+function Story({ item, id }: { item: StockTimelineItem; id?: string }) {
+  const body = (
+    <>
+      <span className="block text-pretty text-[15px] font-semibold leading-[1.43] tracking-[-0.018em] text-oa-fg group-hover/story:underline group-hover/story:decoration-oa-border group-hover/story:underline-offset-4">
+        <Headline item={item} />
         {item.locked ? (
           <span className="ml-1.5 inline-flex -translate-y-px align-middle">
             <Tag tone="primary">Pro</Tag>
           </span>
         ) : null}
-      </p>
+      </span>
+      {item.detail ? <span className="mt-1 block text-pretty text-[14px] leading-[1.45] text-oa-muted-fg">{item.detail}</span> : null}
+    </>
+  );
+  const link = "group/story block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
+  return (
+    <li id={id} className="scroll-mt-28">
+      {item.href ? (
+        <AppLink href={item.href} className={link}>
+          {body}
+        </AppLink>
+      ) : item.sourceUrl ? (
+        <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" title={item.source ? `From ${item.source}` : undefined} className={link}>
+          {body}
+        </a>
+      ) : (
+        body
+      )}
     </li>
   );
 }
 
 /**
- * "What changed" as a vertical weekly timeline beside the read and the risk changes (owner, Nov 30: "timeline could be
- * vertical and share the row … fixed with vertical scroll", "hate text cutting off"): this week on top, one line down
- * the left with a dot per week, each week's few most important events as cards in full (our call, the report and the
- * move before the news), newest first, with the rest counted. On a wide screen it stops at a fixed height and scrolls inside, the
- * bottom edge fading while more sits below; on a phone it runs with the page.
+ * "What changed" as an open list by day, newest first: the day on the left, its stories beside it, a hairline between
+ * days (on a phone the day sits over its stories). The first eight show; the rest open in place, and `more` says how
+ * many smaller stories of the same three weeks are not listed, with the way to them.
+ *
+ * Links from the filing alerts (#filing-changes) land on the newest filing's own line, the one that carries the id. When
+ * that line is under "Show more" the list opens itself, and the tabs scroll to it once it is there (section-tabs.tsx).
  */
-export function ChangedTimeline({ weeks, ticker }: { weeks: TimelineWeek[]; ticker: string }) {
-  const list = useRef<HTMLOListElement>(null);
-  // The bottom edge fades while more weeks sit below: the inner scroll has no bar to say so.
-  const more = useMoreBelow(list, weeks.length);
-  if (!weeks.length) return <Missing>Nothing new on {ticker} yet.</Missing>;
+export function ChangedTimeline({ days, ticker, more = 0, newsHref = null }: { days: TimelineDay[]; ticker: string; more?: number; newsHref?: string | null }) {
+  const [open, setOpen] = React.useState(false);
+  const order = days.flatMap((day) => day.items);
+  const filingAt = order.findIndex((item) => item.kind === "filing");
+  const filingId = order[filingAt]?.id ?? null;
+  const filingHidden = filingAt >= FIRST_ITEMS;
+  React.useEffect(() => {
+    if (!filingHidden) return;
+    const reveal = () => {
+      if (hashTarget(window.location.hash) === FILING_ANCHOR) setOpen(true);
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [filingHidden]);
+  // An alert older than the list has no line of its own: its link lands on the top of What changed instead.
+  const anchor = filingId ? null : <span id={FILING_ANCHOR} className="block scroll-mt-28" />;
+  if (!days.length) {
+    return (
+      <>
+        {anchor}
+        <Missing className="pt-3">Nothing new on {ticker} yet.</Missing>
+      </>
+    );
+  }
+  const total = days.reduce((sum, day) => sum + day.items.length, 0);
+  let room = open ? total : FIRST_ITEMS;
+  const shown = days.flatMap((day) => {
+    const items = day.items.slice(0, Math.max(0, room));
+    room -= items.length;
+    return items.length ? [{ ...day, items }] : [];
+  });
   return (
-    <ol
-      ref={list}
-      style={more ? FADE_BOTTOM : undefined}
-      aria-label={`What changed on ${ticker}, week by week, newest first`}
-      tabIndex={0}
-      className="overflow-y-auto px-3.5 py-3 lg:max-h-[28rem] outline-none [scrollbar-width:thin] focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-oa-border sm:px-4"
-    >
-      {weeks.map((week, index) => (
-        <li key={week.monday} className="relative pb-4 pl-6 last:pb-0">
-          {/* The line down the weeks, with a dot where each week starts; the newest is filled. */}
-          {index < weeks.length - 1 ? <span aria-hidden="true" className="absolute bottom-0 left-[5px] top-3 w-px bg-oa-border" /> : null}
-          <span
-            aria-hidden="true"
-            className={`absolute left-0 top-1 size-3 rounded-full border-2 ${index === 0 ? "border-oa-primary bg-oa-primary" : "border-oa-border bg-oa-card"}`}
-          />
-          <h4 className="text-[12.5px] font-medium leading-5 text-oa-fg">
-            {week.label}
-            {week.more > 0 ? <span className="font-normal text-oa-muted-fg">{` · ${week.more} more`}</span> : null}
-          </h4>
-          <ul className="mt-1.5 flex flex-col gap-2">
-            {week.items.map((item) => (
-              <EventCard key={item.id} item={item} />
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ol>
+    <>
+      {anchor}
+      <ol aria-label={`What changed on ${ticker}, newest first`}>
+        {shown.map((day) => (
+          <li key={day.key} className="grid gap-x-[13px] gap-y-1 border-b border-oa-border py-4 last:border-b-0 sm:grid-cols-[88px_minmax(0,1fr)]">
+            <p className="text-[13px] leading-[21px] text-oa-muted-fg">{day.label}</p>
+            <ul className="flex min-w-0 flex-col gap-3.5">
+              {day.items.map((item) => (
+                <Story key={item.id} item={item} id={item.id === filingId ? FILING_ANCHOR : undefined} />
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      {total > FIRST_ITEMS ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="mt-1 inline-flex min-h-9 items-center text-[13px] font-medium text-oa-primary outline-none hover:underline focus-visible:underline"
+        >
+          {open ? "Show less" : `Show ${total - FIRST_ITEMS} more`}
+        </button>
+      ) : null}
+      {/* Only once the whole list is on screen, so the two counts are never read as one. */}
+      {more > 0 && (open || total <= FIRST_ITEMS) ? (
+        <p className="mt-1 text-[13px] leading-5 text-oa-muted-fg">
+          {more} smaller {more === 1 ? "story" : "stories"} not listed.{" "}
+          {newsHref ? (
+            <AppLink href={newsHref} className="font-medium text-oa-primary outline-none hover:underline focus-visible:underline">
+              See the news
+            </AppLink>
+          ) : null}
+        </p>
+      ) : null}
+    </>
   );
 }

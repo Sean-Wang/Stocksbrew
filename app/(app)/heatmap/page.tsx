@@ -100,7 +100,7 @@ export default async function HeatmapPage() {
         <>
           {/* Below lg the scale is not in the head: it sits right above the map, before the colours need reading. */}
           <HeatScale className="mb-2 px-2 lg:hidden" />
-          <section aria-label="Heat map" className="oa-surface border border-oa-border bg-oa-card p-1 sm:p-1.5">
+          <section aria-label="Heat map" className="max-sm:mx-2">
             {/* The wrappers carry the breakpoints: the maps' own display rules would win over a class on them. */}
             <div className="max-md:hidden">
               <HeatMapWide layout={wide} noMove={noMove} />
@@ -109,17 +109,17 @@ export default async function HeatmapPage() {
               <HeatMapStack layout={phone} noMove={noMove} />
             </div>
           </section>
-          <section aria-labelledby="by-sector" className="mt-8">
-            <h2 id="by-sector" className="px-2 text-[17px] font-semibold text-oa-fg sm:px-0">
+          <section aria-labelledby="by-sector" className="mt-10">
+            <h2 id="by-sector" className="px-2 text-[20px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:px-0 sm:text-[22px]">
               How each sector moved {when}
             </h2>
             {summary.length ? <p className="mt-1 max-w-3xl text-pretty px-2 text-[14.5px] leading-6 text-oa-muted-fg sm:px-0">{summary.join(" ")}</p> : null}
-            <div className="mt-3">
+            <div className="mt-5">
               <SectorCards sectors={sectors} live={live} />
             </div>
             <p className="mt-3 flex justify-end px-2 text-[13px] sm:px-0">
               <Link prefetch={false} href="/sectors" className="rounded font-medium text-oa-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring">
-                Every sector over a month and a year →
+                Every sector over a month and a year
               </Link>
             </p>
           </section>

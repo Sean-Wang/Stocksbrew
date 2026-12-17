@@ -92,7 +92,7 @@ export default async function StrategyPage({ params }: { params: { slug: string 
               </span>
               <Link
                 href={backtesterHref}
-                className="hidden h-9 items-center rounded-lg bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg hover:bg-oa-accent sm:inline-flex"
+                className="oa-btn-outline hidden h-9 items-center rounded-lg px-3 text-sm font-medium sm:inline-flex"
               >
                 Open in backtester
               </Link>
@@ -100,8 +100,8 @@ export default async function StrategyPage({ params }: { params: { slug: string 
           }
         />
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="flex min-w-0 flex-col gap-8">
             {test ? (
               <>
                 {/* The lead: three numbers, then the curve they come from. */}
@@ -115,13 +115,13 @@ export default async function StrategyPage({ params }: { params: { slug: string 
                   start={test.period.start}
                   end={test.period.end}
                 >
-                  <div className="border-t border-oa-border px-4 py-3">
+                  <div className="border-t border-oa-border px-2 pt-4 sm:px-0">
                     <EquityChart curve={test.curve} strategyLabel={strategy.name} benchmarkLabel="S&P 500 fund (SPY)" />
                   </div>
                   {/* Phone: the actions sit under the result, so the numbers come first. */}
-                  <div className="flex flex-wrap items-start gap-2 border-t border-oa-border px-4 py-3 sm:hidden">
+                  <div className="flex flex-wrap items-start gap-2 px-2 pt-4 sm:hidden">
                     <TrackStrategyButton slug={strategy.slug} initialTracked={isTracked} canFollow={can("followed_strategies", viewer.plan)} />
-                    <Link href={backtesterHref} className="inline-flex h-10 items-center rounded-lg bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg">
+                    <Link href={backtesterHref} className="oa-btn-outline inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium">
                       Open in backtester
                     </Link>
                     {noteLocked ? <RebalanceNoteLock className="basis-full" /> : null}
@@ -139,15 +139,15 @@ export default async function StrategyPage({ params }: { params: { slug: string 
                 />
               </>
             ) : (
-              <section className="oa-surface border border-oa-border bg-oa-card px-4 py-4">
-                <h2 className="oa-label">No backtest</h2>
+              <section className="border-y border-oa-border px-2 py-5 sm:px-0">
+                <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]">No backtest</h2>
                 <p className="mt-1 max-w-[70ch] text-[14px] leading-[22px] text-oa-muted-fg">
                   These rules read company financials. We only hold today&apos;s figures, so running the rules over the past would use numbers nobody
                   had at the time. We would rather show nothing than a test that cheats.
                 </p>
                 <div className="mt-3 flex flex-wrap items-start gap-2 sm:hidden">
                   <TrackStrategyButton slug={strategy.slug} initialTracked={isTracked} canFollow={can("followed_strategies", viewer.plan)} />
-                  <Link href={backtesterHref} className="inline-flex h-10 items-center rounded-lg bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg">
+                  <Link href={backtesterHref} className="oa-btn-outline inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium">
                     Open in backtester
                   </Link>
                   {noteLocked ? <RebalanceNoteLock className="basis-full" /> : null}
@@ -156,20 +156,21 @@ export default async function StrategyPage({ params }: { params: { slug: string 
             )}
 
             <Panel
+              open
               id="basket"
               title={`Basket held now · ${basket.holdings.length} ${stocks ? "stocks" : basket.holdings.length === 1 ? "fund" : "funds"}`}
               aside={`chosen at the close on ${longDay(basket.as_of)}`}
             >
               {!seesHoldings ? (
-                <div className="p-3">
+                <div className="pt-1">
                   <LockCard feature="strategy_holdings" plan={viewer.plan} trialEligible={viewer.trialEligible} />
                 </div>
               ) : null}
-              {seesHoldings && basket.note ? <p className="border-b border-oa-border bg-oa-bg px-3.5 py-2.5 text-[13.5px] leading-5 text-oa-fg">{basket.note}</p> : null}
+              {seesHoldings && basket.note ? <p className="border-b border-oa-border px-2 pb-3 text-[14px] sm:px-0 leading-5 text-oa-fg">{basket.note}</p> : null}
               {!seesHoldings ? null : basket.holdings.length > 0 ? (
                 <ul className="divide-y divide-oa-border">
                   {basket.holdings.map((holding) => (
-                    <li key={holding.symbol} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-3.5 py-2 hover:bg-oa-accent sm:grid-cols-[5.25rem_minmax(0,10rem)_minmax(0,1fr)_3rem] sm:items-baseline">
+                    <li key={holding.symbol} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-2 py-2.5 sm:px-0 sm:grid-cols-[5.25rem_minmax(0,10rem)_minmax(0,1fr)_3rem] sm:items-baseline">
                       <span className="oa-mono text-[14px] font-medium text-oa-fg sm:order-1">
                         {stocks ? (
                           <Link href={`/stock/${holding.symbol}`} className="inline-flex items-center gap-1.5 align-middle hover:text-oa-primary">
@@ -192,7 +193,7 @@ export default async function StrategyPage({ params }: { params: { slug: string 
                     </li>
                   ))}
                   {basket.cash_weight > 0.0005 ? (
-                    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-3.5 py-2 sm:grid-cols-[5.25rem_minmax(0,10rem)_minmax(0,1fr)_3rem] sm:items-baseline">
+                    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-2 py-2.5 sm:px-0 sm:grid-cols-[5.25rem_minmax(0,10rem)_minmax(0,1fr)_3rem] sm:items-baseline">
                       <span className="oa-mono text-[14px] font-medium text-oa-fg sm:order-1">CASH</span>
                       <span className="oa-mono text-right text-[14px] tabular-nums text-oa-fg sm:order-4">{plainPct(basket.cash_weight)}</span>
                       <span className="hidden sm:order-2 sm:block" />
@@ -203,10 +204,10 @@ export default async function StrategyPage({ params }: { params: { slug: string 
                   ) : null}
                 </ul>
               ) : (
-                <p className="px-3.5 py-4 text-[14px] text-oa-muted-fg">The rules hold cash right now.</p>
+                <p className="px-2 py-4 text-[14px] sm:px-0 text-oa-muted-fg">The rules hold cash right now.</p>
               )}
               {seesHoldings ? (
-              <p className="border-t border-oa-border px-3.5 py-2 text-[12px] leading-5 text-oa-muted-fg">
+              <p className="border-t border-oa-border px-2 pt-2.5 text-[12.5px] leading-5 text-oa-muted-fg sm:px-0">
                 {basket.eligible} of {basket.candidates} candidates passed the rules.
               </p>
               ) : null}
@@ -215,16 +216,16 @@ export default async function StrategyPage({ params }: { params: { slug: string 
             {latestRebalance ? <LatestRebalancePanel record={latestRebalance} seesNames={seesHoldings} /> : null}
 
             {test ? (
-              <Panel id="years" title="Year by year" aside="Backtested">
+              <Panel open id="years" title="Year by year" aside="Backtested" bodyClassName="sm:[&_td:first-child]:pl-0 sm:[&_td:last-child]:pr-0 sm:[&_th:first-child]:pl-0 sm:[&_th:last-child]:pr-0 max-sm:[&_td:first-child]:pl-2 max-sm:[&_th:first-child]:pl-2">
                 <YearTable years={test.years} benchmarkLabel="SPY" />
               </Panel>
             ) : null}
 
             {test && test.recent_rebalances.length > 0 ? (
-              <Panel title="Rebalance history" aside={`last ${test.recent_rebalances.length} of ${test.turnover.rebalances}, backtested`}>
+              <Panel open title="Rebalance history" aside={`last ${test.recent_rebalances.length} of ${test.turnover.rebalances}, backtested`}>
                 <ul className="divide-y divide-oa-border">
                   {test.recent_rebalances.map((item) => (
-                    <li key={item.trade_date} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] gap-x-3 px-3.5 py-2 text-[13px] hover:bg-oa-accent">
+                    <li key={item.trade_date} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] gap-x-3 px-2 py-2.5 text-[13px] sm:px-0">
                       <span className="oa-mono tabular-nums text-oa-fg">{longDay(item.trade_date)}</span>
                       <span className="min-w-0 leading-5">
                         {!seesHoldings && item.trade_date >= recentCutoff ? (
@@ -264,21 +265,22 @@ export default async function StrategyPage({ params }: { params: { slug: string 
 
           <aside className="flex min-w-0 flex-col gap-4">
             <Panel title="The rules">
-              <p className="border-b border-oa-border px-3.5 py-3 text-[14px] leading-[22px] text-oa-fg">{strategy.summary}</p>
+              <p className="border-b border-oa-border px-3.5 pb-3 pt-0.5 text-[14px] leading-[22px] text-oa-fg">{strategy.summary}</p>
               <ol className="divide-y divide-oa-border">
                 {strategy.rules.map((rule, index) => (
                   <li key={rule} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 px-3.5 py-2.5">
-                    <span className="oa-mono pt-px text-[12px] tabular-nums text-oa-primary">{index + 1}</span>
+                    <span className="oa-mono pt-px text-[12px] tabular-nums text-oa-muted-fg">{index + 1}</span>
                     <span className="text-[13.5px] leading-[1.5] text-oa-fg">{rule}</span>
                   </li>
                 ))}
               </ol>
             </Panel>
             {/* One date: the line below says when tracking began once it has, so the aside does not give a second one. */}
-            <Panel title="Live record" aside={liveHasReturn(live) || !live.first_fill_date ? `since ${longDay(live.since)}` : undefined} bodyClassName="px-3.5 py-3">
+            <Panel title="Live record" aside={liveHasReturn(live) || !live.first_fill_date ? `since ${longDay(live.since)}` : undefined} bodyClassName="px-3.5 pb-3.5 pt-0.5">
               {liveHasReturn(live) && live.strategy_return !== null ? (
                 <p className="text-[14px] leading-[22px] text-oa-fg">
-                  <span className={`oa-mono tabular-nums ${toneOf(live.strategy_return)}`}>{signedPct(live.strategy_return, 2)}</span> over{" "}
+                  <span className={`oa-figure mb-1 block text-[26px] leading-8 ${toneOf(live.strategy_return)}`}>{signedPct(live.strategy_return, 2)}</span>
+                  Over{" "}
                   {live.sessions} session{live.sessions === 1 ? "" : "s"} since the first fill on {longDay(live.first_fill_date)}, against{" "}
                   <span className="oa-mono tabular-nums">{signedPct(live.benchmark_return, 2)}</span> for the S&amp;P 500 fund. Far too short to mean
                   anything yet.
@@ -291,7 +293,7 @@ export default async function StrategyPage({ params }: { params: { slug: string 
                 </p>
               )}
             </Panel>
-            <Panel title="Where it goes wrong" bodyClassName="px-3.5 py-3">
+            <Panel title="Where it goes wrong" bodyClassName="px-3.5 pb-3.5 pt-0.5">
               <p className="text-[13.5px] leading-[1.55] text-oa-fg">{strategy.watch_out}</p>
             </Panel>
             <Panel title="Setup and schedule">

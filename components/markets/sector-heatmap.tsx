@@ -65,16 +65,16 @@ function signedPct(value: number | null): string {
 }
 
 /**
- * The tile's background: the app's up or down colour mixed into the card colour, stronger for a bigger move (a 3%
- * day or more is the strongest). Mixed with the card colour rather than drawn see-through, so the text keeps its
+ * The tile's background: the app's up or down colour mixed into the page, stronger for a bigger move (a 3%
+ * day or more is the strongest, at the same 40% as Today's tiles). Mixed rather than drawn see-through, so the text keeps its
  * contrast in light and dark mode.
  */
 function tint(day: number | null): string {
-  if (day === null || !Number.isFinite(day)) return "var(--oa-card)";
+  if (day === null || !Number.isFinite(day)) return "var(--oa-bg)";
   const strength = Math.min(Math.abs(day) / 3, 1);
-  if (Math.abs(day) < 0.005) return "var(--oa-card)";
-  const share = Math.round(8 + strength * 30);
-  return `color-mix(in srgb, var(${day > 0 ? "--signal-bullish" : "--signal-bearish"}) ${share}%, var(--oa-card))`;
+  if (Math.abs(day) < 0.005) return "var(--oa-secondary)";
+  const share = Math.round(12 + strength * 28);
+  return `color-mix(in srgb, var(${day > 0 ? "--signal-bullish" : "--signal-bearish"}) ${share}%, var(--oa-page))`;
 }
 
 /**
@@ -104,7 +104,7 @@ function chipPrice(value: number | null): string {
 
 /** A row of mover chips, centred under the label, each chip a small pill of the card colour (CHIP_H tall). */
 const CHIP_CLASS =
-  "oa-mono flex max-w-full flex-wrap justify-center text-[11px] font-medium leading-4 tabular-nums text-oa-fg [&>span]:inline-flex [&>span]:h-[18px] [&>span]:items-center [&>span]:gap-[3px] [&>span]:whitespace-nowrap [&>span]:rounded [&>span]:bg-[color-mix(in_srgb,var(--oa-card)_78%,transparent)] [&>span]:px-1";
+  "oa-mono flex max-w-full flex-wrap justify-center text-[11px] font-medium leading-4 tabular-nums text-oa-fg [&>span]:inline-flex [&>span]:h-[18px] [&>span]:items-center [&>span]:gap-[3px] [&>span]:whitespace-nowrap [&>span]:rounded [&>span]:bg-[color-mix(in_srgb,var(--oa-page)_82%,transparent)] [&>span]:px-1";
 
 /**
  * The movers that fit whole under a tile's label at the size its layout drew it (the tile's box, less its gap and
@@ -125,7 +125,7 @@ function MoverChips({ movers, size, gap, move }: { movers: readonly SectorMover[
         <span key={mover.ticker} title={`${mover.ticker} ${chipPrice(mover.price)} ${chipPct(mover.pct)}`}>
           <StockLogo ticker={mover.ticker} size={14} />
           {mover.ticker}
-          <span className="font-normal text-oa-muted-fg">{chipPrice(mover.price)}</span>
+          <span className="font-normal text-oa-fg">{chipPrice(mover.price)}</span>
           <span className={mover.pct > 0 ? "text-signal-bullish" : mover.pct < 0 ? "text-signal-bearish" : ""}>{chipPct(mover.pct)}</span>
         </span>
       ))}
@@ -164,6 +164,8 @@ export function SectorHeatmap({
       layouts={layouts}
       gap={gap}
       label={label}
+      // One map with one rounded edge, its tiles square to each other: the hover draws an ink edge and leaves the tint alone.
+      className="overflow-hidden rounded-xl"
       renderTile={(row, size) => {
         const words = wordsOf(row);
         const priced = (row.movers ?? []).filter((mover) => chipPrice(mover.price) !== "");
@@ -175,7 +177,7 @@ export function SectorHeatmap({
             aria-label={`${row.name}, ${words.move === "·" ? "no move yet" : `${words.move} today`}${led}`}
             title={`${row.title ?? row.name} ${words.move}`}
             style={{ background: tint(row.day) }}
-            className={`oa-surface block h-full w-full border border-oa-border outline-none transition-[filter] hover:brightness-[0.97] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] dark:hover:brightness-110 ${tileClass(words)}`}
+            className={`block h-full w-full border border-transparent outline-none transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--oa-fg)] focus-visible:shadow-[inset_0_0_0_2px_var(--oa-fg)] ${tileClass(words)}`}
           >
             <TileLabel icon={<SectorIcon id={row.icon ?? row.id} size={14} />} words={words} moveClassName="text-oa-fg">
               {row.movers?.length ? <MoverChips movers={row.movers} size={size} gap={gap} move={words.move} /> : null}

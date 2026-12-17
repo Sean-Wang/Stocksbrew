@@ -84,7 +84,7 @@ export function ThesisStep({
           type="button"
           onClick={() => (answered.length > 0 ? void save() : onDone(0))}
           disabled={busy}
-          className={`inline-flex min-h-10 items-center text-[13px] text-oa-muted-fg underline underline-offset-2 hover:text-oa-fg ${FOCUS}`}
+          className={`inline-flex min-h-10 items-center text-[13.5px] font-medium text-oa-primary hover:underline ${FOCUS}`}
         >
           {answered.length > 0 ? "Save and stop here" : "Skip this step"}
         </button>
@@ -93,7 +93,7 @@ export function ThesisStep({
       <div className="flex items-center gap-3">
         <StockLogo ticker={stock.ticker} size={32} circle className="shrink-0" />
         <div className="min-w-0">
-          <h3 className="text-pretty text-[19px] font-semibold leading-6 text-oa-fg">Why do you own {stock.ticker}?</h3>
+          <h3 className="text-pretty text-[19px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg">Why do you own {stock.ticker}?</h3>
           {stock.name ? <p className="text-[13px] leading-[18px] text-oa-muted-fg">{stock.name}</p> : null}
         </div>
       </div>
@@ -108,8 +108,8 @@ export function ThesisStep({
               role="radio"
               aria-checked={on}
               onClick={() => set({ kind: on ? null : kind })}
-              className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-[14px] transition-colors ${FOCUS} ${
-                on ? "border-oa-primary bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] font-medium text-oa-fg" : "border-oa-border bg-oa-card text-oa-fg hover:border-oa-fg/30"
+              className={`inline-flex min-h-10 items-center rounded-lg border px-3.5 text-[14px] transition-colors ${FOCUS} ${
+                on ? "border-oa-fg bg-oa-secondary font-semibold text-oa-fg" : "border-oa-border-strong bg-oa-card text-oa-fg hover:bg-oa-accent"
               }`}
             >
               {THESIS_PICKS[kind]}
@@ -126,7 +126,7 @@ export function ThesisStep({
           rows={2}
           onChange={(event) => set({ reason: event.target.value })}
           placeholder={`What would make you sell ${stock.ticker}?`}
-          className={`w-full resize-none rounded border border-oa-border bg-oa-card px-3 py-2 text-[14px] leading-5 text-oa-fg placeholder:text-oa-muted-fg ${FOCUS}`}
+          className={`w-full resize-none rounded-lg border border-oa-border-strong bg-oa-card px-3 py-2 text-[16px] leading-6 text-oa-fg placeholder:text-oa-muted-fg sm:text-[14px] sm:leading-5 ${FOCUS}`}
         />
       </label>
 
@@ -137,7 +137,7 @@ export function ThesisStep({
           type="button"
           disabled={index === 0 || busy}
           onClick={() => setIndex(index - 1)}
-          className={`inline-flex h-10 items-center rounded border border-oa-border px-3 text-[14px] text-oa-fg disabled:opacity-40 ${FOCUS}`}
+          className={`inline-flex h-10 items-center oa-btn-outline rounded-lg px-3 text-[14px] font-medium disabled:opacity-40 ${FOCUS}`}
         >
           Back
         </button>
@@ -147,7 +147,7 @@ export function ThesisStep({
               type="button"
               disabled={busy}
               onClick={() => setIndex(index + 1)}
-              className={`inline-flex h-10 items-center rounded border border-oa-primary bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg hover:brightness-110 ${FOCUS}`}
+              className={`inline-flex h-10 items-center rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg transition-opacity hover:opacity-90 ${FOCUS}`}
             >
               {answer.kind || answer.reason.trim() ? "Next" : "Skip this one"}
             </button>
@@ -156,7 +156,7 @@ export function ThesisStep({
               type="button"
               disabled={busy}
               onClick={save}
-              className={`inline-flex h-10 items-center rounded border border-oa-primary bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg hover:brightness-110 disabled:opacity-60 ${FOCUS}`}
+              className={`inline-flex h-10 items-center rounded-lg bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg transition-opacity hover:opacity-90 disabled:opacity-60 ${FOCUS}`}
             >
               {busy ? "Saving" : answered.length === 0 ? "Finish" : `Save ${answered.length === 1 ? "your reason" : `${answered.length} reasons`}`}
             </button>

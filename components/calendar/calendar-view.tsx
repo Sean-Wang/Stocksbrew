@@ -1,9 +1,8 @@
 import * as React from "react";
 
 import { DataTable, type DataColumn, type DataRow } from "@/components/oa/kit/data-table";
-import { Delta, Empty, FOCUS, NUM, Panel, Tag, Ticker, Verdict, fmtCompact } from "@/components/oa/kit";
-import { SERIES_VARS } from "@/components/backtest/format";
-import { barGeometry } from "@/components/stock-report/fact-bars";
+import { Delta, Empty, FOCUS, NUM, Tag, Ticker, Verdict, fmtCompact } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { KindIcon, type KindIconName } from "@/components/oa/nav-icon";
 import { StockLogo } from "@/components/stock-logo";
 import { shortCompanyName } from "@/lib/plain-copy";
@@ -50,11 +49,11 @@ import { WeekGrid, type WeekCard } from "@/components/calendar/week-grid";
 import { blockHeight, foldDay, stackDays, weekBudget, type DayBlock } from "@/components/calendar/fold-day";
 
 const CHIP =
-  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[14px] transition-colors lg:h-8 " + FOCUS;
-const CHIP_ON = "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg";
-const CHIP_OFF = "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg";
+  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[14px] transition-colors lg:h-8 " + FOCUS;
+const CHIP_ON = "bg-oa-secondary font-semibold text-oa-fg";
+const CHIP_OFF = "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg";
 const NAV_BUTTON =
-  "inline-flex h-10 min-w-10 items-center justify-center rounded-md border border-oa-border bg-oa-card px-2.5 text-[14px] text-oa-fg hover:bg-oa-accent lg:h-8 lg:min-w-8 " +
+  "inline-flex h-10 min-w-10 items-center justify-center rounded-lg border border-oa-border-strong px-2.5 text-[14px] text-oa-fg hover:bg-oa-accent lg:h-8 lg:min-w-8 " +
   FOCUS;
 const SECTION = "oa-caption px-3 pb-1 pt-3";
 /** A section of one kind (economic releases, IPOs) with its kind's icon before the label (owner VISUALS CHECK). */
@@ -90,8 +89,8 @@ export function CalendarControls({
 }) {
   const total = counts.earnings + counts.economic + counts.ipo + counts.dividend;
   return (
-    <div className="mb-3 flex flex-col gap-2">
-      <div className="oa-scroll-fade -mx-2 flex gap-2 overflow-x-auto px-4 pr-9 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-wrap [&::-webkit-scrollbar]:hidden">
+    <div className="mb-4 flex flex-col gap-3">
+      <div className="oa-scroll-fade -mx-2 flex gap-1 overflow-x-auto px-4 pr-9 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-wrap [&::-webkit-scrollbar]:hidden">
         <Link prefetch={false} href={calendarHref(filters, today, { type: null })} aria-current={!filters.type ? "true" : undefined} className={`${CHIP} ${!filters.type ? CHIP_ON : CHIP_OFF}`}>
           All
           <span className={`${NUM} text-[12.5px] text-oa-muted-fg`}>{total}</span>
@@ -187,7 +186,7 @@ function DayStrip({ filters, today, days }: { filters: CalendarFilters; today: s
   const shown = windowDays(filters.center);
   return (
     <div className="lg:hidden">
-      <nav aria-label="Days shown" className="oa-surface grid overflow-hidden border border-oa-border bg-oa-card" style={{ gridTemplateColumns: `2.5rem repeat(${shown.length},minmax(0,1fr)) 2.5rem` }}>
+      <nav aria-label="Days shown" className="grid overflow-hidden border-y border-oa-border" style={{ gridTemplateColumns: `2.5rem repeat(${shown.length},minmax(0,1fr)) 2.5rem` }}>
         <Link prefetch={false} href={calendarHref(filters, today, { center: addDays(filters.center, -7) })} aria-label="A week earlier" className={`flex items-center justify-center text-[15px] text-oa-muted-fg hover:bg-oa-accent ${FOCUS}`}>
           ←
         </Link>
@@ -197,11 +196,11 @@ function DayStrip({ filters, today, days }: { filters: CalendarFilters; today: s
           const past = day < today;
           const label = `${weekdayName(day, true)}, ${fmtShortDay(day)}: ${bucket.total} event${bucket.total === 1 ? "" : "s"}`;
           const look = `flex h-[52px] flex-col items-center justify-center border-l border-oa-border ${
-            isToday ? "shadow-[inset_0_-2px_0_var(--oa-primary)]" : past ? "bg-oa-bg" : ""
+            isToday ? "bg-oa-secondary" : ""
           }`;
           const face = (
             <>
-              <span className={`text-[12.5px] leading-4 ${isToday ? "font-medium text-oa-primary" : "text-oa-muted-fg"}`}>{isToday ? "Today" : weekdayName(day)}</span>
+              <span className={`text-[12.5px] leading-4 ${isToday ? "font-semibold text-oa-fg" : "text-oa-muted-fg"}`}>{isToday ? "Today" : weekdayName(day)}</span>
               <span className={`${NUM} text-[15px] leading-5 ${isToday ? "font-semibold text-oa-fg" : past ? "text-oa-muted-fg" : "font-medium text-oa-fg"}`}>{Number(day.slice(8))}</span>
               <span className={`${NUM} text-[11px] leading-3 text-oa-muted-fg`}>{bucket.total || " "}</span>
             </>
@@ -331,7 +330,7 @@ function LastReport({ item, className = "" }: { item: EarningsItem; className?: 
 
 /**
  * Today's report, one line in the wide column: the ticker, the company, and once reported the result word, the
- * reported figure against the estimate with its bars, and the stock's move; before it, the estimate (said once in the
+ * reported figure against the estimate, and the stock's move; before it, the estimate (said once in the
  * group's heading, so only the number).
  */
 function EarningsLine({ item, quiet, mark }: { item: EarningsItem; quiet: boolean; mark: boolean }) {
@@ -359,14 +358,11 @@ function EarningsLine({ item, quiet, mark }: { item: EarningsItem; quiet: boolea
           <>
             <ResultWord item={item} />
             <span className={`${NUM} inline-flex items-baseline gap-1.5 text-[12.5px] text-oa-muted-fg ${item.reaction ? "max-[420px]:hidden" : ""}`}>
-              <EpsBars actual={item.epsActual} estimate={item.epsEstimate} />
               {fmtEps(item.epsActual)}
-              {/* "expected" is said once, in the group's key over the bars. */}
               {item.epsEstimate !== null ? (
                 <span>
                   {" "}
-                  vs {fmtEps(item.epsEstimate)}
-                  <span className="sr-only"> expected</span>
+                  vs {fmtEps(item.epsEstimate)} est
                 </span>
               ) : null}
             </span>
@@ -414,9 +410,7 @@ function rowName(item: EarningsItem): string {
 function dayRowWeight(item: EarningsItem, past: boolean): number {
   const reported = item.epsActual !== null;
   if (!reported && !past && item.lastReport) return 2.1;
-  // The move on line one, then the bars and "Beat 12%" beside the name: in a narrow column they wrap under it.
-  if (reported && item.reaction !== null && resultWord(item) !== null && hasEpsPair(item.epsActual, item.epsEstimate)) return 2.1;
-  const second = rowName(item) !== "" || (reported && item.reaction !== null && resultWord(item) !== null) || (reported && hasEpsPair(item.epsActual, item.epsEstimate));
+  const second = rowName(item) !== "" || (reported && item.reaction !== null && resultWord(item) !== null);
   return second ? 1.5 : 1;
 }
 
@@ -432,24 +426,17 @@ function DayReportLine({ item, quiet }: { item: EarningsItem; quiet: boolean }) 
   const reported = item.epsActual !== null;
   const name = rowName(item);
   const flat = reported && resultWord(item)?.tone === "flat";
+  // The result in words ("Beat 12%"), with no pair of bars beside it (owner, Dec 3).
   const inLine = flat ? <span className="whitespace-nowrap text-[12.5px] text-oa-muted-fg">In line</span> : null;
   const main = reported ? (
     item.reaction ? <ReactionValue item={item} narrow /> : (inLine ?? <ResultFigure item={item} big />)
   ) : !quiet && item.epsEstimate !== null ? (
     <EstimateValue item={item} />
   ) : null;
-  // Reported against expected as the two small bars (owner rule 4: a beat or miss compares two numbers), beside the
-  // result's words when the move took line one, alone under a "Beat 12%" that did. Keyed once over the day's group.
-  const bars = reported && hasEpsPair(item.epsActual, item.epsEstimate) ? <EpsBars actual={item.epsActual} estimate={item.epsEstimate} className="!w-8" /> : null;
   const side = reported
     ? item.reaction
-      ? (
-          <span className="inline-flex items-center gap-1.5">
-            {bars}
-            {inLine ?? <ResultFigure item={item} />}
-          </span>
-        )
-      : bars
+      ? (inLine ?? <ResultFigure item={item} />)
+      : null
     : !quiet && item.lastReport
       ? <LastReport item={item} className="inline-flex whitespace-nowrap" />
       : null;
@@ -597,7 +584,7 @@ const DAY_MIN = 14;
 const DAY_MAX = 20;
 /** A day card's header (the day and its count, two lines in a narrow column) and the gap under it, in short rows. */
 const DAY_HEAD = 2.2;
-/** A heading's line, and a second line under one (its "Expected profit a share", its bars' key, a wrapped title). */
+/** A heading's line, and a second line under one (its "Expected profit a share", a wrapped title). */
 const HEADING = 1;
 const SUBLINE = 0.6;
 /** The fold counts its own "Show N more" line. */
@@ -622,7 +609,7 @@ function More({ count, href }: { count: number; href: string }) {
 
 /**
  * Every block of a day in order (group headings and rows), each with its rough height in short rows at lg (a heading
- * counts about one, its "Expected profit a share" or bar key a little more), so the fold can cut whatever mix of reports,
+ * counts about one, its "Expected profit a share" a little more), so the fold can cut whatever mix of reports,
  * IPOs and dividends the day has, and the week can fold every day to one height (weekBudget).
  */
 function dayBlocks(bucket: DayBuckets, { today, mark }: { today: string; mark: boolean }): DayBlock[] {
@@ -641,14 +628,6 @@ function dayBlocks(bucket: DayBuckets, { today, mark }: { today: string; mark: b
     const estimates = (list: EarningsItem[]) => list.some((item) => item.epsActual === null && item.epsEstimate !== null);
     // A day that has passed shows no estimates (its rows show results or nothing), so it never says it.
     const sayExpected = !past && estimates(rows) && !sessions.slice(0, sessionIndex).some((earlier) => estimates(bucket.earnings[earlier]));
-    // The reported-vs-expected bars' key, once over the first group that draws them: today's wide rows and every other
-    // day's two-line rows alike (judge92: a "Beat 64%" with no picture). Only today's wide row hides its bars beside a
-    // move on a small phone.
-    const paired = (list: EarningsItem[]) => list.filter((item) => hasEpsPair(item.epsActual, item.epsEstimate));
-    const sayKey = paired(rows).length > 0 && !sessions.slice(0, sessionIndex).some((earlier) => paired(bucket.earnings[earlier]).length > 0);
-    // Shown on a small phone when any row of the day keeps its bars there (today's row beside a move hides them).
-    const keyAlways = !isToday || sessions.some((each) => paired(bucket.earnings[each]).some((item) => !item.reaction));
-    const keyClass = keyAlways ? "" : "max-[420px]:hidden";
     blocks.push({
       node: (
         <h3 key={`${session}-h`} title={sayExpected && !isToday ? "The figures are the expected profit a share" : undefined} className={`${SECTION} flex items-baseline justify-between gap-2`}>
@@ -667,19 +646,18 @@ function dayBlocks(bucket: DayBuckets, { today, mark }: { today: string; mark: b
             {/* A narrow desktop column has no room for it beside the count (it wrapped the heading to three lines): there
                 it is the heading's hover title, and the figures carry the words for screen readers. */}
             {sayExpected ? <span className={`block font-normal ${isToday ? "" : "lg:hidden"}`}>Expected profit a share</span> : null}
-            {sayKey ? <EpsKey className={`mt-0.5 flex flex-wrap gap-y-0.5 ${keyClass}`} /> : null}
           </span>
           <span className={`${NUM} shrink-0`}>{rows.length}</span>
         </h3>
       ),
       weight: 0,
-      // Its own line, plus "Expected profit a share" under it (today's wide column only, at lg) and the bars' key.
-      height: HEADING + (sayExpected && isToday ? SUBLINE : 0) + (sayKey ? SUBLINE : 0),
+      // Its own line, plus "Expected profit a share" under it (today's wide column only, at lg).
+      height: HEADING + (sayExpected && isToday ? SUBLINE : 0),
     });
     for (const item of rows) {
       blocks.push(
         isToday
-          ? // Today's wide row wraps to a second line once it carries the result bars or the last report.
+          ? // Today's wide row wraps to a second line once it carries the result or the last report.
             { node: <EarningsLine key={item.id} item={item} quiet={past} mark={mark} />, weight: item.epsActual !== null || (!past && item.lastReport) ? 1.5 : 1 }
           : { node: <DayReportLine key={item.id} item={item} quiet={past} />, weight: dayRowWeight(item, past) },
       );
@@ -737,13 +715,11 @@ function dayCard({ bucket, today, filters, blocks, budget }: { bucket: DayBucket
       <AppLink
         href={dayHref}
         title={`${weekdayName(bucket.day, true)}, ${fmtShortDay(bucket.day)}`}
-        className={`flex min-h-10 flex-wrap items-center justify-between gap-x-2 border-b border-oa-border px-3 py-2 hover:bg-oa-accent ${FOCUS} ${
-          past || isToday ? "" : "bg-oa-bg"
-        }`}
+        className={`flex min-h-10 flex-wrap items-center justify-between gap-x-2 border-b border-oa-border px-3 py-2 hover:bg-oa-accent ${FOCUS}`}
       >
-        {/* Today is said in its own words and colour, not with a coloured edge on the column (owner rule 6). */}
+        {/* Today is said in its own words and size, not with a coloured edge on the column (owner rule 6). */}
         <span className="flex items-baseline gap-2 whitespace-nowrap">
-          <span className={isToday ? "text-[15px] font-semibold text-oa-primary" : `text-[14px] font-medium ${past ? "text-oa-muted-fg" : "text-oa-fg"}`}>
+          <span className={isToday ? "text-[17px] font-semibold tracking-[-0.02em] text-oa-fg" : `text-[15px] font-semibold ${past ? "text-oa-muted-fg" : "text-oa-fg"}`}>
             {near ?? weekdayName(bucket.day)}
           </span>
           {near ? null : <span className={`${NUM} text-[12.5px] text-oa-muted-fg`}>{fmtShortDay(bucket.day)}</span>}
@@ -781,7 +757,7 @@ function dayCard({ bucket, today, filters, blocks, budget }: { bucket: DayBucket
     label: `${weekdayName(bucket.day, true)}, ${fmtShortDay(bucket.day)}`,
     // Each day is its own card. On a phone today comes first, then the page's slot after it (WeekGrid `phoneSlot`), the
     // days to come, and the past days last.
-    className: past ? "order-4 bg-oa-bg" : bucket.day === today ? "order-1 bg-oa-card" : "order-3 bg-oa-card",
+    className: past ? "order-4 border-oa-border" : bucket.day === today ? "order-1 border-oa-border-strong" : "order-3 border-oa-border",
     head,
     blocks: blocks.map((block, index) => ({ key: blockKey(block.node, index), node: block.node, row: block.weight > 0 })),
     ssrCut: foldDay(blocks, budget, FOLD_HEIGHTS).shown.length,
@@ -894,11 +870,11 @@ export function WeekView({
 /* ── Month ─────────────────────────────────────────────────────────────── */
 
 const HEAT = [
-  "bg-oa-card",
-  "bg-[color-mix(in_srgb,var(--oa-primary)_7%,var(--oa-card))]",
-  "bg-[color-mix(in_srgb,var(--oa-primary)_15%,var(--oa-card))]",
-  "bg-[color-mix(in_srgb,var(--oa-primary)_25%,var(--oa-card))]",
-  "bg-[color-mix(in_srgb,var(--oa-primary)_38%,var(--oa-card))]",
+  "bg-transparent",
+  "bg-[color-mix(in_srgb,var(--oa-fg)_3%,transparent)]",
+  "bg-[color-mix(in_srgb,var(--oa-fg)_6%,transparent)]",
+  "bg-[color-mix(in_srgb,var(--oa-fg)_10%,transparent)]",
+  "bg-[color-mix(in_srgb,var(--oa-fg)_15%,transparent)]",
 ];
 
 export function MonthView({ days, filters, today }: { days: Map<string, DayBuckets>; filters: CalendarFilters; today: string }) {
@@ -906,8 +882,8 @@ export function MonthView({ days, filters, today }: { days: Map<string, DayBucke
   const inMonth = weeks.flat().filter((cell) => cell.inMonth);
   const max = Math.max(0, ...inMonth.map((cell) => days.get(cell.day)?.total ?? 0));
   return (
-    <Panel flush>
-      <div className="grid grid-cols-5 border-b border-oa-border bg-oa-bg">
+    <Panel>
+      <div className="grid grid-cols-5 border-b border-oa-border">
         {["Mon", "Tue", "Wed", "Thu", "Fri"].map((name) => (
           <div key={name} className="oa-caption px-2 py-1.5 sm:px-3">
             {name}
@@ -935,7 +911,7 @@ export function MonthView({ days, filters, today }: { days: Map<string, DayBucke
                 <span className="flex items-baseline justify-between gap-1">
                   <span
                     className={`${NUM} text-[12.5px] ${
-                      isToday ? "rounded bg-oa-fg px-1 font-medium text-oa-page" : cell.inMonth ? "font-medium text-oa-fg" : "text-oa-muted-fg"
+                      isToday ? "rounded-md bg-oa-fg px-1.5 font-semibold text-oa-page" : cell.inMonth ? "font-medium text-oa-fg" : "text-oa-muted-fg"
                     }`}
                   >
                     {Number(cell.day.slice(8))}
@@ -948,17 +924,17 @@ export function MonthView({ days, filters, today }: { days: Map<string, DayBucke
                   ) : null}
                 </span>
                 {releases.map((item) => (
-                  <span key={item.id} className="truncate text-[11.5px] font-medium leading-4 text-oa-primary">
+                  <span key={item.id} className="truncate text-[12px] font-semibold leading-4 text-oa-fg">
                     {item.title.replace(" (FOMC)", "").replace(" inflation", "")}
                   </span>
                 ))}
                 {top.length ? (
-                  <span className={`${NUM} flex flex-col text-[11.5px] leading-4 text-oa-fg sm:flex-row sm:flex-wrap sm:gap-x-1.5`}>
+                  <span className={`${NUM} flex flex-col text-[12px] leading-4 text-oa-fg sm:flex-row sm:flex-wrap sm:gap-x-1.5`}>
                     {top.map((item, index) => (
                       <span key={item.id} className={`min-w-0 items-center gap-0.5 sm:gap-1 ${index > 1 ? "hidden sm:inline-flex" : "inline-flex"}`}>
                         {/* Logo and ticker on a phone too (council, Nov 12): a smaller logo and a long ticker cut with "…". */}
                         <StockLogo ticker={item.ticker} size={12} atOnce className="max-sm:!size-[11px]" />
-                        <span className="min-w-0 truncate max-sm:text-[10.5px]">{item.ticker}</span>
+                        <span className="min-w-0 truncate max-sm:text-[11px]">{item.ticker}</span>
                       </span>
                     ))}
                   </span>
@@ -978,7 +954,7 @@ export function MonthView({ days, filters, today }: { days: Map<string, DayBucke
           })}
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-oa-border px-3 py-2 text-[12px] text-oa-muted-fg">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-oa-border py-2.5 text-[13px] text-oa-muted-fg">
         <span className="flex items-center gap-1.5">
           Quieter
           {HEAT.map((cls, index) => (
@@ -986,70 +962,14 @@ export function MonthView({ days, filters, today }: { days: Map<string, DayBucke
           ))}
           Busier
         </span>
-        <span>Shade is the day&apos;s event count against the busiest day of the month. Names are the largest companies reporting. Pick a day to open it.</span>
       </div>
     </Panel>
   );
 }
 
-/**
- * Reported profit a share against the estimate as two short bars on one signed scale with one marked zero (judges,
- * sweep 87): copper the result, teal the estimate, as in every other "this vs that" bar, keyed once per section
- * (EpsKey). A loss runs left of zero. Nothing without both figures; the figures themselves sit beside it.
- */
-export function EpsBars({ actual, estimate, className = "" }: { actual: number | null; estimate: number | null; className?: string }) {
-  if (!hasEpsPair(actual, estimate)) return null;
-  // One signed scale for both, from one zero (council, sweep 87): a loss of $0.61 runs further left than one of $0.13.
-  const geometry = barGeometry([actual!, estimate!]);
-  return (
-    <span aria-hidden="true" className={`${SERIES_VARS} relative inline-flex w-14 shrink-0 flex-col justify-center gap-[3px] self-center ${className}`}>
-      {(["bg-[var(--series-a)]", "bg-[var(--series-b)]"] as const).map((fill, index) => {
-        const bar = geometry.bars[index]!;
-        // A small figure still shows a sliver, grown away from the zero so it never crosses it; with no room on its side
-        // of the zero (a cent's profit beside a dollar's loss), a dot at the zero says it is there.
-        const room = bar.negative ? geometry.zero : 100 - geometry.zero;
-        const width = Math.min(Math.max(bar.width, 4), room);
-        const left = bar.negative ? geometry.zero - width : geometry.zero;
-        return (
-          <span key={fill} className="relative block h-1.5 rounded-full bg-oa-bg">
-            {bar.width > 0 && width >= 4 ? (
-              <span className={`absolute inset-y-0 ${bar.negative ? "rounded-l-full" : "rounded-r-full"} ${fill}`} style={{ left: `${left}%`, width: `${width}%` }} />
-            ) : bar.width > 0 ? (
-              <span className={`absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${fill}`} style={{ left: `${geometry.zero}%` }} />
-            ) : null}
-          </span>
-        );
-      })}
-      {/* The zero, marked through both bars: at the right end when both are losses, the left when both are profits. */}
-      <span className="absolute -bottom-1 -top-1 w-px -translate-x-1/2 bg-oa-muted-fg" style={{ left: `${geometry.zero}%` }} />
-    </span>
-  );
-}
-
-function hasEpsPair(actual: number | null, estimate: number | null): boolean {
-  return actual !== null && estimate !== null && Number.isFinite(actual) && Number.isFinite(estimate);
-}
-
-/** The copper and teal pair's key, said once per section (council, sweep 87), never on a row. */
-function EpsKey({ className = "" }: { className?: string }) {
-  return (
-    // The bars it explains are hidden from screen readers (the figures beside them say it), so the key is too.
-    <span aria-hidden="true" className={`${SERIES_VARS} inline-flex items-center gap-2.5 whitespace-nowrap text-[11.5px] font-normal normal-case tracking-normal text-oa-muted-fg ${className}`}>
-      <span className="inline-flex items-center gap-1">
-        <span aria-hidden="true" className="inline-block h-1.5 w-3 rounded-full bg-[var(--series-a)]" />
-        Reported
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <span aria-hidden="true" className="inline-block h-1.5 w-3 rounded-full bg-[var(--series-b)]" />
-        Expected
-      </span>
-    </span>
-  );
-}
-
 /* ── List ──────────────────────────────────────────────────────────────── */
 
-/** The list's columns. The bars' key sits in the day's header (ListDay), not here, so the table keeps its width. */
+/** The list's columns. */
 const EARNINGS_COLUMNS: DataColumn[] = [
   { id: "ticker", label: "Company" },
   { id: "when", label: "When", hideOnMobile: true },
@@ -1082,10 +1002,7 @@ function earningsRows(items: EarningsItem[], mark: boolean): DataRow[] {
       </span>,
       <span key="e" className={`${NUM} ${item.epsEstimate === null ? "text-oa-muted-fg" : "text-oa-fg"}`}>{fmtEps(item.epsEstimate) || "n/a"}</span>,
       item.epsActual !== null ? (
-        <span key="a" className={`${NUM} inline-flex items-center justify-end gap-2 text-oa-fg`}>
-          <EpsBars actual={item.epsActual} estimate={item.epsEstimate} className="max-sm:hidden" />
-          {fmtEps(item.epsActual)}
-        </span>
+        <span key="a" className={`${NUM} text-oa-fg`}>{fmtEps(item.epsActual)}</span>
       ) : (
         <span key="a" className="text-[12.5px] text-oa-muted-fg">
           not yet
@@ -1112,8 +1029,6 @@ function earningsRows(items: EarningsItem[], mark: boolean): DataRow[] {
 function ListDay({ bucket, today, single, filters, mark }: { bucket: DayBuckets; today: string; single: boolean; filters: CalendarFilters; mark: boolean }) {
   const earnings = [...bucket.earnings.bmo, ...bucket.earnings.amc, ...bucket.earnings.unknown];
   const others = bucket.economic.length + bucket.ipos.length + bucket.dividends.length;
-  // The reported-vs-expected bars' key, once for the day's table, beside its count (the bars show from sm).
-  const bars = earnings.some((item) => hasEpsPair(item.epsActual, item.epsEstimate));
   return (
     <Panel
       flush
@@ -1124,14 +1039,11 @@ function ListDay({ bucket, today, single, filters, mark }: { bucket: DayBuckets;
         </Link>
       }
       right={
-        <span className="flex items-center gap-4">
-          {bars ? <EpsKey className="max-sm:hidden" /> : null}
-          <span className={NUM}>{bucket.total}</span>
-        </span>
+        <span className={NUM}>{bucket.total}</span>
       }
     >
       {others ? (
-        <div className="grid border-b border-oa-border last:border-b-0 sm:grid-cols-3">
+        <div className="grid border-b border-oa-border px-1 last:border-b-0 sm:grid-cols-3">
           {bucket.economic.length ? (
             <div className="min-w-0 border-b border-oa-border pb-1.5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
               <h3 className={SECTION_KIND}><KindIcon name={TYPE_ICON.economic} className="size-3.5" />Economic</h3>
@@ -1186,7 +1098,7 @@ export function ListView({ days, filters, today, markPreRead }: { days: Map<stri
     );
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       {ordered.map((bucket) => (
         <ListDay key={bucket.day} bucket={bucket} today={today} single={Boolean(filters.day)} filters={filters} mark={markPreRead} />
       ))}

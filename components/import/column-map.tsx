@@ -84,7 +84,7 @@ export function ColumnMap({
         <button
           type="submit"
           disabled={!ready || busy}
-          className={`inline-flex h-10 items-center gap-2 rounded border border-oa-primary bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
+          className={`inline-flex h-10 items-center gap-2 rounded-lg border border-oa-action bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
         >
           {busy ? "Reading" : "Read the file"}
         </button>
@@ -92,7 +92,7 @@ export function ColumnMap({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className={`inline-flex h-10 items-center rounded border border-oa-border bg-oa-card px-3.5 text-[14px] text-oa-fg hover:border-oa-fg/30 disabled:opacity-60 ${FOCUS}`}
+          className={`inline-flex h-10 items-center rounded-lg border border-oa-border-strong bg-oa-card px-3.5 text-[14px] text-oa-fg hover:border-oa-fg/30 disabled:opacity-60 ${FOCUS}`}
         >
           Use another file
         </button>

@@ -14,13 +14,13 @@ import { Box, GroupHead } from "./parts";
 
 const DOT: Record<OpsStatus, string> = {
   ok: "bg-signal-bullish",
-  warn: "bg-amber-500",
+  warn: "bg-oa-label",
   fail: "bg-signal-bearish",
   unknown: "bg-oa-muted-fg/40",
 };
 const TEXT: Record<OpsStatus, string> = {
   ok: "text-signal-bullish",
-  warn: "text-amber-700 dark:text-amber-400",
+  warn: "text-oa-label",
   fail: "text-signal-bearish",
   unknown: "text-oa-muted-fg",
 };
@@ -139,7 +139,7 @@ export function SystemDashboard({ data, now }: { data: OpsHealth; now: number })
   return (
     <div className="flex flex-col gap-3">
       {stale ? (
-        <p className="oa-surface border border-amber-500/40 bg-oa-card px-3 py-2 text-[13.5px] text-amber-700 sm:px-4 dark:text-amber-400">
+        <p className="oa-surface border border-oa-label/40 bg-oa-card px-3 py-2 text-[13.5px] text-oa-label sm:px-4">
           The checks stopped {ago(latest.generated_at, now)}. Everything below is from then.
         </p>
       ) : null}

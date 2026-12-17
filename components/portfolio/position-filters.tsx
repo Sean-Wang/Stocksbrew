@@ -111,7 +111,7 @@ export function PositionFilterBar({
   const on = summary(filters, options);
   return (
     <>
-      <div className="sticky top-[52px] z-20 -mx-2 border-b border-oa-border bg-oa-page px-2 py-1.5 sm:-mx-6 sm:px-6 md:static md:mx-0 md:border-b-0 md:bg-transparent md:px-0 md:py-0">
+      <div className="sticky top-[var(--oa-bar-h,52px)] z-20 -mx-2 border-b border-oa-border bg-oa-page px-2 py-1.5 sm:-mx-6 sm:px-6 md:static md:mx-0 md:border-b-0 md:bg-transparent md:px-0 md:py-0">
         <div className="flex min-h-8 items-center gap-2">
           <button
             type="button"

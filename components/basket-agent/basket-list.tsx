@@ -6,8 +6,7 @@ import { capitalize, dayWords } from "@/lib/day-words";
 
 import { NUM } from "./parts";
 
-const LINK =
-  "inline-flex h-8 items-center rounded-lg border border-oa-border bg-oa-secondary px-3 text-sm font-medium text-oa-secondary-fg hover:bg-[color-mix(in_srgb,var(--oa-secondary)_95%,var(--ink))]";
+const LINK = "oa-btn-outline inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[13.5px] font-medium transition-colors sm:h-8";
 
 /** What the latest check found, as one figure: "1 broken", "2 weaker", "all hold". */
 function figureOf(
@@ -25,7 +24,7 @@ function figureOf(
   if (broken > 0)
     return { text: `${broken} to drop`, tone: "text-signal-bearish" };
   if (run.changes.length > 0)
-    return { text: `${run.changes.length} to add`, tone: "text-oa-primary" };
+    return { text: `${run.changes.length} to add`, tone: "text-oa-fg" };
   if (weaker > 0) return { text: `${weaker} weaker`, tone: "text-oa-fg" };
   return { text: "all hold", tone: "text-oa-muted-fg" };
 }
@@ -57,16 +56,16 @@ export function BasketList({
   return (
     <section
       aria-labelledby="idea-baskets"
-      className="oa-surface mt-4 min-w-0 overflow-hidden border border-oa-border bg-oa-card"
+      className="mt-10 min-w-0"
     >
-      <div className="flex min-h-11 items-center justify-between gap-3 border-b border-oa-border px-4 py-2">
+      <div className="flex items-center justify-between gap-3 px-2 pb-3 sm:px-0">
         <h2
           id="idea-baskets"
-          className="flex items-baseline gap-2 text-[16px] font-semibold text-oa-fg"
+          className="flex items-baseline gap-2 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]"
         >
           Idea baskets
           {baskets.length > 0 ? (
-            <span className={`${NUM} text-[14px] text-oa-primary`}>
+            <span className={`${NUM} text-[14px] font-medium tracking-normal text-oa-muted-fg`}>
               {baskets.length}
             </span>
           ) : null}
@@ -76,18 +75,18 @@ export function BasketList({
         </Link>
       </div>
       {baskets.length === 0 ? (
-        <p className="px-4 py-3 text-[14px] leading-5 text-oa-muted-fg">
+        <p className="border-t border-oa-border px-2 pt-3 text-[14.5px] leading-[21px] text-oa-muted-fg sm:px-0">
           Turn an idea into a basket your agent checks every market day.
         </p>
       ) : (
-        <ul className="divide-y divide-oa-border">
+        <ul className="divide-y divide-oa-border border-y border-oa-border">
           {baskets.map((basket) => {
             const run = latest.get(basket.id) ?? null;
             const figure = figureOf(run);
             return (
               <li
                 key={basket.id}
-                className="relative flex min-w-0 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-oa-accent"
+                className="relative flex min-w-0 items-center gap-3 px-2 py-3 transition-colors hover:bg-oa-accent"
               >
                 <span className="flex shrink-0 -space-x-1.5">
                   {basket.lines.slice(0, 4).map((line) => (
@@ -102,7 +101,7 @@ export function BasketList({
                   <Link
                     prefetch={false}
                     href={`/agents/baskets/${encodeURIComponent(basket.id)}`}
-                    className="block truncate text-[14.5px] font-medium text-oa-fg after:absolute after:inset-0"
+                    className="block truncate text-[15px] font-semibold tracking-[-0.01em] text-oa-fg after:absolute after:inset-0"
                   >
                     {basket.name}
                   </Link>

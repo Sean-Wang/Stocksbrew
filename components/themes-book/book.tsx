@@ -83,7 +83,7 @@ const BOOK_GRID = "lg:grid-cols-[13.5rem_minmax(0,1fr)_11rem]";
 /** Desktop column heads for the book, said once so each line does not repeat them. */
 export function BookHead() {
   return (
-    <div className={`oa-caption hidden h-9 items-center gap-x-5 border-b border-oa-border bg-oa-bg px-4 lg:grid ${BOOK_GRID}`}>
+    <div className={`oa-caption hidden h-9 items-center gap-x-5 border-b border-oa-border px-2 lg:grid ${BOOK_GRID}`}>
       <span>Stock and our call</span>
       <span>Why it's here, and what would break it</span>
       <span className="text-right">Price, 1M, YTD</span>
@@ -101,7 +101,7 @@ export function BookLine({ line, index, scales }: { line: BasketLine; index: num
   const row = line.row;
   return (
     <li
-      className={`relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 border-b border-oa-border px-4 py-3 transition-colors last:border-b-0 hover:bg-oa-accent [grid-template-areas:'stock_nums'_'line_line'] lg:items-center lg:[grid-template-areas:'stock_line_nums'] ${BOOK_GRID}`}
+      className={`relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 border-b border-oa-border px-2 py-3.5 transition-colors last:border-b-0 hover:bg-oa-accent [grid-template-areas:'stock_nums'_'line_line'] lg:items-center lg:[grid-template-areas:'stock_line_nums'] ${BOOK_GRID}`}
     >
       <div className="min-w-0 [grid-area:stock]">
         <div className="flex items-center gap-2">

@@ -95,7 +95,7 @@ export function VisitorsChart({ points }: { points: Point[] }) {
       </svg>
       {active && hover != null ? (
         <div
-          className="pointer-events-none absolute top-1 z-10 min-w-[8.5rem] rounded-md border border-oa-border bg-oa-card px-2.5 py-1.5 text-[12.5px] shadow-sm"
+          className="pointer-events-none absolute top-1 z-10 min-w-[8.5rem] rounded-lg border border-oa-border-strong bg-oa-raised px-2.5 py-1.5 text-[12.5px] shadow-sm"
           style={{ left: `${(x(hover) / W) * 100}%`, transform: `translateX(${hover > points.length / 2 ? "calc(-100% - 10px)" : "10px"})` }}
         >
           <div className="font-medium text-oa-fg">{pointLabel(active.label)}</div>

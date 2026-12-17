@@ -45,11 +45,11 @@ export function ExampleUpsell({ surface, what }: { surface: string; what: string
   return (
     <section aria-label={`Get ${what} for your stocks`} className="oa-surface overflow-hidden border border-oa-border bg-oa-card" data-surface={surface}>
       <div className="border-b border-oa-border px-4 py-3.5 sm:px-5">
-        <h2 className="text-[18px] font-semibold leading-6 text-oa-fg">{`Get ${what} for your own stocks`}</h2>
+        <h2 className="oa-label">{`Get ${what} for your own stocks`}</h2>
       </div>
       <div className="grid gap-px bg-oa-border md:grid-cols-2">
         <div className="flex flex-col gap-3 bg-oa-card px-4 py-4 sm:px-5">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-oa-muted-fg">Free</p>
+          <p className="text-[15px] font-semibold leading-5 text-oa-fg">Free</p>
           <ul className="flex flex-col gap-1.5">
             {[`Your briefing every morning`, `Buy and sell zones on ${FREE_COVERED_WORD} stocks`, "Alerts when they move"].map(tick)}
           </ul>
@@ -57,8 +57,8 @@ export function ExampleUpsell({ surface, what }: { surface: string; what: string
             Start free
           </OaButton>
         </div>
-        <div className="flex flex-col gap-3 bg-[color-mix(in_srgb,var(--oa-primary)_5%,var(--oa-card))] px-4 py-4 sm:px-5">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-oa-primary">{`Pro · $${US_PRO_MONTHLY} a month`}</p>
+        <div className="flex flex-col gap-3 bg-oa-card px-4 py-4 sm:px-5">
+          <p className="text-[15px] font-semibold leading-5 text-oa-fg">{`Pro · $${US_PRO_MONTHLY} a month`}</p>
           <ul className="flex flex-col gap-1.5">
             {["Zones and the full report on every stock", "Who is buying and selling", "Agents that watch news and filings"].map(tick)}
           </ul>

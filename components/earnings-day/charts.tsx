@@ -40,7 +40,7 @@ export function EpsBars({ estimate, actual, tone, label = "EPS" }: { estimate: n
         return (
           <g key={row.name}>
             <title>{`${row.name}: ${fmtEps(row.value)} a share`}</title>
-            <text x={0} y={y + BAR_H - 3} className="fill-[var(--oa-muted-fg)] text-[11px]" style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}>
+            <text x={0} y={y + BAR_H - 3} className="fill-[var(--oa-muted-fg)] text-[11px]">
               {row.name}
             </text>
             <rect x={x} y={y} width={length} height={BAR_H} rx={4} fill={row.fill} opacity={row.opacity} />
@@ -49,7 +49,6 @@ export function EpsBars({ estimate, actual, tone, label = "EPS" }: { estimate: n
               y={y + BAR_H - 3}
               textAnchor={row.value < 0 ? "end" : "start"}
               className="fill-[var(--oa-fg)] text-[12.5px] font-medium tabular-nums"
-              style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}
             >
               {fmtEps(row.value)}
             </text>
@@ -90,10 +89,10 @@ export function ReactionStrip({
         <g>
           <title>{`Usual earnings move: ${typical.toFixed(1)}% either way (median of the last ${history.length} reports)`}</title>
           <rect x={x(-typical)} y={18} width={x(typical) - x(-typical)} height={30} rx={4} fill="var(--oa-muted-fg)" opacity={0.13} />
-          <text x={x(-typical)} y={13} textAnchor="middle" className="fill-[var(--oa-muted-fg)] text-[11.5px] tabular-nums" style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}>
+          <text x={x(-typical)} y={13} textAnchor="middle" className="fill-[var(--oa-muted-fg)] text-[11.5px] tabular-nums">
             −{typical.toFixed(1)}%
           </text>
-          <text x={x(typical)} y={13} textAnchor="middle" className="fill-[var(--oa-muted-fg)] text-[11.5px] tabular-nums" style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}>
+          <text x={x(typical)} y={13} textAnchor="middle" className="fill-[var(--oa-muted-fg)] text-[11.5px] tabular-nums">
             +{typical.toFixed(1)}%
           </text>
         </g>
@@ -119,11 +118,11 @@ export function ReactionStrip({
         />
       </g>
       <line x1={mid} x2={mid} y1={16} y2={52} stroke="var(--oa-fg)" strokeWidth={1} opacity={0.5} />
-      <text x={x(pct)} y={68} textAnchor={pct < 0 ? "start" : "end"} className="fill-[var(--oa-fg)] text-[12.5px] font-medium tabular-nums" style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}>
+      <text x={x(pct)} y={68} textAnchor={pct < 0 ? "start" : "end"} className="fill-[var(--oa-fg)] text-[12.5px] font-medium tabular-nums">
         {fmtSignedPct(pct)}
       </text>
       {Math.abs(x(pct) - mid) > 56 ? (
-        <text x={mid} y={68} textAnchor="middle" className="fill-[var(--oa-muted-fg)] text-[11.5px]" style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}>
+        <text x={mid} y={68} textAnchor="middle" className="fill-[var(--oa-muted-fg)] text-[11.5px]">
           0
         </text>
       ) : null}

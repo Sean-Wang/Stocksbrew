@@ -9,10 +9,10 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(i
 
 export type ImportInputValue = { files: File[]; text: string };
 
-const PICK_BASE = `inline-flex h-10 items-center gap-2 rounded border bg-oa-card px-3.5 text-[14px] font-medium ${FOCUS}`;
-const PICK = `${PICK_BASE} border-oa-border text-oa-fg hover:border-oa-fg/30`;
-/** The CSV pick leads on /import: the same shape, in the accent colour. */
-const PICK_LEAD = `${PICK_BASE} border-oa-primary text-oa-primary hover:bg-[color-mix(in_srgb,var(--oa-primary)_8%,transparent)]`;
+const PICK_BASE = `inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-[14px] font-medium ${FOCUS}`;
+const PICK = `${PICK_BASE} border-oa-border-strong bg-oa-card text-oa-fg hover:bg-oa-accent`;
+/** The CSV pick leads on /import: the same shape, filled. */
+const PICK_LEAD = `${PICK_BASE} border-oa-action bg-oa-action text-oa-action-fg hover:opacity-90`;
 
 const CAMERA = (
   <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -110,8 +110,8 @@ export function ImportInput({
           setDrag(false);
           add(event.dataTransfer.files);
         }}
-        className={`flex flex-col gap-3 rounded border border-dashed px-4 py-4 transition-colors ${
-          drag ? "border-oa-primary bg-[color-mix(in_srgb,var(--oa-primary)_6%,transparent)]" : "border-oa-border bg-oa-bg"
+        className={`flex flex-col gap-3 rounded-xl border border-dashed px-4 py-5 sm:px-5 sm:py-6 transition-colors ${
+          drag ? "border-oa-primary bg-[color-mix(in_srgb,var(--oa-primary)_6%,transparent)]" : "border-oa-border-strong bg-oa-bg"
         }`}
       >
         {onCsv ? (
@@ -214,7 +214,7 @@ export function ImportInput({
           rows={4}
           spellCheck={false}
           placeholder={textPlaceholder}
-          className={`oa-mono w-full resize-y rounded border border-oa-border bg-oa-card px-3 py-2 text-[13px] leading-5 text-oa-fg placeholder:text-oa-muted-fg ${FOCUS}`}
+          className={`oa-mono w-full resize-y rounded-lg border border-oa-border-strong bg-oa-card px-3 py-2 text-[13px] leading-5 text-oa-fg placeholder:text-oa-muted-fg ${FOCUS}`}
         />
       </label>
 
@@ -228,7 +228,7 @@ export function ImportInput({
         <button
           type="submit"
           disabled={!ready || busy}
-          className={`inline-flex h-10 items-center gap-2 rounded border border-oa-primary bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
+          className={`inline-flex h-10 items-center gap-2 rounded-lg border border-oa-action bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
         >
           {busy ? (
             <>

@@ -54,7 +54,7 @@ function StockChips({ stocks, className = "" }: { stocks: NonNullable<AgentLog["
   return (
     <span className={`col-span-full mt-1 flex flex-wrap gap-1.5 ${className}`}>
       {stocks.map((stock) => (
-        <span key={stock.ticker} className="inline-flex h-6 items-center gap-1.5 rounded-md border border-oa-border bg-oa-bg pl-1 pr-2">
+        <span key={stock.ticker} className="inline-flex h-6 items-center gap-1.5 rounded-md bg-oa-secondary pl-1 pr-2">
           <StockLogo ticker={stock.ticker} size={16} />
           <span className="oa-mono text-[12px] font-semibold leading-4 text-oa-fg">{stock.ticker}</span>
           {stock.pct !== null ? (
@@ -105,13 +105,13 @@ export function AgentLogView({
   return (
     <section aria-label={title} className={`${CARD} ${fit ? FIT_CARD : ""} ${className}`}>
       <header className={`shrink-0 ${compact ? "px-4 pb-2 pt-3" : "px-4 pb-2.5 pt-3.5 sm:px-5"}`}>
-        <h2 className="text-[15px] font-semibold leading-6 text-oa-fg">{title}</h2>
+        <h2 className="oa-label">{title}</h2>
         {/* On the briefing the rows are status lines that read in two seconds (owner rule 10): no lead paragraph. */}
         {fit ? null : <p className="mt-0.5 text-pretty text-[14px] leading-5 text-oa-muted-fg">{lead}</p>}
       </header>
       <ListOf
         fit={fit}
-        className={`border-t border-oa-border ${fit ? FIT_LIST : ""}`}
+        className={`${fit ? FIT_LIST : ""}`}
       >
         {entries.map((entry, index) => (
           <li
@@ -213,7 +213,7 @@ export function AgentLogGhost({
         <Bar className="mt-1 h-4 w-52" />
         {narrow ? null : <Bar className="mt-2 h-3.5 w-full max-w-[34rem]" />}
       </div>
-      <div className="border-t border-oa-border">
+      <div>
         {Array.from({ length: rows }, (_, index) =>
           narrow ? (
             <div key={index} className={`grid min-h-11 grid-cols-[auto_minmax(0,1fr)_3.6rem] items-center gap-x-3 border-b lg:min-h-9 border-oa-border px-4 last:border-b-0 sm:px-5`}>

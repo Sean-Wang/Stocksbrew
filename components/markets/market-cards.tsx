@@ -9,7 +9,6 @@
 import Link from "next/link";
 import type * as React from "react";
 
-import { PairBar, SignedBar, ToneGlyph, barDomain } from "@/components/oa/kit/tone";
 import { KindIcon, type KindIconName } from "@/components/oa/nav-icon";
 import { StockLogo } from "@/components/stock-logo";
 import { marketKindIcon } from "@/components/markets/market-kind";
@@ -51,8 +50,8 @@ type Card = {
   line?: string | null;
   visual?: React.ReactNode;
   /**
-   * The figure held against another period or market as bars on one scale (judges, sweep 87): the next biggest
-   * moves, a month ago, the usual mix, the S&P 500. Only from loaded figures; null when the other one is missing.
+   * The figure held against another period or market, as a few words and a figure: the next biggest moves, a month
+   * ago, the usual mix, the S&P 500. Only from loaded figures; null when the other one is missing.
    */
   compare?: React.ReactNode;
 };
@@ -124,49 +123,42 @@ export function monthAgoLevel(asset: MarketAsset): number | null {
   return asset.price - month;
 }
 
-/**
- * The first bar's figure is the card's own headline, printed big just above, so it is not printed again beside its
- * bar (council, sweep 87); only what it is held against gets a figure. A no-break space keeps the rows level.
- */
-const SAID_ABOVE = "\u00a0";
-
-/** Two levels as bars on one scale, today first (copper) then what it is held against (teal). */
-function levelPair(value: number | null, versus: number | null, labels: [string, string], format: (n: number) => string): React.ReactNode {
-  if (value == null || versus == null || !Number.isFinite(value) || !Number.isFinite(versus)) return null;
-  return <PairBar value={value} versus={versus} labels={labels} texts={[SAID_ABOVE, format(versus)]} spoken={[format(value), format(versus)]} />;
+/** What the figure is held against, as plain text beside it ("Month ago 17.2"): no pair of bars (owner, Dec 3). */
+function versusLine(label: string, text: string): React.ReactNode {
+  return (
+    <>
+      {label} <span className="font-semibold tabular-nums text-oa-fg">{text}</span>
+    </>
+  );
 }
 
-/** A mover's name short enough for a bar's label: a fund by its ticker (two chip funds both read "Chips"), no "(Henry Hub)". */
+/** The other level a card's figure is read against, or nothing when either is missing. */
+function levelPair(value: number | null, versus: number | null, label: string, format: (n: number) => string): React.ReactNode {
+  if (value == null || versus == null || !Number.isFinite(value) || !Number.isFinite(versus)) return null;
+  return versusLine(label, format(versus));
+}
+
+/** A mover's name short enough for a line of two: a fund by its ticker (two chip funds both read "Chips"), no "(Henry Hub)". */
 function moverShort(asset: MarketAsset): string {
   if (asset.class === "etf") return asset.symbol;
   return name(asset).replace(/\s*\([^)]*\)\s*$/, "");
 }
 
-/** The biggest moves across markets on one scale with one zero line: the leader, then the two after it. */
+/** The two moves after the biggest, each with its sign and colour. */
 function moveRows(movers: readonly MarketAsset[]): React.ReactNode {
-  const rows = movers.filter((asset) => asset.change.d1 != null && Number.isFinite(asset.change.d1)).slice(0, 3);
-  if (rows.length < 2) return null;
-  const domain = barDomain(rows.map((asset) => asset.change.d1));
+  const rows = movers.slice(1).filter((asset) => asset.change.d1 != null && Number.isFinite(asset.change.d1)).slice(0, 2);
+  if (rows.length === 0) return null;
   return (
-    <ul aria-label="The biggest moves across markets" className="grid grid-cols-[auto_minmax(2.5rem,1fr)_auto] items-center gap-x-2 gap-y-1 text-[12px] leading-4">
-      {rows.map((asset, index) => (
-        <li key={asset.id} className="contents">
-          <span className="max-w-[9rem] truncate text-oa-muted-fg">{moverShort(asset)}</span>
-          <SignedBar value={asset.change.d1} domain={domain} />
-          {/* The leader's move is the card's headline above; only the next ones print theirs. */}
-          <span className="oa-mono whitespace-nowrap text-right tabular-nums text-oa-fg">
-            {index === 0 ? (
-              <>
-                {SAID_ABOVE}
-                <span className="sr-only">{`${signed(asset.change.d1 as number, 1)}%`}</span>
-              </>
-            ) : (
-              `${signed(asset.change.d1 as number, 1)}%`
-            )}
+    <span className="flex min-w-0 flex-wrap gap-x-4 gap-y-0.5">
+      {rows.map((asset) => (
+        <span key={asset.id} className="inline-flex max-w-full items-baseline gap-1.5">
+          <span className="min-w-0 truncate">{moverShort(asset)}</span>
+          <span className={`whitespace-nowrap font-semibold tabular-nums ${(asset.change.d1 as number) > 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>
+            {signed(asset.change.d1 as number, 1)}%
           </span>
-        </li>
+        </span>
       ))}
-    </ul>
+    </span>
   );
 }
 
@@ -214,7 +206,7 @@ function movedCard(data: MarketsData): Card | null {
   // is not a good day for stocks.
   const stockMoves = movers.filter((asset) => asset.class === "index" || asset.class === "etf");
   const gains = stockMoves.filter((asset) => (asset.change.d1 ?? 0) > 0).length;
-  const bars = moveRows(movers);
+  const next = moveRows(movers);
   return {
     key: "moved",
     title: "Biggest move across markets",
@@ -225,9 +217,7 @@ function movedCard(data: MarketsData): Card | null {
     label: moverLabel(top),
     mark: <MoverMark asset={top} />,
     verdict: movesVerdict(gains, stockMoves.length),
-    // What came next is drawn as bars beside the leader; without two moves to draw, it stays one line, and the
-    // verdict's own count is the card's hover title.
-    ...(bars ? { compare: bars } : { line: nextMovesLine(movers.slice(1)) }),
+    ...(next ? { compare: next } : { line: nextMovesLine(movers.slice(1)) }),
   };
 }
 
@@ -243,7 +233,7 @@ function stocksCard(data: MarketsData): Card | null {
     tone: "flat",
     label: "VIX, the fear gauge",
     verdict: vixVerdict(vix.price),
-    compare: levelPair(vix.price, monthAgoLevel(vix), ["Now", "Month ago"], (n) => n.toFixed(1)),
+    compare: levelPair(vix.price, monthAgoLevel(vix), "Month ago", (n) => n.toFixed(1)),
     visual: vix.spark.length > 1 ? <Sparkline values={vix.spark} tone="flat" width={96} height={28} /> : null,
   };
 }
@@ -264,7 +254,7 @@ function ratesCard(data: MarketsData): Card | null {
     tone: "flat",
     label: "10-year yield",
     verdict: yieldVerdict(change),
-    compare: levelPair(ten.value, before ?? null, ["Now", "Month ago"], (n) => `${n.toFixed(2)}%`),
+    compare: levelPair(ten.value, before ?? null, "Month ago", (n) => `${n.toFixed(2)}%`),
     visual: curve.points.length > 2 ? <CurveLines curve={curve} /> : null,
   };
 }
@@ -276,10 +266,9 @@ function spMonth(data: MarketsData): number | null {
   return month != null && Number.isFinite(month) ? month : null;
 }
 
-function monthVsSp(gold: number, sp: number | null): React.ReactNode {
+function monthVsSp(sp: number | null): React.ReactNode {
   if (sp == null) return null;
-  const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? MINUS : ""}${Math.abs(n).toFixed(1)}%`;
-  return <PairBar value={gold} versus={sp} labels={["Gold", "S&P 500"]} texts={[SAID_ABOVE, pct(sp)]} spoken={[pct(gold), pct(sp)]} />;
+  return versusLine("S&P 500", `${signed(sp, 1)}%`);
 }
 
 function commoditiesCard(data: MarketsData): Card | null {
@@ -297,7 +286,7 @@ function commoditiesCard(data: MarketsData): Card | null {
       label: "Gold, past month",
       verdict: goldVerdict(month),
       // Gold's month against the S&P 500's: a flight to safety shows as gold up while stocks fall.
-      compare: monthVsSp(month, spMonth(data)),
+      compare: monthVsSp(spMonth(data)),
       visual: gold.spark.length > 1 ? <Sparkline values={gold.spark} tone="flat" width={96} height={28} /> : null,
     };
   }
@@ -330,7 +319,7 @@ function optionsCard(data: MarketsData): Card | null {
     // A put is a bet on a fall, a call a bet on a rise.
     label: "puts per call",
     verdict: putCallVerdict(ratio.price, average),
-    compare: levelPair(ratio.price, average ?? null, ["Today", "20-day average"], (n) => n.toFixed(2)),
+    compare: levelPair(ratio.price, average ?? null, "20-day average", (n) => n.toFixed(2)),
     visual: ratio.spark.length > 1 ? <Sparkline values={ratio.spark} tone="flat" width={96} height={28} /> : null,
   };
 }
@@ -342,7 +331,7 @@ function fedLabel(words: string): string {
   return `of a ${move[2] ? "more than " : ""}${move[3]}-point Fed ${move[1] === "raises" ? "hike" : "cut"}`;
 }
 
-/** "Hike 0.25", "Cut >0.5", "Hold": a Fed outcome short enough for a bar's label; the market's own words otherwise. */
+/** "Hike 0.25", "Cut >0.5", "Hold": a Fed outcome short enough for one line; the market's own words otherwise. */
 function outcomeShort(label: string, fed: boolean): string {
   const words = fed ? fedOutcomeWords(label) : null;
   if (words) {
@@ -354,8 +343,8 @@ function outcomeShort(label: string, fed: boolean): string {
   return own.length > 14 ? `${own.slice(0, 13).trimEnd()}…` : own;
 }
 
-function outcomePair(first: string, second: string, a: number, b: number, fed: boolean): React.ReactNode {
-  return levelPair(a, b, [outcomeShort(first, fed), outcomeShort(second, fed)], (n) => formatProbability(n));
+function outcomePair(second: string, a: number, b: number, fed: boolean): React.ReactNode {
+  return levelPair(a, b, outcomeShort(second, fed), (n) => formatProbability(n));
 }
 
 function predictionsCard(data: MarketsData): Card | null {
@@ -382,51 +371,43 @@ function predictionsCard(data: MarketsData): Card | null {
     label: words ? `chance ${fedLabel(words)}${month ? ` in ${month}` : ""}` : yes ? `chance of yes: ${lead.question.trim().replace(/[.?!]$/, "")}` : `chance of ${headline.label}`,
     verdict: fedVerdict(words),
     // A pick-one market's favourite against the runner-up (a yes-or-no market's "no" is only the rest of 100%).
-    compare: !yes && ranked[1] ? outcomePair(headline.label, ranked[1].label, headline.probability, ranked[1].probability, lead.topic === "fed") : null,
+    compare: !yes && ranked[1] ? outcomePair(ranked[1].label, headline.probability, ranked[1].probability, lead.topic === "fed") : null,
   };
 }
 
 function MarketCard({ card }: { card: Card }) {
   return (
-    <li className="oa-surface relative flex min-w-0 flex-col overflow-hidden border border-oa-border bg-oa-bg px-3.5 pb-3 pt-3 transition-colors hover:border-[color-mix(in_srgb,var(--oa-fg)_25%,transparent)] hover:bg-oa-accent">
-      <h3 className="oa-label flex min-w-0 items-center gap-2">
-        <KindIcon name={CARD_ICON[card.key] ?? "markets"} className="size-4 text-oa-muted-fg" />
-        <span className="min-w-0 truncate">{card.title}</span>
-      </h3>
-      <div className="mt-2 flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[24px] font-semibold leading-[30px] tracking-[-0.02em] text-oa-fg">
-            <span className="oa-mono tabular-nums">{card.figure}</span>
-            {card.tone !== "flat" ? <ToneGlyph tone={card.tone} className="size-2.5" decorative /> : null}
-          </p>
-          <p className="text-pretty text-[12.5px] leading-[17px] text-oa-muted-fg">{card.label}</p>
-        </div>
-        {/* The small picture sits beside the figure, where a fund's logo sits on its card, not on a row of its own at
-            the foot, so a card without one has no padded band where the picture would be (owner rule 4). */}
-        {card.mark ? card.mark : card.visual ? <div className="mt-1 shrink-0">{card.visual}</div> : null}
+    // A cell between hairlines, straight on the page: no filled box in a box.
+    <li className="relative -mb-px -mr-px flex min-w-0 flex-col border-b border-r border-oa-border px-4 pb-4 pt-4 transition-colors hover:bg-oa-accent">
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <h3 className="flex min-w-0 items-center gap-2 !text-[14px] !font-medium !leading-5 text-oa-muted-fg">
+          <KindIcon name={CARD_ICON[card.key] ?? "markets"} className="size-4 shrink-0" />
+          <span className="min-w-0 truncate">{card.title}</span>
+        </h3>
+        {card.verdict ? (
+          <span className={`inline-flex h-6 shrink-0 items-center rounded-md px-2 text-[12.5px] font-medium ${VERDICT_CHIP[card.verdict.verdict]}`}>
+            {VERDICT_WORDS[card.verdict.verdict]}
+          </span>
+        ) : null}
       </div>
-      {card.compare ? <div className="mt-2.5 min-w-0">{card.compare}</div> : null}
-      {/* The verdict as its chip alone; why it is good or bad is the card's hover title, not a second sentence under the
-          figure and its bars (owner rule 8: a figure, its visual, at most one short line). A line only when it adds
-          what the card does not draw (the next biggest moves, when there are no bars for them). */}
-      {card.verdict || card.line ? (
-        <p className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] leading-5">
-          {card.verdict ? (
-            <span className={`inline-flex h-6 shrink-0 items-center rounded px-2 text-[12.5px] font-medium ${VERDICT_CHIP[card.verdict.verdict]}`}>
-              {VERDICT_WORDS[card.verdict.verdict]}
-            </span>
-          ) : null}
-          {card.line ? <span className="min-w-0 text-pretty text-oa-muted-fg">{card.line}</span> : null}
-        </p>
-      ) : null}
-      {/* The whole card opens its part of /markets; no link words repeated on every card. It sits over the card, so the
+      <div className="mt-3 flex min-w-0 items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className={`text-[28px] font-semibold leading-8 tracking-[-0.045em] tabular-nums ${card.tone === "up" ? "text-signal-bullish" : card.tone === "down" ? "text-signal-bearish" : "text-oa-fg"}`}>
+            {card.figure}
+          </p>
+          <p className="mt-0.5 text-pretty text-[14px] leading-5 text-oa-fg">{card.label}</p>
+        </div>
+        {card.mark ? <div className="shrink-0 pb-1">{card.mark}</div> : card.visual ? <div className="shrink-0 pb-1">{card.visual}</div> : null}
+      </div>
+      {card.compare || card.line ? <p className="mt-1.5 min-w-0 text-pretty text-[13px] leading-5 text-oa-muted-fg">{card.compare ?? card.line}</p> : null}
+      {/* The whole cell opens its part of /markets; no link words repeated on every one. It sits over the cell, so the
           reason is its title: a title on the chip under it would never show. */}
       <Link
         href={card.href}
         prefetch={false}
         title={card.verdict?.why}
         aria-label={card.verdict ? `${card.linkLabel}. ${VERDICT_WORDS[card.verdict.verdict]}: ${card.verdict.why}` : card.linkLabel}
-        className="absolute inset-0 z-0 rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
+        className="absolute inset-0 z-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]"
       />
     </li>
   );
@@ -434,9 +415,9 @@ function MarketCard({ card }: { card: Card }) {
 
 /** The verdict chip's colours: the app's up and down tones for good and bad, muted for neutral. */
 const VERDICT_CHIP: Record<Verdict, string> = {
-  good: "bg-[color-mix(in_srgb,var(--signal-bullish)_14%,transparent)] text-signal-bullish",
-  bad: "bg-[color-mix(in_srgb,var(--signal-bearish)_14%,transparent)] text-signal-bearish",
-  neutral: "bg-oa-accent text-oa-muted-fg",
+  good: "bg-[var(--oa-up-tint)] text-signal-bullish",
+  bad: "bg-[var(--oa-down-tint)] text-signal-bearish",
+  neutral: "bg-oa-secondary text-oa-muted-fg",
 };
 
 /**
@@ -451,18 +432,20 @@ export function MarketCards({ data, className = "" }: { data: MarketsData; class
   const tally = verdictTally(cards.map((card) => card.verdict?.verdict));
   return (
     <section aria-labelledby="more-markets" className={className}>
-      <div className="flex items-baseline justify-between gap-3 px-2 pb-2 sm:px-3">
-        <h2 id="more-markets" className="text-[17px] font-medium tracking-tight text-oa-fg">
+      <div className="flex items-baseline justify-between gap-3 px-2 pb-3 sm:px-0">
+        <h2 id="more-markets" className="text-[20px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[22px]">
           More markets
         </h2>
         {tally ? <span className="shrink-0 text-[13px] text-oa-muted-fg">{tally}</span> : null}
       </div>
-      {/* Each card as tall as its own words (owner rule 4): a short card is not stretched to its longest neighbour. */}
-      <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((card) => (
-          <MarketCard key={card.key} card={card} />
-        ))}
-      </ul>
+      {/* The outer right and bottom rules are the frame's own, so every cell draws both and the edge ones are clipped. */}
+      <div className="-mx-2 overflow-hidden border-y border-oa-border sm:mx-0">
+        <ul role="list" className="grid grid-cols-1 sm:-ml-4 sm:grid-cols-2 lg:grid-cols-3">
+          {cards.map((card) => (
+            <MarketCard key={card.key} card={card} />
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

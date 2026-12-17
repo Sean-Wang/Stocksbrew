@@ -18,7 +18,7 @@ function one(value: string | string[] | undefined): string {
 }
 
 const BUTTON =
-  "inline-flex h-10 items-center justify-center rounded-[10px] px-4 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring";
+  "inline-flex h-10 items-center justify-center rounded-lg px-4 text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oa-ring";
 
 export default async function EmailUnsubscribePage({ searchParams }: Props) {
   const params = (await searchParams) ?? {};
@@ -37,7 +37,7 @@ export default async function EmailUnsubscribePage({ searchParams }: Props) {
           lede="Sign in to choose your emails, or use the stop link in any email."
         />
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/profile#notifications" className={`${BUTTON} bg-oa-primary text-oa-primary-fg hover:opacity-95`}>
+          <Link href="/profile#notifications" className={`${BUTTON} bg-oa-action text-oa-action-fg hover:opacity-90`}>
             Open email settings
           </Link>
         </div>
@@ -64,7 +64,7 @@ export default async function EmailUnsubscribePage({ searchParams }: Props) {
             {hidden}
             <input type="hidden" name="action" value="resubscribe" />
             <p className="text-[14px] text-oa-muted-fg">Changed your mind?</p>
-            <button type="submit" className={`${BUTTON} border border-oa-border bg-oa-secondary text-oa-fg hover:bg-oa-accent`}>
+            <button type="submit" className={`${BUTTON} oa-btn-outline`}>
               Turn {cat.label} back on
             </button>
           </form>
@@ -90,7 +90,7 @@ export default async function EmailUnsubscribePage({ searchParams }: Props) {
       <Panel className="mt-6">
         <form method="post" action="/api/email/unsubscribe" className="flex flex-wrap items-center gap-3">
           {hidden}
-          <button type="submit" className={`${BUTTON} bg-oa-primary text-oa-primary-fg hover:opacity-95`}>
+          <button type="submit" className={`${BUTTON} bg-oa-action text-oa-action-fg hover:opacity-90`}>
             Stop {cat.label}
           </button>
           <Link href="/profile#notifications" className={`${BUTTON} text-oa-muted-fg hover:text-oa-fg`}>

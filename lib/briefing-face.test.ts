@@ -9,16 +9,20 @@ import {
   dayLabel,
   doToday,
   earningsWeek,
+  extraLine,
   faceMode,
   fittingLine,
   gapOf,
   gapWords,
   heatCells,
+  holdingTrends,
   levelLine,
   levelSetAtClose,
   marketStrip,
   marketTiles,
+  monthLine,
   ownLevel,
+  priceClock,
   LINE_WORDS,
   gridColumns,
   levelCandidates,
@@ -27,6 +31,7 @@ import {
   lineStatesCall,
   pickLevelFacts,
   sessionOpened,
+  trendFor,
   weekTitle,
   youVsMarketPath,
   type LevelFact,
@@ -229,7 +234,7 @@ describe("the strip", () => {
       extras: [],
     });
     expect(strip.you).toEqual({ pct: 3, label: "You" });
-    expect(strip.sp500).toEqual({ pct: -1.31, source: "index" });
+    expect(strip.sp500).toEqual({ pct: -1.31, source: "index", level: 7600, spark: null });
     // From the figures as shown: +3.0% against −1.3%.
     expect(strip.gap).toEqual({ word: "Ahead", pts: 4.3 });
 
@@ -322,10 +327,68 @@ describe("the strip", () => {
     it("rides on the strip, which draws it only when it has the closes", () => {
       const briefing = { market: { indices, gainers: [], losers: [], as_of: null }, portfolio: { value: 990, day_change_value: 0, day_change_pct: 0.66, counted: 2, holdings: 2, as_of: null } };
       expect(marketStrip({ briefing, positions: holdings, mode: "close", premarket: null, extras: [] }).path).toBeNull();
-      const strip = marketStrip({ briefing, positions: holdings, mode: "close", premarket: null, extras: [], series, today: TODAY });
+      const today = holdings.map((holding) => ({ ...holding, price_as_of: `${TODAY}T21:00:00.000Z` }));
+      // The index says its day too: a figure with no stamp has no known day, so it ends no line.
+      expect(marketStrip({ briefing, positions: today, mode: "close", premarket: null, extras: [], series, today: TODAY }).path).toBeNull();
+      const stamped = { ...briefing, market: { ...briefing.market, indices: indices.map((index) => ({ ...index, as_of: `${TODAY}T21:00:00Z` })) } };
+      const strip = marketStrip({ briefing: stamped, positions: today, mode: "close", premarket: null, extras: [], series, today: TODAY });
       expect(strip.path).toHaveLength(6);
       expect(strip.path?.[5]?.market).toBeCloseTo(((102 * (1 - 0.0131)) / 100 - 1) * 100, 1);
     });
+  });
+
+  it("never draws another day's move as the chart's last point", () => {
+    const days = ["2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11"];
+    const closes = days.map((date) => ({ date, close: 100 }));
+    const draw = (stockDay: string, indexDay: string) =>
+      marketStrip({
+        briefing: { market: { indices: [{ ...indices[0]!, as_of: `${indexDay}T21:00:00Z` }], gainers: [], losers: [], as_of: null }, portfolio: null },
+        positions: [position({ ticker: "A", price_as_of: `${stockDay}T21:00:00Z` })],
+        mode: "close",
+        premarket: null,
+        extras: [],
+        series: { SPY: closes, A: closes },
+        today: TODAY,
+      }).path;
+    expect(draw(TODAY, TODAY)).toHaveLength(6);
+    expect(draw("2026-11-11", TODAY)).toBeNull();
+    expect(draw(TODAY, "2026-11-11")).toBeNull();
+  });
+
+  it("dates the chart by the trading session, and never by a guess", () => {
+    const days = ["2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11"];
+    const closes = days.map((date) => ({ date, close: 100 }));
+    const draw = (stock: string | null, index: string | null, today: string, extra: Partial<Parameters<typeof marketStrip>[0]> = {}) =>
+      marketStrip({
+        briefing: { market: { indices: [{ ...indices[0]!, as_of: index }], gainers: [], losers: [], as_of: null }, portfolio: null },
+        positions: [position({ ticker: "A", price_as_of: stock })],
+        mode: "close",
+        premarket: null,
+        extras: [],
+        series: { SPY: closes, A: closes },
+        today,
+        ...extra,
+      }).path;
+    const wedClose = "2026-11-11T21:00:00Z";
+    // 7 AM on Thursday still carries Wednesday's move: it ends Wednesday's line, and is no point on Thursday's.
+    expect(draw("2026-11-12T12:00:00.5Z", wedClose, "2026-11-11")?.at(-1)?.day).toBe("2026-11-11");
+    expect(draw("2026-11-12T12:00:00.5Z", wedClose, TODAY)).toBeNull();
+    // A daily bar's midnight is its date, not the evening before in New York.
+    expect(draw("2026-11-11T00:00:00+00:00", wedClose, "2026-11-11")).toHaveLength(6);
+    expect(draw(null, wedClose, "2026-11-11")).toBeNull();
+    expect(draw(wedClose, null, "2026-11-11")).toBeNull();
+    expect(draw("2026-13-11T21:00:00Z", wedClose, "2026-11-11")).toBeNull();
+    expect(draw(`${TODAY}T21:00:00Z`, `${TODAY}T21:00:00Z`, TODAY, { now: new Date(`${TODAY}T18:00:00Z`) })).toBeNull();
+    // This morning's premarket moves carry no stamps of their own, and still end today's line.
+    expect(draw(wedClose, wedClose, TODAY, { mode: "premarket", premarket: { stocks: { A: 2 }, sp500: { pct: 0.4, source: "SPY" } } })?.at(-1)?.day).toBe(TODAY);
+  });
+
+  it("prints the oldest time in the newest session", () => {
+    const now = new Date("2026-11-12T15:00:00Z");
+    expect(priceClock(["2026-11-12T14:45:00Z", "2026-11-12T14:40:00Z", "2026-11-12T12:00:00.5Z", null], now)).toEqual({ day: TODAY, at: "2026-11-12T14:40:00Z" });
+    expect(priceClock(["2026-11-12T12:00:00.5Z", "2026-11-11T21:00:00Z"], now)).toEqual({ day: "2026-11-11", at: "2026-11-11T21:00:00Z" });
+    expect(priceClock(["2026-11-11T00:00:00Z"], now)).toEqual({ day: "2026-11-11", at: null });
+    expect(priceClock(["2026-11-12T20:00:00Z", "2026-13-01T05:00:00Z", null], now)).toEqual({ day: null, at: null });
   });
 
   it("names one clock", () => {
@@ -335,6 +398,127 @@ describe("the strip", () => {
     expect(clockWords("premarket", "2026-11-11", null)).toBe("Before the open");
     expect(clockWords("close", "2026-11-11", null)).toBe("Wed close");
     expect(clockWords("session", TODAY, "11:42 AM ET")).toBe("As of 11:42 AM ET");
+  });
+});
+
+describe("a month of levels behind a figure", () => {
+  // Stored closes to Thu Nov 12. Wed and Thu both rose exactly 1%.
+  const stored = [
+    ["2026-11-04", 96],
+    ["2026-11-05", 97],
+    ["2026-11-06", 98],
+    ["2026-11-09", 99],
+    ["2026-11-10", 100],
+    ["2026-11-11", 101],
+    ["2026-11-12", 102.01],
+  ].map(([date, close]) => ({ date: date as string, close: close as number }));
+  const wednesday = [96, 97, 98, 99, 100, 101];
+
+  it("ends on the figure's own day, not on a later day with the same change", () => {
+    expect(monthLine(stored, { price: 101, pct: 1, day: "2026-11-11" })).toEqual(wednesday);
+    expect(monthLine(stored, { price: 102.01, pct: 1, day: TODAY })).toEqual([...wednesday, 102.01]);
+    // Wednesday's level said to be Thursday's: the same +1%, but Wednesday's close does not lead to it.
+    expect(monthLine(stored, { price: 101, pct: 1, day: TODAY })).toBeNull();
+  });
+
+  it("draws nothing without a known trading day, with a gap before it, or over a split", () => {
+    expect(monthLine(stored, { price: 101, pct: 1, day: null })).toBeNull();
+    // A Saturday is no session.
+    expect(monthLine(stored, { price: 102.01, pct: 0, day: "2026-11-14" })).toBeNull();
+    // The closes stop on Thursday; Monday's price would be drawn right after it.
+    expect(monthLine(stored, { price: 103, pct: 1, day: "2026-11-16" })).toBeNull();
+    expect(monthLine(stored, { price: 10.2, pct: 1, day: TODAY })).toBeNull();
+    expect(monthLine(stored.slice(-3), { price: 102.01, pct: 1, day: TODAY })).toBeNull();
+    expect(monthLine(null, { price: 101, pct: 1, day: TODAY })).toBeNull();
+  });
+
+  const strip = (index: { name: string; price: number; change_pct: number; as_of?: string | null }, extra: Partial<Parameters<typeof marketStrip>[0]> = {}) =>
+    marketStrip({
+      briefing: { market: { indices: [index], gainers: [], losers: [], as_of: null }, portfolio: null },
+      positions: [],
+      mode: "close",
+      premarket: null,
+      extras: [],
+      history: { "S&P 500": stored, "Nasdaq 100": stored },
+      ...extra,
+    });
+
+  it("keeps an index's level with its own change, and its line to its own day", () => {
+    const wed = "2026-11-11T21:00:00Z";
+    expect(strip({ name: "S&P 500", price: 101, change_pct: 1, as_of: wed }).sp500).toEqual({ pct: 1, source: "index", level: 101, spark: wednesday });
+    expect(strip({ name: "Nasdaq 100", price: 101, change_pct: 1, as_of: wed }).tiles[0]).toMatchObject({ key: "ndx", level: 101, pct: 1, spark: wednesday });
+    // The snapshot's figure carries no time: its level still shows, its line does not, though +1% fits a stored day.
+    expect(strip({ name: "S&P 500", price: 101, change_pct: 1 }).sp500).toEqual({ pct: 1, source: "index", level: 101, spark: null });
+    // A saved day is read with no history: the level it was saved with, no line.
+    expect(strip({ name: "S&P 500", price: 101, change_pct: 1, as_of: wed }, { history: null }).sp500).toEqual({ pct: 1, source: "index", level: 101, spark: null });
+  });
+
+  it("never gives SPY's or the futures' move the index's level or line", () => {
+    for (const source of ["SPY", "futures"] as const) {
+      const before = strip({ name: "S&P 500", price: 101, change_pct: 1, as_of: "2026-11-11T21:00:00Z" }, { mode: "premarket", premarket: { stocks: {}, sp500: { pct: 1, source } } });
+      expect(before.sp500).toEqual({ pct: 1, source });
+    }
+  });
+
+  it("dates a holding's line by its own price, and by this morning before the open", () => {
+    const held = (day: string | null) => [position({ ticker: "A", price: 101, day_change_pct: 1, price_as_of: day })];
+    const series = { A: stored };
+    expect(holdingTrends({ positions: held("2026-11-11T21:00:00Z"), series, today: TODAY }).A).toEqual({ price: 101, pct: 1, values: wednesday });
+    expect(holdingTrends({ positions: held(null), series, today: TODAY })).toEqual({});
+    expect(holdingTrends({ positions: held("2026-11-11T21:00:00Z"), series: null, today: TODAY })).toEqual({});
+    const early = { positions: held("2026-11-11T21:00:00Z"), series, today: TODAY };
+    expect(holdingTrends({ ...early, premarket: { A: 2 }, premarketPrices: { A: 103.02 } }).A).toEqual({ price: 103.02, pct: 2, values: [...wednesday, 103.02] });
+    // No premarket quote: yesterday's price is not this morning's.
+    expect(holdingTrends({ ...early, premarket: { B: 2 }, premarketPrices: { B: 10 } })).toEqual({});
+  });
+
+  it("dates a price read before the bell by the session it is from", () => {
+    const early = "2026-11-12T12:00:00.5Z";
+    expect(strip({ name: "S&P 500", price: 101, change_pct: 1, as_of: early }).sp500?.spark).toEqual(wednesday);
+    const trends = (at: string, now?: Date) => holdingTrends({ positions: [position({ ticker: "A", price: 101, day_change_pct: 1, price_as_of: at })], series: { A: stored }, today: TODAY, now });
+    expect(trends(early).A?.values).toEqual(wednesday);
+    expect(trends("2026-11-11T00:00:00+00:00").A?.values).toEqual(wednesday);
+    expect(trends("2026-11-11T25:00:00Z")).toEqual({});
+    expect(trends(early, new Date("2026-11-12T11:00:00Z"))).toEqual({});
+  });
+
+  describe("the 10-year and the VIX", () => {
+    const vix = { price: 102.01, change: 1, changeMode: "pct" as const, asOf: "2026-11-12T20:00:00Z" };
+    const yields = ["2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10"].map((date, index) => ({ date, close: 4 + index / 100 }));
+    const ten = { price: 4.08, change: 5, changeMode: "bps" as const, asOf: "2026-11-12" };
+
+    it("ends on the figure only when the levels reach the trading day before it", () => {
+      expect(extraLine("vix", stored, vix)).toEqual([...wednesday, 102.01]);
+      expect(extraLine("vix", stored.slice(0, 5), vix)).toBeNull();
+      // The day's change has to lead from that level to this one.
+      expect(extraLine("vix", stored, { ...vix, change: 4 })).toBeNull();
+      expect(extraLine("vix", stored, { ...vix, change: null })).toBeNull();
+      expect(extraLine("vix", stored, { ...vix, asOf: null })).toBeNull();
+      expect(extraLine("vix", stored, vix, new Date("2026-11-12T19:00:00Z"))).toBeNull();
+    });
+
+    it("follows the bond market's own days for the 10-year", () => {
+      // Veterans Day, Wed Nov 11: stocks traded, Treasuries did not.
+      expect(extraLine("us10y", yields, ten)).toEqual([4, 4.01, 4.02, 4.03, 4.08]);
+      expect(extraLine("vix", yields, ten)).toBeNull();
+      expect(extraLine("us10y", yields.slice(0, 3), { ...ten, change: 6 })).toBeNull();
+      // Good Friday has a yield and no stock session.
+      const april = ["2026-03-31", "2026-04-01", "2026-04-02", "2026-04-03"].map((date, index) => ({ date, close: 4 + index / 100 }));
+      expect(extraLine("us10y", april, { ...ten, price: 4.03, change: 1, asOf: "2026-04-03" })).toEqual([4, 4.01, 4.02, 4.03]);
+      expect(extraLine("us10y", april, { ...ten, asOf: "2026-04-06" })).toEqual([4, 4.01, 4.02, 4.03, 4.08]);
+    });
+  });
+
+  it("goes on a row only beside the very quote it ends on", () => {
+    const trends = { A: { price: 101, pct: 1, values: wednesday } };
+    expect(trendFor(trends, { ticker: "a", price: 101, pct: 1, session: null })).toEqual(wednesday);
+    expect(trendFor(trends, { ticker: "A", price: 101, pct: 1, session: "after hours" })).toBeNull();
+    expect(trendFor(trends, { ticker: "A", price: 108, pct: 6.9 })).toBeNull();
+    // Same change, another day's price; same price, another move.
+    expect(trendFor(trends, { ticker: "A", price: 102.01, pct: 1 })).toBeNull();
+    expect(trendFor(trends, { ticker: "A", price: 101, pct: 5 })).toBeNull();
+    expect(trendFor(trends, { ticker: "A", price: null, pct: 1 })).toBeNull();
+    expect(trendFor(trends, { ticker: "B", price: 101, pct: 1 })).toBeNull();
   });
 });
 

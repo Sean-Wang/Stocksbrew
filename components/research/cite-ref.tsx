@@ -182,7 +182,7 @@ export function CiteRef({ n, label, kind, date, url }: CiteRefProps) {
             else show(true);
           }}
           // The number stays small; an invisible pad around it makes it big enough to tap on a phone.
-          className={`oa-mono relative rounded px-[1px] text-[10.5px] font-medium leading-none text-oa-primary outline-none after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-oa-primary ${
+          className={`oa-mono relative rounded px-[1px] text-[11px] font-medium leading-none text-oa-primary outline-none after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-oa-primary ${
             open ? "bg-oa-accent" : ""
           }`}
         >
@@ -197,10 +197,10 @@ export function CiteRef({ n, label, kind, date, url }: CiteRefProps) {
           aria-label={`Source ${n}`}
           tabIndex={sheet ? -1 : undefined}
           style={place ? ("bottom" in place ? { bottom: place.bottom } : { top: place.top, left: place.left }) : { top: 0, left: 0 }}
-          className={`fixed z-[60] flex flex-col gap-1 whitespace-normal border border-oa-border bg-oa-card text-left font-normal tracking-normal outline-none ${
+          className={`fixed z-[60] flex flex-col gap-1 whitespace-normal border border-oa-border-strong bg-oa-raised text-left font-normal tracking-normal outline-none ${
             sheet
               ? "inset-x-2 rounded-xl py-3 pl-4 pr-12 shadow-[0_-8px_28px_-10px_rgba(0,0,0,0.3)]"
-              : "w-[min(20rem,calc(100vw-16px))] rounded-lg px-3 py-2.5 shadow-lg"
+              : "w-[min(20rem,calc(100vw-16px))] rounded-xl px-3 py-2.5 shadow-lg"
           } ${place ? "" : "invisible"}`}
         >
           {sheet ? (
@@ -226,7 +226,7 @@ export function CiteRef({ n, label, kind, date, url }: CiteRefProps) {
               {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               className="mt-0.5 self-start text-[13px] font-medium leading-5 text-oa-primary underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
             >
-              {external ? "Open the source ↗" : "Open the page →"}
+              {external ? "Open the source" : "Open the page"}
             </a>
           ) : null}
         </span>

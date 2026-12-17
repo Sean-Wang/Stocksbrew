@@ -31,13 +31,13 @@ function SubjectMark({ kind, name }: { kind: RecipeContext["subject"]["kind"]; n
   if (kind === "stock") return <StockLogo ticker={name} size={28} atOnce />;
   if (kind === "basket") {
     return (
-      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-oa-bg text-oa-primary">
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-oa-secondary text-oa-primary">
         <KindIcon name="target" className="size-4" />
       </span>
     );
   }
   return (
-    <span className="oa-mono inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--oa-primary)_14%,transparent)] text-[11.5px] font-semibold text-oa-primary">
+    <span className="oa-mono inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-oa-secondary text-[11.5px] font-semibold text-oa-fg">
       {initials(name)}
     </span>
   );
@@ -76,7 +76,7 @@ function RecipeChoiceRow({
   return (
     <li>
       <div
-        className={`rounded-lg border transition-colors ${chosen ? "border-[color-mix(in_srgb,var(--oa-primary)_55%,transparent)] bg-oa-card" : "border-oa-border bg-oa-card hover:bg-oa-accent"}`}
+        className={`rounded-lg border transition-colors ${chosen ? "border-oa-fg bg-oa-card" : "border-oa-border bg-oa-card hover:bg-oa-accent"}`}
       >
         <button
           type="button"
@@ -86,14 +86,14 @@ function RecipeChoiceRow({
           title={`From ${recipe.source}`}
           className={`flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-left ${FOCUS}`}
         >
-          <span className={`mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md ${chosen ? "bg-[color-mix(in_srgb,var(--oa-primary)_14%,transparent)] text-oa-primary" : "bg-oa-bg text-oa-muted-fg"}`}>
+          <span className={`mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md ${chosen ? "bg-oa-secondary text-oa-primary" : "bg-oa-secondary text-oa-muted-fg"}`}>
             <KindIcon name={recipe.icon} className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-[14.5px] font-medium leading-5 text-oa-fg">{title}</span>
+              <span className="text-[15px] font-semibold leading-5 tracking-[-0.01em] text-oa-fg">{title}</span>
               {recipe.standing ? (
-                <span className="oa-mono inline-flex h-[20px] items-center rounded border border-oa-border px-1.5 text-[11px] uppercase tracking-[0.04em] text-oa-muted-fg">
+                <span className="inline-flex h-5 items-center rounded-md bg-oa-secondary px-1.5 text-[12px] font-medium text-oa-muted-fg">
                   {recipe.standing.enabled ? "On" : "Paused"}
                 </span>
               ) : null}
@@ -111,7 +111,7 @@ function RecipeChoiceRow({
                     type="button"
                     aria-pressed={choice.value === current}
                     onClick={() => onSize(choice.value)}
-                    className={`oa-mono h-7 cursor-pointer rounded-md border px-2 text-[12.5px] tabular-nums ${FOCUS} ${choice.value === current ? "border-[color-mix(in_srgb,var(--oa-primary)_55%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_10%,transparent)] text-oa-primary" : "border-oa-border text-oa-muted-fg hover:text-oa-fg"}`}
+                    className={`oa-mono h-9 cursor-pointer rounded-lg border px-2.5 text-[13px] sm:h-8 tabular-nums ${FOCUS} ${choice.value === current ? "border-transparent bg-oa-secondary font-semibold text-oa-fg" : "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"}`}
                   >
                     {choice.label}
                   </button>
@@ -137,13 +137,13 @@ function Logos({ tickers }: { tickers: string[] }) {
   return (
     <span className="flex shrink-0 -space-x-1.5">
       {tickers.slice(0, 3).map((ticker) => (
-        <StockLogo key={ticker} ticker={ticker} size={24} atOnce className="ring-2 ring-oa-card" />
+        <StockLogo key={ticker} ticker={ticker} size={24} atOnce className="ring-2 ring-oa-page" />
       ))}
     </span>
   );
 }
 
-const ROW = "grid grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] items-start gap-x-2.5 px-3 py-2";
+const ROW = "grid grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-lg px-1 py-2.5";
 
 /** A day it would have spoken: the row itself opens what it found (the stock, or the filing at the SEC). */
 function ReplayRowLink({ href, children }: { href: string | null; children: React.ReactNode }) {
@@ -171,19 +171,19 @@ const ReplayBlock = React.forwardRef<HTMLElement, {
 }>(function ReplayBlock({ replay, loading, error, own }, ref) {  const [all, setAll] = React.useState(false);
   React.useEffect(() => setAll(false), [replay]);
   return (
-    <section ref={ref} aria-label="Replay of the last four weeks" className="scroll-mt-3 rounded-lg border border-oa-border bg-oa-card">
-      <div className="flex min-h-10 items-center justify-between gap-3 border-b border-oa-border px-3 py-2">
-        <h3 className="text-[13.5px] font-semibold text-oa-fg" title={replay?.notes.join(" ") || undefined}>
+    <section ref={ref} aria-label="Replay of the last four weeks" className="scroll-mt-3 border-t border-oa-border pt-3">
+      <div className="flex items-baseline justify-between gap-3 px-1 pb-1.5">
+        <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-oa-fg" title={replay?.notes.join(" ") || undefined}>
           {replay && replay.sent.length === 0 ? "Quiet for 4 weeks" : "What it would have sent"}
         </h3>
         {replay ? <span className={`${NUM} text-[12px] text-oa-muted-fg`}>{replay.span}</span> : null}
       </div>
       {loading ? (
-        <p className="flex items-center gap-2 px-3 py-4 text-[13.5px] text-oa-muted-fg">
+        <p className="flex items-center gap-2 px-1 py-3 text-[13.5px] text-oa-muted-fg">
           <Spinner className="size-3.5" /> Replaying the last four weeks…
         </p>
       ) : error ? (
-        <p role="alert" className="px-3 py-4 text-[13.5px] text-signal-bearish">
+        <p role="alert" className="px-1 py-3 text-[13.5px] text-signal-bearish">
           {error}
         </p>
       ) : replay && replay.sent.length > 0 ? (
@@ -213,16 +213,16 @@ const ReplayBlock = React.forwardRef<HTMLElement, {
             ))}
           </ul>
           {replay.sent.length > HISTORY_ROWS && !all ? (
-            <button type="button" onClick={() => setAll(true)} className={`w-full cursor-pointer border-t border-oa-border px-3 py-2 text-left text-[13px] font-medium text-oa-muted-fg hover:text-oa-fg ${FOCUS}`}>
+            <button type="button" onClick={() => setAll(true)} className={`w-full cursor-pointer min-h-11 border-t border-oa-border px-1 py-2 text-left text-[13.5px] font-medium text-oa-primary hover:underline ${FOCUS}`}>
               Show {replay.sent.length - HISTORY_ROWS} more
             </button>
           ) : null}
-          <p className={`${NUM} border-t border-oa-border px-3 py-1.5 text-[11.5px] text-oa-muted-fg`}>
+          <p className={`${NUM} border-t border-oa-border px-1 pt-2.5 text-[12px] text-oa-muted-fg`}>
             {replay.sessions} market days · {replay.quiet} quiet{replay.unchecked ? ` · ${replay.unchecked} not checked` : ""}
           </p>
         </>
       ) : replay ? (
-        <p className="px-3 py-2.5 text-[13.5px] leading-5 text-oa-fg" title={replay.checked.join(" · ")}>
+        <p className="px-1 py-1 text-[14px] leading-5 text-oa-fg" title={replay.checked.join(" · ")}>
           {replay.quietLine}
         </p>
       ) : null}
@@ -411,17 +411,17 @@ export function RecipeSheet({ subject, onClose, initial, preview = false }: Reci
       <div
         ref={panel}
         tabIndex={-1}
-        className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-oa-border bg-oa-page shadow-xl outline-none md:max-w-[38rem] md:rounded-xl"
+        className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-oa-border bg-oa-page outline-none md:max-w-[38rem] md:rounded-2xl"
       >
-        <div className="flex min-h-12 items-center gap-3 border-b border-oa-border bg-oa-card px-4 py-2">
+        <div className="flex min-h-14 items-center gap-3 px-4 pb-1.5 pt-3">
           {ctx ? <SubjectMark kind={ctx.subject.kind} name={name} /> : null}
-          <h2 className="min-w-0 flex-1 text-pretty text-[15.5px] font-semibold leading-5 text-oa-fg">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className={`inline-flex size-9 shrink-0 items-center justify-center rounded text-[18px] leading-none text-oa-muted-fg hover:text-oa-fg ${FOCUS}`}>
+          <h2 className="min-w-0 flex-1 text-pretty text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className={`inline-flex size-9 shrink-0 items-center -mr-1.5 justify-center rounded-lg text-[20px] leading-none text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}>
             ×
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-2">
           {context.state === "loading" ? (
             <p className="flex items-center gap-2 py-6 text-[13.5px] text-oa-muted-fg">
               <Spinner className="size-3.5" /> Reading what this page can watch…
@@ -431,7 +431,7 @@ export function RecipeSheet({ subject, onClose, initial, preview = false }: Reci
               {context.message}
             </p>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-5">
               <ul className="flex flex-col gap-2">
                 {ctx!.recipes.map((entry) => (
                   <RecipeChoiceRow
@@ -462,12 +462,12 @@ export function RecipeSheet({ subject, onClose, initial, preview = false }: Reci
         </div>
 
         {ctx && recipe ? (
-          <div className="flex flex-col gap-2 border-t border-oa-border bg-oa-card px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <div className="flex flex-col gap-2 border-t border-oa-border bg-oa-page px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             {done && !(done.existing && done.paused) ? (
               <p className="text-[13.5px] leading-5 text-oa-fg">
                 {done.paused ? done.paused : done.existing ? "That one was already on." : recipe.id === "lines" ? "On. It checks every night after the close." : "On. It checks after each close."}{" "}
                 {recipe.id !== "lines" ? (
-                  <Link prefetch={false} href={jobHref(done.jobId)} className="font-medium text-oa-primary underline-offset-2 hover:underline">
+                  <Link prefetch={false} href={jobHref(done.jobId)} className="font-medium text-oa-primary hover:underline">
                     Open its page
                   </Link>
                 ) : null}
@@ -477,7 +477,7 @@ export function RecipeSheet({ subject, onClose, initial, preview = false }: Reci
                 Already on: {recipe.standing.label.charAt(0).toLowerCase()}
                 {recipe.standing.label.slice(1)}.{" "}
                 {recipe.id !== "lines" ? (
-                  <Link prefetch={false} href={jobHref(recipe.standing.id)} className="font-medium text-oa-primary underline-offset-2 hover:underline">
+                  <Link prefetch={false} href={jobHref(recipe.standing.id)} className="font-medium text-oa-primary hover:underline">
                     Open its page
                   </Link>
                 ) : null}
@@ -486,7 +486,7 @@ export function RecipeSheet({ subject, onClose, initial, preview = false }: Reci
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0 text-[13.5px] leading-5 text-oa-fg">
                   Already set up, paused.{" "}
-                  <Link prefetch={false} href={jobHref(recipe.standing?.id ?? done?.jobId)} className="font-medium text-oa-primary underline-offset-2 hover:underline">
+                  <Link prefetch={false} href={jobHref(recipe.standing?.id ?? done?.jobId)} className="font-medium text-oa-primary hover:underline">
                     Open its page
                   </Link>
                 </span>
@@ -499,7 +499,7 @@ export function RecipeSheet({ subject, onClose, initial, preview = false }: Reci
                 {linesBlocked ? (
                   <p className="text-[13px] leading-[18px] text-oa-muted-fg">
                     You run {ctx.running} of {ctx.limit} agents. Pause one to switch this on.{" "}
-                    <Link prefetch={false} href="/pricing#agents" className="font-medium text-oa-primary underline-offset-2 hover:underline">
+                    <Link prefetch={false} href="/pricing#agents" className="font-medium text-oa-primary hover:underline">
                       See Pro
                     </Link>
                   </p>
@@ -509,7 +509,7 @@ export function RecipeSheet({ subject, onClose, initial, preview = false }: Reci
                     {recipe.proOnly
                       ? "Watching filings is part of Pro, so this one saves paused."
                       : `You run ${ctx.running} of ${ctx.limit} agents, so this one saves paused.`}{" "}
-                    <Link prefetch={false} href="/pricing#agents" className="font-medium text-oa-primary underline-offset-2 hover:underline">
+                    <Link prefetch={false} href="/pricing#agents" className="font-medium text-oa-primary hover:underline">
                       See Pro
                     </Link>
                   </p>

@@ -87,35 +87,22 @@ export function toneText(tone: "up" | "down" | "flat" | undefined): string {
   return tone === "flat" ? "text-oa-muted-fg" : "text-oa-fg";
 }
 
-/** A signed change, coloured. "n/a" when the value is unknown. */
-export function Delta({ value, digits = 2, suffix = "%", className = "" }: { value: number | null | undefined; digits?: number; suffix?: string; className?: string }) {
-  if (value == null || !Number.isFinite(value)) return <span className={`${NUM} text-oa-muted-fg ${className}`}>n/a</span>;
-  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
-  return (
-    <span className={`${NUM} ${toneText(toneOf(value))} ${className}`}>
-      {sign}
-      {Math.abs(value).toFixed(digits)}
-      {suffix}
-    </span>
-  );
-}
+// The kit's own, so a move that rounds to zero is flat here too ("0.00%", never a red "−0.00%").
+export { Delta } from "@/components/oa/kit/cells";
 
 export type TagTone = "neutral" | "up" | "down" | "primary" | "warn";
 
+// The kit tag's shape and tints (.oa-tag* in app/globals.css).
 const TAG_TONES: Record<TagTone, string> = {
-  neutral: "border-oa-border text-oa-muted-fg",
-  up: "border-[color-mix(in_srgb,var(--signal-bullish)_35%,transparent)] text-signal-bullish",
-  down: "border-[color-mix(in_srgb,var(--signal-bearish)_35%,transparent)] text-signal-bearish",
-  primary: "border-[color-mix(in_srgb,var(--oa-primary)_40%,transparent)] text-oa-primary",
-  warn: "border-[color-mix(in_srgb,var(--oa-label)_45%,transparent)] text-oa-label",
+  neutral: "oa-tag-neutral",
+  up: "oa-tag-up",
+  down: "oa-tag-down",
+  primary: "oa-tag-primary",
+  warn: "oa-tag-warn",
 };
 
 export function Tag({ children, tone = "neutral", className = "" }: { children: React.ReactNode; tone?: TagTone; className?: string }) {
-  return (
-    <span className={`oa-mono inline-flex h-[18px] shrink-0 items-center rounded border px-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] ${TAG_TONES[tone]} ${className}`}>
-      {children}
-    </span>
-  );
+  return <span className={`oa-tag oa-mono oa-tag-caps ${TAG_TONES[tone]} ${className}`}>{children}</span>;
 }
 
 /** "SEC EDGAR · as of Nov 9, 4:00 PM ET". Every card ends with one. */

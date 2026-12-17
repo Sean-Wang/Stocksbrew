@@ -180,7 +180,8 @@ export function PlaceStrip() {
     if (everyPillFits) setOpen(false);
   }, [everyPillFits]);
 
-  if (!place || items.length < 2) return null;
+  // A stock is its own page with its own tabs: no strip above them (the Research tab at the bottom opens the rest).
+  if (!place || !current || items.length < 2) return null;
   const menuOpen = open && !everyPillFits;
   return (
     <nav
@@ -217,7 +218,7 @@ export function PlaceStrip() {
               className={`flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-[14px] transition-colors ${FOCUS} ${
                 on
                   ? "border-transparent bg-oa-fg font-medium text-oa-page"
-                  : "border-oa-border bg-oa-card text-oa-fg hover:bg-oa-accent"
+                  : "border-transparent text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
               }`}
             >
               {item.label}

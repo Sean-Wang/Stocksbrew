@@ -37,8 +37,8 @@ import { announceBookChanged } from "@/lib/radar-track-events";
 import { POST_SIGNUP_ONBOARDING_PENDING, signInWithGoogle } from "@/lib/sign-in";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
-const PRIMARY = `inline-flex h-10 items-center justify-center gap-2 rounded border border-oa-primary bg-oa-primary px-4 text-[14px] font-medium text-oa-primary-fg hover:brightness-110 disabled:opacity-60 ${FOCUS}`;
-const PLAIN = `inline-flex h-10 items-center justify-center rounded border border-oa-border bg-oa-card px-3.5 text-[14px] text-oa-fg hover:border-oa-fg/30 disabled:opacity-60 ${FOCUS}`;
+const PRIMARY = `inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-oa-action bg-oa-action px-4 text-[14px] font-medium text-oa-action-fg hover:opacity-90 disabled:opacity-60 ${FOCUS}`;
+const PLAIN = `inline-flex h-10 items-center justify-center rounded-lg border border-oa-border-strong bg-oa-card px-3.5 text-[14px] font-medium text-oa-fg hover:bg-oa-accent disabled:opacity-60 ${FOCUS}`;
 
 /**
  * input:  paste, upload a CSV, or add screenshots.
@@ -344,7 +344,7 @@ export function ImportWorkspace({
     return (
       <div className="flex flex-col gap-3">
         <section className="oa-surface border border-oa-border bg-oa-card px-4 py-4 sm:px-5">
-          <h2 className="text-pretty text-[19px] font-semibold leading-6 text-oa-fg">{savedSentence(saved.added, saved.updated, saved.kept)}</h2>
+          <h2 className="text-pretty text-[20px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[22px]">{savedSentence(saved.added, saved.updated, saved.kept)}</h2>
           <p className="mt-1 text-pretty text-[14px] leading-5 text-oa-muted-fg">
             One more thing, if you have a minute: tell us why you own each one. We keep it next to the stock so you can see it later.
           </p>
@@ -365,7 +365,7 @@ export function ImportWorkspace({
   }
 
   return (
-    <div ref={top} className="flex scroll-mt-20 flex-col gap-3">
+    <div ref={top} className="flex scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] flex-col gap-4">
       {pageDrag ? (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center bg-[color-mix(in_srgb,var(--oa-page)_82%,transparent)] p-4">
           <div className="rounded-lg border-2 border-dashed border-oa-primary bg-oa-card px-6 py-5 text-center shadow-lg">
@@ -407,7 +407,7 @@ export function ImportWorkspace({
       ) : null}
 
       {stage === "input" ? (
-        <section data-import-drop className="oa-surface border border-oa-border bg-oa-card px-4 py-4 sm:px-5">
+        <section data-import-drop className="oa-surface border border-oa-border bg-oa-card px-4 py-5 sm:px-6 sm:py-6">
           <ImportInput
             busy={busy !== null}
             error={error}
@@ -422,7 +422,7 @@ export function ImportWorkspace({
       ) : null}
 
       {stage === "map" && mapping ? (
-        <section data-import-drop className="oa-surface border border-oa-border bg-oa-card px-4 py-4 sm:px-5">
+        <section data-import-drop className="oa-surface border border-oa-border bg-oa-card px-4 py-5 sm:px-6 sm:py-6">
           <ColumnMap
             key={`${mapping.fileName}|${mapping.table.headers.join("|")}`}
             table={mapping.table}
@@ -560,7 +560,7 @@ function ReviewStage({
       <section className="oa-surface border border-oa-border bg-oa-card px-4 py-3.5 sm:px-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h2 className="text-pretty text-[17px] font-semibold leading-6 text-oa-fg">{headline}</h2>
+            <h2 className="text-pretty text-[20px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[22px]">{headline}</h2>
             <p className="mt-1 text-pretty text-[13.5px] leading-5 text-oa-muted-fg">
               {meta?.trades
                 ? `${BROKER_NAMES[meta.broker] ?? "This broker"} exports trades, not holdings, so we added up the buys and sells in the file. If it does not go back to your first buy, fix the shares below. `

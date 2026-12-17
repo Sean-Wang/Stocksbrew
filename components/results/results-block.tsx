@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Panel } from "@/components/stock-report/primitives";
+import { OpenPanel as Panel } from "@/components/stock-report/primitives";
 import type { ResultRead } from "@/lib/results/types";
 import { callLine, figureCells, reportedWords } from "@/lib/results/words";
 import { PairBar } from "@/components/oa/kit/tone";
@@ -43,12 +43,12 @@ export function ResultsBlock({ read, call, today }: { read: ResultRead; call: st
       meta={`${reportedWords(read, today)}${read.period ? `, ${read.period}` : ""}`}
       bodyClassName="flex flex-col"
     >
-      <dl className={`grid ${figureColumns(cells.length)}${showCall || read.reportHref ? " border-b border-oa-border" : ""}`}>
+      <dl className={`grid gap-x-10 gap-y-2 ${figureColumns(cells.length)}${showCall || read.reportHref ? " border-b border-oa-border" : ""}`}>
         {cells.map((cell, index) => (
           <div
             key={cell.label}
             title={cell.title || undefined}
-            className={`-mb-px border-b border-r border-oa-border px-3.5 py-2.5 last:border-r-0 max-sm:even:border-r-0 sm:px-4 ${figureSpan(cells.length, index)}`}
+            className={`min-w-0 py-2.5 ${figureSpan(cells.length, index)}`}
           >
             <dt className="oa-caption">{cell.label}</dt>
             <dd className={`oa-mono mt-0.5 text-[20px] font-semibold leading-7 tabular-nums ${TONE[cell.tone]}`}>{cell.value}</dd>
@@ -66,7 +66,7 @@ export function ResultsBlock({ read, call, today }: { read: ResultRead; call: st
       </dl>
       {showCall || read.reportHref ? (
         // Where each figure came from is its hover title, never a line under the facts (owner rule 4).
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3.5 py-3 sm:px-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
           {showCall ? (
             <p className="min-w-0 text-pretty text-[14px] font-medium leading-5 text-oa-fg">
               {callLine(showCall, today)}

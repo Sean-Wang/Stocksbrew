@@ -58,7 +58,7 @@ export function Movers({
                   <StockLogo ticker={mover.ticker} size={20} eager />
                   <span className={`${NUM} text-[13.5px] font-medium text-oa-fg`}>{mover.ticker}</span>
                 </span>
-                <span className={`${NUM} mt-2 block text-[22px] font-semibold leading-7 tracking-[-0.01em] ${tone}`}>
+                <span className={`oa-figure mt-2 block text-[26px] leading-8 ${tone}`}>
                   {signedPoints(mover.points)}
                   <span className="ml-1 text-[13px] font-normal text-oa-muted-fg">pts</span>
                 </span>

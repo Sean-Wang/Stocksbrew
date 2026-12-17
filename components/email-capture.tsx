@@ -19,7 +19,7 @@ import { captureEvent } from "@/lib/posthog";
 type Status = "idle" | "sending" | "sent" | "error";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
-const FIELD = `h-9 min-w-0 flex-1 rounded-md border border-oa-border bg-oa-card px-3 text-[14px] text-oa-fg placeholder:text-oa-muted-fg sm:w-60 sm:flex-none ${FOCUS}`;
+const FIELD = `h-9 min-w-0 flex-1 rounded-lg border border-oa-border-strong bg-oa-page px-3 text-[14px] text-oa-fg placeholder:text-oa-muted-fg sm:w-60 sm:flex-none ${FOCUS}`;
 
 function MailIcon({ className = "" }: { className?: string }) {
   return (
@@ -146,7 +146,7 @@ export function EmailCapture({ source, ticker, className = "", stacked = false }
           <button
             type="submit"
             disabled={!ready || status === "sending"}
-            className={`inline-flex h-9 shrink-0 items-center rounded-md bg-oa-primary px-3.5 text-[13.5px] font-semibold text-oa-primary-fg transition-opacity hover:opacity-95 disabled:opacity-60 ${FOCUS}`}
+            className={`inline-flex h-9 shrink-0 items-center rounded-lg bg-oa-action px-3.5 text-[13.5px] font-medium text-oa-action-fg transition-opacity hover:opacity-90 disabled:opacity-60 ${FOCUS}`}
           >
             Email me
           </button>

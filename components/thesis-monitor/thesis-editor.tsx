@@ -13,7 +13,7 @@ import { trackThesisCreated } from "@/lib/product-analytics";
 import { MAX_COMPANIES, MAX_NAME, MAX_STATEMENT, MIN_HOLDINGS, type ThesisLine } from "@/lib/thesis-monitor/model";
 
 const FIELD =
-  "w-full rounded-md border border-oa-border bg-oa-card px-3 py-2 text-[14px] leading-5 text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-[color-mix(in_srgb,var(--oa-fg)_40%,transparent)]";
+  "w-full rounded-lg border border-oa-border-strong bg-oa-card px-3 py-2 text-[16px] leading-6 sm:text-[14px] sm:leading-5 text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg";
 
 export type EditorCompany = { ticker: string; company: string | null; quote: CardQuote };
 
@@ -86,7 +86,7 @@ export function ThesisEditor({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-8">
       <Box label="Your thesis">
         <div className="flex flex-col gap-3">
           {mode === "holdings" ? (
@@ -111,9 +111,9 @@ export function ThesisEditor({
 
       <section aria-label="Lines" className="flex min-w-0 flex-col gap-2">
         {/* "Holds if…" once for every card; each card only picks its figures. */}
-        <h2 className="flex flex-wrap items-baseline gap-x-2 px-1 text-[15px] font-semibold leading-6 text-oa-fg">
+        <h2 className="flex flex-wrap items-baseline gap-x-2 px-2 pb-1 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px] sm:px-0">
           {mode === "holdings" ? "Each holding holds if…" : "Each company holds if…"}
-          <span className={`${NUM} text-[13px] font-medium text-oa-muted-fg`}>
+          <span className={`${NUM} text-[13.5px] font-medium tracking-normal text-oa-muted-fg`}>
             {lineTotal === 0 ? `${companies.length} to pick from` : `${lineTotal} ${lineTotal === 1 ? "line" : "lines"} on ${withLines.length} of ${companies.length}`}
           </span>
         </h2>
@@ -132,7 +132,7 @@ export function ThesisEditor({
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center justify-end gap-3 px-1">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-oa-border px-2 pt-4 sm:px-0">
         {error ? (
           <p role="alert" className="mr-auto max-w-xl text-[13.5px] leading-5 text-signal-bearish">
             {error}

@@ -1,7 +1,8 @@
 import * as React from "react";
 import Link from "next/link";
 
-import { Delta, Empty, FOCUS, NUM, Panel, SignedBar, Ticker, Verdict, barDomain, fmtAgo, fmtDay } from "@/components/oa/kit";
+import { Delta, Empty, FOCUS, NUM, Ticker, Verdict, fmtAgo, fmtDay } from "@/components/oa/kit";
+import { Panel } from "@/components/markets/open-panel";
 import { capitalize, stampWords } from "@/lib/day-words";
 import type { PolicyData, RedditData, RedditThread } from "@/lib/signals";
 import { MoreLocked } from "@/components/oa/gate";
@@ -29,15 +30,15 @@ import { sentenceCase } from "@/lib/plain-copy";
 import { shortFact, wordCount } from "@/components/stock-report/format";
 import { AppLink } from "@/components/oa/app-link";
 
-const CHIP = "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[14px] transition-colors sm:h-8 " + FOCUS;
-const CHIP_ON = "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg";
-const CHIP_OFF = "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg";
+const CHIP = "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[14px] transition-colors sm:h-9 " + FOCUS;
+const CHIP_ON = "bg-oa-secondary font-semibold text-oa-fg";
+const CHIP_OFF = "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg";
 
 type ChipItem = { id: string; label: string; href: string; count?: number };
 
 function ChipRow({ items, current, className = "" }: { items: ChipItem[]; current: string; className?: string }) {
   return (
-    <div className={`oa-scroll-fade -mx-2 flex gap-1.5 overflow-x-auto px-4 pr-9 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:pr-0 [&::-webkit-scrollbar]:hidden ${className}`}>
+    <div className={`oa-scroll-fade -mx-2 flex gap-1 overflow-x-auto px-4 pr-9 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:pr-0 [&::-webkit-scrollbar]:hidden ${className}`}>
       {items.map((item) => (
         <AppLink key={item.id} href={item.href} aria-current={item.id === current ? "true" : undefined} className={`${CHIP} ${item.id === current ? CHIP_ON : CHIP_OFF}`}>
           {item.label}
@@ -97,7 +98,7 @@ function SaidWords({ said, pace }: { said: string | null; pace: string | null })
     <>
       {said}
       {pace ? (
-        <span className={`${said ? "ml-1.5" : ""} inline-flex h-[18px] items-center rounded border border-oa-border bg-oa-bg px-1.5 align-[1px] text-[11.5px] font-medium leading-none text-oa-fg`}>
+        <span className={`${said ? "ml-1.5" : ""} inline-flex h-5 items-center rounded-md bg-oa-secondary px-1.5 align-[1px] text-[12px] font-medium leading-none text-oa-fg`}>
           {pace}
         </span>
       ) : null}
@@ -154,7 +155,7 @@ function RedditTable({ names, wide = false, all = names }: { names: RedditName[]
   const movesToday = redditMovesToday(all);
   return (
     <>
-      <div className="sticky top-0 z-[2] border-b border-oa-border bg-oa-bg px-4 py-2">
+      <div className="sticky top-0 z-[2] border-b border-oa-border bg-oa-page px-4 py-2">
         <div className={cols}>
           <span className="oa-caption">#</span>
           <span className="oa-caption">Stock</span>
@@ -218,10 +219,10 @@ export function shortHeadline(text: string | null | undefined, max = HEADLINE_WO
 function ThreadList({ threads }: { threads: RedditThread[] }) {
   if (!threads.length) return null;
   return (
-    <Panel label="Threads behind the counts" right={<span className={NUM}>{threads.length}</span>} flush className="mt-5">
-      <ul className="grid lg:grid-cols-2 lg:gap-x-px lg:bg-oa-border">
+    <Panel label="Threads behind the counts" right={<span className={NUM}>{threads.length}</span>} flush className="mt-8">
+      <ul className="grid lg:grid-cols-2">
         {threads.map((thread) => (
-          <li key={thread.url} className="border-b border-oa-border bg-oa-card px-4 py-2 hover:bg-oa-accent">
+          <li key={thread.url} className="border-b border-oa-border px-4 py-2.5 transition-colors hover:bg-oa-accent">
             <a
               href={thread.url}
               target="_blank"
@@ -357,13 +358,11 @@ function postedWords(iso: string): string {
   return /^\d/.test(stamp) ? `Today, ${stamp}` : capitalize(stamp);
 }
 /**
- * The S&P 500's move since a post as a bar on one scale shared by every post in the list, with the figure beside it
- * (judges, sweep 87): a fall runs left of the zero line, so the posts compare at a glance.
+ * The S&P 500's move since a post, as the figure alone (owner, Dec 3: no bars in a list).
  */
-function SinceBar({ pct, domain, className = "" }: { pct: number; domain: [number, number]; className?: string }) {
+function SinceMove({ pct, className = "" }: { pct: number; className?: string }) {
   return (
     <span className={`flex items-center justify-end gap-2 ${className}`}>
-      <SignedBar value={pct} domain={domain} className="w-12 shrink-0 lg:w-16" />
       <Delta value={pct} className="w-[3.75rem] shrink-0 text-right text-[13px] lg:text-[14px]" />
     </span>
   );
@@ -401,7 +400,7 @@ function PolicyNames({ post, className = "", keepCell = false, max = 2 }: { post
  * 15 words that links to the post itself as the evidence (the full text in the link's title), the names it moved and
  * the S&P 500 since.
  */
-function PolicyLine({ post, domain, names }: { post: PolicyPost; domain: [number, number]; names: boolean }) {
+function PolicyLine({ post, names }: { post: PolicyPost; names: boolean }) {
   const stamp = postedWords(post.publishedAt);
   const spyTitle = post.market ? `SPY from the ${fmtDay(post.market.fromDate)} close to ${fmtDay(post.market.toDate)}` : undefined;
   return (
@@ -411,7 +410,7 @@ function PolicyLine({ post, domain, names }: { post: PolicyPost; domain: [number
           {stamp}
         </time>
         <span className="shrink-0 text-right text-[13px] lg:hidden" title={spyTitle}>
-          {post.market ? <SinceBar pct={post.market.pct} domain={domain} /> : null}
+          {post.market ? <SinceMove pct={post.market.pct} /> : null}
         </span>
       </div>
       <p className="mt-0.5 min-w-0 text-pretty text-[14px] leading-5 text-oa-fg lg:mt-0">
@@ -428,12 +427,12 @@ function PolicyLine({ post, domain, names }: { post: PolicyPost; domain: [number
           {shortHeadline(post.summary)}
         </a>
       </p>
-      {/* A phone has no room for a name beside the time and the S&P bar: its names go under the post, whole. */}
+      {/* A phone has no room for a name beside the time and the S&P figure: its names go under the post, whole. */}
       <PolicyNames post={post} className="mt-1 flex lg:hidden" />
       {names ? <PolicyNames post={post} className="hidden lg:flex" keepCell /> : null}
       <span className="hidden text-right lg:block" title={spyTitle}>
         {/* No session since the post yet: the cell stays empty rather than saying "n/a". */}
-        {post.market ? <SinceBar pct={post.market.pct} domain={domain} /> : null}
+        {post.market ? <SinceMove pct={post.market.pct} /> : null}
       </span>
     </div>
   );
@@ -444,26 +443,25 @@ function PolicyLine({ post, domain, names }: { post: PolicyPost; domain: [number
  * scroll box.
  */
 function PolicyList({ posts }: { posts: PolicyPost[] }) {
-  const domain = barDomain(posts.map((post) => post.market?.pct));
   // The names column only when a post in view names a company.
   const names = posts.some((post) => post.names.length > 0);
   return (
     <>
-      <div className={`sticky top-0 z-[2] hidden border-b border-oa-border bg-oa-bg px-4 py-2 ${names ? POLICY_COLS : POLICY_COLS_NO_NAMES}`}>
+      <div className={`sticky top-0 z-[2] hidden border-b border-oa-border bg-oa-page px-4 py-2 ${names ? POLICY_COLS : POLICY_COLS_NO_NAMES}`}>
         <span className="oa-caption">Posted</span>
         <span className="oa-caption">What it said</span>
         {names ? <span className="oa-caption">Names, since</span> : null}
         <span className="oa-caption text-right">S&amp;P since</span>
       </div>
       {/* Phone: the column words once, not "S&P since" on every row (owner, Nov 11). */}
-      <div className="sticky top-0 z-[2] flex items-center justify-between gap-3 border-b border-oa-border bg-oa-bg px-4 py-2 lg:hidden">
+      <div className="sticky top-0 z-[2] flex items-center justify-between gap-3 border-b border-oa-border bg-oa-page px-4 py-2 lg:hidden">
         <span className="oa-caption">Posted, what it said</span>
         <span className="oa-caption">S&amp;P 500 since</span>
       </div>
       <ol>
         {posts.map((post) => (
           <li key={post.id} className="border-b border-oa-border last:border-b-0">
-            <PolicyLine post={post} domain={domain} names={names} />
+            <PolicyLine post={post} names={names} />
           </li>
         ))}
       </ol>
@@ -522,7 +520,7 @@ export function PolicySection({
             <Link
               href={signalsHref(filters, { limit: filters.limit + POLICY_PAGE_SIZE }, "policy")}
               scroll={false}
-              className={`inline-flex min-h-10 items-center rounded-md px-3 text-[14px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
+              className={`inline-flex min-h-10 items-center rounded-lg px-3 text-[14px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
             >
               Show {Math.min(POLICY_PAGE_SIZE, rows.length - visible.length)} more of {rows.length - visible.length}
             </Link>

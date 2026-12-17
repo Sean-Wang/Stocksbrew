@@ -192,7 +192,7 @@ export function DocsSearch({ quick, autoFocus = false, className = "" }: { quick
         <div
           id={listId}
           role="listbox"
-          className="oa-surface absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-[70vh] overflow-y-auto border border-oa-border bg-oa-card shadow-[0_12px_32px_rgba(0,0,0,0.14)]"
+          className="oa-surface absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-[70vh] overflow-y-auto border border-oa-border-strong bg-oa-raised shadow-[0_12px_32px_rgba(0,0,0,0.14)]"
         >
           {hits.length === 0 ? (
             <p className="px-3 py-4 text-[14px] leading-5 text-oa-muted-fg">
@@ -216,7 +216,7 @@ export function DocsSearch({ quick, autoFocus = false, className = "" }: { quick
                   <span className="min-w-0 truncate text-[14.5px] font-medium text-oa-fg">
                     <Highlight text={hit.title} words={words} />
                   </span>
-                  <span className="oa-mono shrink-0 text-[10.5px] uppercase tracking-[0.06em] text-oa-label">{hit.group}</span>
+                  <span className="shrink-0 text-[12.5px] text-oa-muted-fg">{hit.group}</span>
                 </span>
                 <span className="mt-0.5 line-clamp-2 block text-[13px] leading-5 text-oa-muted-fg">
                   <Highlight text={hit.snippet ?? hit.summary} words={words} />

@@ -31,9 +31,12 @@ const FIRST_ROWS = 10;
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
 
+/** The day: a column of its own down the left from a small tablet up (it stays in view through a long day), over its rows on a phone. */
+const DAY_HEAD = "px-2 text-[13px] font-medium leading-5 text-oa-muted-fg sm:sticky sm:top-[calc(var(--oa-bar-h,0px)+0.75rem)] sm:self-start sm:px-0 sm:py-3";
+
 function chipClass(active: boolean): string {
-  return `inline-flex h-8 shrink-0 items-center gap-2 rounded-md border px-3 text-[14px] transition-colors ${FOCUS} ${
-    active ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg" : "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
+  return `inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[14px] transition-colors sm:h-8 ${FOCUS} ${
+    active ? "bg-oa-secondary font-semibold text-oa-fg" : "font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
   }`;
 }
 
@@ -139,14 +142,14 @@ export function InboxList({
   if (items.length > 0 && listed.length === 0 && upcoming.length === 0 && !heading && !offerMarkAll) return null;
 
   return (
-    <section aria-label="Inbox" className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
+    <section aria-label="Inbox" className="min-w-0">
       {heading ? (
-        <h2 className="text-pretty px-4 pb-1 pt-3.5 text-[17px] font-semibold leading-[24px] tracking-[-0.01em] text-oa-fg sm:px-5 sm:text-[19px] sm:leading-[26px]">{heading}</h2>
+        <h2 className="text-pretty px-2 pb-3 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px] sm:px-0">{heading}</h2>
       ) : null}
       {filtering || offerMarkAll ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-oa-border px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
           {filtering ? (
-            <div role="group" aria-label="Show" className="scrollbar-hide -mx-1 flex min-w-0 basis-full gap-2 overflow-x-auto px-1 sm:basis-0 sm:flex-1">
+            <div role="group" aria-label="Show" className="scrollbar-hide -mx-1 flex min-w-0 basis-full gap-1 overflow-x-auto px-1 py-0.5 sm:basis-0 sm:flex-1">
               <button type="button" aria-pressed={active === null} onClick={() => choose(null)} className={chipClass(active === null)}>
                 All
                 <span className="oa-mono text-[12.5px] tabular-nums text-oa-muted-fg">{listed.length + upcoming.length}</span>
@@ -166,7 +169,7 @@ export function InboxList({
                 type="button"
                 onClick={markAll}
                 disabled={saving === "saving"}
-                className={`h-8 rounded-md px-2.5 text-[13.5px] font-medium text-oa-primary transition-colors hover:bg-oa-accent ${FOCUS}`}
+                className={`h-9 rounded-lg px-2.5 text-[13.5px] sm:h-8 font-medium text-oa-primary transition-colors hover:bg-oa-accent ${FOCUS}`}
               >
                 {saving === "saving" ? "Marking…" : `Mark all read (${unread})`}
               </button>
@@ -177,14 +180,14 @@ export function InboxList({
       {allDays.length === 0 && ahead.length === 0 ? (
         // Rows the read above already said are not "nothing": then the list has no line to add.
         active || listed.length === items.length ? (
-          <p className="px-4 py-6 text-[14px] text-oa-muted-fg">{active ? "Nothing of this kind in the last two weeks." : "Nothing in the last two weeks."}</p>
+          <p className="border-t border-oa-border px-2 py-6 text-[14.5px] text-oa-muted-fg">{active ? "Nothing of this kind in the last two weeks." : "Nothing in the last two weeks."}</p>
         ) : null
       ) : (
         <div>
           {aheadShown.length > 0 ? (
-            <section aria-label="Reports coming up" className="border-t border-oa-border first:border-t-0">
-              <h3 className="oa-caption border-b border-oa-border bg-oa-bg px-4 py-1.5">Coming up</h3>
-              <ul className="divide-y divide-oa-border">
+            <section aria-label="Reports coming up" className="grid gap-x-6 border-t border-oa-border pt-3 sm:grid-cols-[7rem_minmax(0,1fr)] sm:pt-0">
+              <h3 className={DAY_HEAD}>Coming up</h3>
+              <ul className="min-w-0 divide-y divide-oa-border">
                 {aheadShown.map((report) => (
                   <UpcomingRow key={`${report.ticker}:${report.date}`} report={report} />
                 ))}
@@ -192,9 +195,9 @@ export function InboxList({
             </section>
           ) : null}
           {days.map((group) => (
-            <section key={group.day} aria-label={group.label} className="border-t border-oa-border first:border-t-0">
-              <h3 className="oa-caption border-b border-oa-border bg-oa-bg px-4 py-1.5">{group.label}</h3>
-              <ul className="divide-y divide-oa-border">
+            <section key={group.day} aria-label={group.label} className="grid gap-x-6 border-t border-oa-border pt-3 sm:grid-cols-[7rem_minmax(0,1fr)] sm:pt-0">
+              <h3 className={DAY_HEAD}>{group.label}</h3>
+              <ul className="min-w-0 divide-y divide-oa-border">
                 {group.rows.map((row, index) => {
                   const newestUnread = newestShown(row.items.filter(unreadOf));
                   // One agent run reports several stocks at one time: its "who and when" is said on the first of them only.
@@ -221,7 +224,7 @@ export function InboxList({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className={`block w-full border-t border-oa-border px-4 py-3 text-left text-[14px] font-medium text-oa-primary transition-colors hover:bg-oa-accent ${FOCUS}`}
+              className={`block min-h-11 w-full border-t border-oa-border px-2 py-3 text-left text-[14px] font-medium text-oa-primary hover:underline sm:px-0 ${FOCUS}`}
             >
               Show {hiddenRows} more
             </button>

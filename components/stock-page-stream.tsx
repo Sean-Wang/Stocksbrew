@@ -7,12 +7,13 @@ import { LockedAiBriefLazy as LockedAiBrief } from "@/components/locked-ai-brief
 import { StockPageSchema } from "@/components/seo/stock-page-schema";
 import { StockPageAnalytics } from "@/components/stock-page-analytics";
 import { StockReport } from "@/components/stock-report/report";
+import { reportFacts, reportScorecard, revenueFits } from "@/components/stock-report/key-figures";
 import { dayInET, fmtDate } from "@/components/stock-report/format";
 import { Suspense } from "react";
 import type { ReportData, ReportExtras } from "@/components/stock-report/types";
 import type { HiddenLevel } from "@/components/stock-report/call-line";
 import { ownCallLevel } from "@/lib/call-level";
-import { StockChangedPanel, StockReportBelow } from "@/components/stock-report/below";
+import { StockChangedPanel, StockComingUp, StockReportBelow } from "@/components/stock-report/below";
 import { getFilingChangesView } from "@/lib/filing-changes/server";
 import { toneNews, type TonedArticle } from "@/components/stock-report/news-tone";
 import { SignalStrip } from "@/components/stock-report/signal-ui";
@@ -202,6 +203,11 @@ async function ChangedStream({ data, extras }: { data: ReportData; extras: Promi
     data.market === "US" ? getFilingChangesView(data.stock.ticker).catch(() => null) : Promise.resolve(null),
   ]);
   return <StockChangedPanel data={data} extras={loaded} filing={filing} />;
+}
+
+/** What is scheduled next, beside the chart, once the timeline's reads are in (components/stock-report/below.tsx). */
+async function ComingUpStream({ data, extras, className }: { data: ReportData; extras: Promise<ReportExtras>; className?: string }) {
+  return <StockComingUp data={data} extras={await extras} className={className} />;
 }
 
 /** The good and watch tally beside the call, once every section it counts has loaded (lib/stock-signals.ts). */
@@ -498,7 +504,9 @@ export async function StockPageStream({ params }: Props) {
     followSlugs.includes(personId) ? `/follow/${personId}` : "/follow?tab=congress";
 
   const intelligence = viewSections.intelligence ?? intelligenceDirect;
-  const stockFacts = viewSections.facts ?? docBundle?.facts ?? null;
+  // Revenue that cannot belong with the profits is taken out once, here, so no tab, sentence or signal can show it.
+  const storedFacts = viewSections.facts ?? docBundle?.facts ?? null;
+  const stockFacts = reportFacts(storedFacts);
   const onDemandJob = docBundle?.onDemandJob ?? null;
   const earningsIntel = viewSections.earnings_intel ?? docBundle?.earningsIntel ?? null;
   const preEarningsDoc = hasLevels
@@ -818,7 +826,7 @@ export async function StockPageStream({ params }: Props) {
     }),
     // The scorecard (pillars, overall score, sector comparisons) is part of the full read, so an uncovered stock
     // sends null and none of it reaches the browser.
-    intelPro: hasLevels ? intelPro : null,
+    intelPro: hasLevels ? reportScorecard(intelPro, revenueFits(storedFacts)) : null,
     earnings: {
       next: nextEarnings,
       past: pastEarnings,
@@ -922,6 +930,11 @@ export async function StockPageStream({ params }: Props) {
             <ChangedStream data={data} extras={extrasPromise} />
           </Suspense>
         }
+        upcoming={(className) => (
+          <Suspense fallback={null}>
+            <ComingUpStream data={data} extras={extrasPromise} className={className} />
+          </Suspense>
+        )}
         below={
           <Suspense fallback={<StockBelowSkeleton />}>
             <ReportBelowStream data={data} extras={extrasPromise} signals={signalsPromise} analytics={analytics} />

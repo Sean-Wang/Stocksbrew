@@ -150,7 +150,7 @@ function Cell({ rule, strong = false, id }: { rule: Rule; strong?: boolean; id?:
   }
   if (rule.kind === "open") {
     return (
-      <span className={strong ? "text-oa-primary" : "text-oa-fg"} aria-label="Included">
+      <span className="text-oa-fg" aria-label="Included">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="inline size-4">
           <path d="m3 8.5 3.2 3L13 4.5" />
         </svg>
@@ -225,8 +225,8 @@ export default async function PricingPage({ searchParams }: Props) {
     <AppPage>
       <SubscriptionSuccessModal open={callbackSuccess && viewer.isSubscribed} subscriptionId={subscriptionId ?? undefined} />
 
-      <header className="mb-5 px-2 pt-2 sm:mb-6 sm:px-0 sm:pt-4">
-        <h1 className="text-balance text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-oa-fg sm:text-[36px] sm:leading-[44px]">
+      <header className="mb-8 pt-4 sm:mb-12 sm:pt-10">
+        <h1 className="max-w-[16ch] text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.05em] text-oa-fg sm:text-[64px] sm:leading-[0.98]">
           Free to start. Pro for every stock.
         </h1>
       </header>
@@ -272,7 +272,7 @@ export default async function PricingPage({ searchParams }: Props) {
             <colgroup>
               <col />
               <col className="w-[7.25rem] sm:w-[12rem] lg:w-[15rem]" />
-              <col className="w-[7.25rem] bg-[color-mix(in_srgb,var(--oa-primary)_4%,transparent)] sm:w-[12rem] lg:w-[15rem]" />
+              <col className="w-[7.25rem] bg-oa-secondary/50 sm:w-[12rem] lg:w-[15rem]" />
             </colgroup>
             <thead className="max-sm:hidden">
               <tr className="text-left">
@@ -327,8 +327,8 @@ export default async function PricingPage({ searchParams }: Props) {
         </section>
       </ShowMore>
 
-      <h2 className="mb-3 mt-10 text-[17px] font-semibold leading-6 text-oa-fg">Questions people ask before paying</h2>
-      <div className="oa-surface max-w-[52rem] overflow-hidden border border-oa-border bg-oa-card [&>div:last-child]:border-b-0 [&>div]:px-4">
+      <h2 className="mb-6 mt-16 text-balance text-[28px] font-semibold leading-[1.1] tracking-[-0.04em] text-oa-fg sm:mt-24 sm:text-[38px]">Questions people ask before paying</h2>
+      <div className="max-w-[52rem] border-t border-oa-border">
         {FAQS.map((faq) => (
           <Disclosure key={faq.q} question={faq.q}>
             {faq.a}

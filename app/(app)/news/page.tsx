@@ -176,7 +176,7 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
       />
 
       {wire.origin !== "none" && wire.freshness.state === "stale" ? (
-        <p className="oa-surface mb-4 border border-oa-border bg-oa-bg px-4 py-3 text-[14px] leading-5 text-oa-fg">
+        <p className="mb-5 border-y border-oa-border px-2 py-3 text-[14px] leading-5 text-oa-fg sm:px-0">
           This feed is paused. The newest headline is from {fmtStampET(wire.freshness.newestAt)}.
         </p>
       ) : null}
@@ -184,16 +184,16 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
       {/* Stocks first (owner rule 7): the most talked about stocks, each with its top story, then every company's
           headlines in its own card below. No separate list of stories by theme: it showed the same headlines again,
           away from their stocks. */}
-      {buzz.length ? <TalkedAbout rows={buzz} filters={effective} className="mb-6" /> : null}
+      {buzz.length ? <TalkedAbout rows={buzz} filters={effective} className="mb-8" /> : null}
 
       {/* No account needed: the morning email, for a signed-out reader (a signed-in one already gets it). */}
-      {session || wire.items.length === 0 ? null : <EmailCapture source="news" className="mb-6" />}
+      {session || wire.items.length === 0 ? null : <EmailCapture source="news" className="mb-8" />}
 
       <WireFilterBar filters={effective} topicCounts={topicCounts} mineCount={mineCount} signedIn={Boolean(session)} />
 
       {effective.theme && !effective.ticker ? (
-        <h2 className="mb-2 text-[15px] font-semibold leading-[22px] text-oa-fg">
-          {effective.theme} <span className="oa-mono tabular-nums text-[13px] font-normal text-oa-muted-fg">· {matched.length} stories</span>
+        <h2 className="mb-2 text-[20px] font-semibold leading-7 tracking-[-0.035em] text-oa-fg sm:text-[22px]">
+          {effective.theme} <span className="oa-mono tabular-nums text-[14px] font-normal tracking-normal text-oa-muted-fg">{matched.length} stories</span>
         </h2>
       ) : null}
 

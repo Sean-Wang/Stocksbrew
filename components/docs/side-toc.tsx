@@ -25,7 +25,7 @@ export function SideTocPage({
     <AppPage width="wide" prose>
       <div className="lg:grid lg:grid-cols-[11.5rem_minmax(0,1fr)] lg:gap-x-10">
         <aside className="hidden lg:block">
-          <nav aria-label={label} className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pb-6">
+          <nav aria-label={label} className="sticky top-[calc(var(--oa-bar-h,56px)+1.5rem)] max-h-[calc(100vh-var(--oa-bar-h,56px)-3rem)] overflow-y-auto pb-6">
             <p className="oa-caption mb-2">{label}</p>
             <ul className="border-l border-oa-border">
               {toc.map((entry) => (
@@ -81,8 +81,8 @@ export function PageSection({
   className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className={`scroll-mt-24 border-t border-oa-border pt-7 ${className}`}>
-      <h2 id={`${id}-h`} className="text-[21px] font-medium leading-7 tracking-tight text-oa-fg">
+    <section id={id} aria-labelledby={`${id}-h`} className={`scroll-mt-24 border-t border-oa-border pt-9 ${className}`}>
+      <h2 id={`${id}-h`} className="text-[26px] font-semibold leading-8 tracking-[-0.035em] text-oa-fg">
         {title}
       </h2>
       {lede ? <p className="mt-1.5 max-w-[41rem] text-pretty text-[15.5px] leading-6 text-oa-muted-fg">{lede}</p> : null}
@@ -98,12 +98,12 @@ export function Prose({ children, className = "" }: { children: React.ReactNode;
 
 export const TEXT_LINK = `font-medium text-oa-fg underline decoration-[color-mix(in_srgb,var(--oa-primary)_55%,transparent)] decoration-1 underline-offset-[3px] hover:decoration-oa-primary rounded-sm ${FOCUS}`;
 
-/** Label and value rows inside a hairline card. */
+/** Label and value rows between hairlines. */
 export function FactList({ rows }: { rows: [label: React.ReactNode, value: React.ReactNode][] }) {
   return (
-    <dl className="oa-surface border border-oa-border bg-oa-card">
+    <dl className="border-y border-oa-border">
       {rows.map(([label, value], index) => (
-        <div key={index} className="grid gap-x-5 gap-y-0.5 border-b border-oa-border px-4 py-2.5 last:border-b-0 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <div key={index} className="grid gap-x-5 gap-y-0.5 border-b border-oa-border py-3 last:border-b-0 sm:grid-cols-[12rem_minmax(0,1fr)]">
           <dt className="text-[14.5px] font-medium leading-6 text-oa-fg">{label}</dt>
           <dd className="min-w-0 text-pretty text-[14.5px] leading-6 text-oa-fg/85">{value}</dd>
         </div>

@@ -53,10 +53,8 @@ type ParseResponse = {
 
 type SaveResponse = { ok: true; jobs: AgentJob[]; already: string[]; failed?: string[]; paused: { count: number; limit: number; pro_only?: number } | null };
 
-const CARD = "oa-surface overflow-hidden border border-oa-border bg-oa-card";
 const FIELD =
-  "block w-full resize-none rounded-lg border border-oa-border bg-oa-bg px-3 py-2.5 text-[16px] leading-6 text-oa-fg outline-none placeholder:text-oa-muted-fg sm:text-[15px] " +
-  "focus-visible:border-[color:color-mix(in_srgb,var(--oa-fg)_40%,transparent)] focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_40%,transparent)]";
+  "block w-full resize-none rounded-[14px] border border-oa-border-strong bg-oa-card px-4 py-3 text-[16px] leading-6 text-oa-fg outline-none placeholder:text-oa-muted-fg transition-colors focus-visible:border-oa-fg";
 const CHIP =
   "inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-oa-border bg-oa-card px-3 py-1.5 text-left text-[13.5px] leading-5 text-oa-muted-fg transition-colors " +
   "hover:bg-oa-accent hover:text-oa-fg outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] disabled:opacity-50";
@@ -264,18 +262,18 @@ export function PlainAgentBox({
   const emptyList = Boolean(spec?.uses_watchlist && result?.signedIn && result.tracked === 0);
 
   return (
-    <section aria-labelledby="plain-agent-title" className={CARD}>
+    <section aria-labelledby="plain-agent-title" className="min-w-0">
       <form
-        className="px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4 sm:pt-3.5"
+        className="px-2 sm:px-0"
         onSubmit={(event) => {
           event.preventDefault();
           void read(text);
         }}
       >
-        <h2 id="plain-agent-title" className="text-balance text-[17px] font-semibold leading-6 text-oa-fg">
+        <h2 id="plain-agent-title" className="text-balance text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]">
           Tell your agent what to watch
         </h2>
-        <p className="mt-0.5 text-pretty text-[14px] leading-5 text-oa-muted-fg">
+        <p className="mt-0.5 text-pretty text-[14.5px] leading-[21px] text-oa-muted-fg">
           Write it the way you would say it. I&apos;ll read it back before anything is saved.
         </p>
         <label htmlFor="plain-agent-input" className="sr-only">
@@ -296,9 +294,9 @@ export function PlainAgentBox({
               void read(text);
             }
           }}
-          className={`${FIELD} mt-2.5`}
+          className={`${FIELD} mt-3`}
         />
-        <div className="mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           {/* On a phone the button sits right under the field, and the examples step aside once there is a preview. */}
           <OaButton type="submit" loading={busy === "read"} className="shrink-0 max-sm:!h-10 max-sm:w-full sm:order-2">
             Build my agent
@@ -319,13 +317,13 @@ export function PlainAgentBox({
       </form>
 
       {error ? (
-        <p role="alert" className="border-t border-oa-border px-3.5 py-2.5 text-[14px] leading-5 text-signal-bearish sm:px-4">
+        <p role="alert" className="mt-4 rounded-lg bg-oa-down-tint px-3.5 py-2.5 text-[14px] leading-5 text-signal-bearish">
           {error}
         </p>
       ) : null}
 
       {saved ? (
-        <div role="status" className="border-t border-oa-border bg-oa-bg px-3.5 py-3 sm:px-4">
+        <div role="status" className="mt-4 rounded-lg bg-oa-up-tint px-3.5 py-2.5">
           <p className="text-pretty text-[14.5px] leading-[22px] text-oa-fg">{saved}</p>
         </div>
       ) : null}
@@ -333,22 +331,22 @@ export function PlainAgentBox({
       {/* Mounted from the start, so a screen reader announces the first preview too. */}
       <div ref={previewRef} aria-live="polite">
       {spec ? (
-        <div className="border-t border-oa-border bg-oa-bg px-3.5 py-3.5 sm:px-4">
+        <div className="mt-5 border-y border-oa-border px-2 py-4 sm:px-0">
           {count > 0 ? (
             <>
-              <p className="oa-label">What I understood</p>
+              <p className="oa-caption">What I understood</p>
               {count === 1 ? (
                 <div className="mt-1.5">
-                  <p className="text-pretty text-[16px] font-medium leading-6 text-oa-fg">{spec.lead}</p>
+                  <p className="text-pretty text-[17px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg">{spec.lead}</p>
                   <WatchNotes note={spec.watches[0].note} have={have(0)} source={sourceNote(spec.watches[0].draft.template, available)} />
                 </div>
               ) : (
                 <div className="mt-1.5">
-                  <p className="text-pretty text-[16px] font-medium leading-6 text-oa-fg">{spec.lead}</p>
+                  <p className="text-pretty text-[17px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg">{spec.lead}</p>
                   <ul className="mt-2 grid gap-2.5">
                     {spec.watches.map((watch, index) => (
                       <li key={index} className="flex gap-2.5">
-                        <span aria-hidden="true" className="mt-[9px] size-1.5 shrink-0 rounded-full bg-oa-primary" />
+                        <span aria-hidden="true" className="mt-[9px] size-1.5 shrink-0 rounded-full bg-oa-fg" />
                         <div className="min-w-0">
                           <p className="text-pretty text-[15px] leading-[22px] text-oa-fg">
                             {watch.line.charAt(0).toUpperCase() + watch.line.slice(1)}
@@ -366,7 +364,7 @@ export function PlainAgentBox({
 
           {spec.cannot.length > 0 ? (
             <div className={count > 0 ? "mt-3.5 border-t border-oa-border pt-3" : ""}>
-              {count > 0 ? <p className="oa-label mb-1.5">What I left out</p> : null}
+              {count > 0 ? <p className="oa-caption mb-1.5">What I left out</p> : null}
               <ul className="grid gap-2.5">
                 {spec.cannot.map((entry, index) => (
                   <CannotRow key={index} entry={entry} onTry={tryText} busy={busy !== null} />
@@ -385,7 +383,7 @@ export function PlainAgentBox({
           {emptyList ? (
             <p className="mt-3 text-pretty text-[13.5px] leading-5 text-oa-fg">
               You don&apos;t track any stocks yet, so this has nothing to watch until you add some in{" "}
-              <Link href="/portfolio" className="font-medium underline underline-offset-2">
+              <Link href="/portfolio" className="font-medium text-oa-primary hover:underline">
                 My stocks
               </Link>
               .
@@ -408,7 +406,7 @@ export function PlainAgentBox({
                 </span>
               )
             ) : null}
-            <OaButton variant="secondary" onClick={change} className="max-sm:!h-10 max-sm:w-full">
+            <OaButton variant="outline" onClick={change} className="max-sm:!h-10 max-sm:w-full">
               {count > 0 ? "Change it" : "Try other words"}
             </OaButton>
             {!signedIn && count > 0 ? (

@@ -16,7 +16,7 @@ import type { ConditionView } from "@/lib/thesis-watch/server";
 import { dayWords, type Signal, type Verdict } from "@/lib/thesis-watch/rules";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
-const BUTTON = `inline-flex h-9 shrink-0 items-center rounded border border-oa-border bg-oa-card px-3 text-[13.5px] text-oa-fg hover:border-oa-fg/30 ${FOCUS}`;
+const BUTTON = `inline-flex h-9 shrink-0 items-center oa-btn-outline rounded-lg px-3 text-[13.5px] font-medium ${FOCUS}`;
 
 const TONE: Record<Verdict, "up" | "down" | "flat"> = { holds: "up", weaker: "down", broken: "down", played_out: "flat" };
 
@@ -124,7 +124,7 @@ export function StockReason({ ticker, preview = false }: { ticker: string; /** L
   if (!thesis) {
     return (
       <div className="mx-auto w-full max-w-[84rem] px-2 pt-3 sm:px-6 sm:pt-4">
-        <div className="oa-surface flex flex-col gap-2 border border-oa-border bg-oa-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="flex flex-col gap-2 border-b border-oa-border px-2 pb-3 sm:flex-row sm:items-center sm:justify-between sm:px-0">
           <p className="text-pretty text-[14px] leading-5 text-oa-fg">Why do you own {ticker}? Save the reason and the agent checks it against the company&apos;s numbers.</p>
           <button type="button" onClick={() => setEditing(true)} className={`${BUTTON} self-start sm:self-auto`}>
             Add your reason
@@ -141,7 +141,7 @@ export function StockReason({ ticker, preview = false }: { ticker: string; /** L
   const extra = evidence.slice(2, 4);
   return (
     <div className="mx-auto w-full max-w-[84rem] px-2 pt-3 sm:px-6 sm:pt-4">
-      <section aria-label={`Your reason for owning ${ticker}`} className="oa-surface border border-oa-border bg-oa-card px-3 py-3 sm:px-4">
+      <section aria-label={`Your reason for owning ${ticker}`} className="border-b border-oa-border px-2 pb-3.5 sm:px-0">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0 max-w-[52rem]">
             {/* No small label over the note (owner, Nov 11): its first sentence already says whether the reason holds. */}

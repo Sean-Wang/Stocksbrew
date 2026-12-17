@@ -1,7 +1,8 @@
 import type * as React from "react";
 
 import { AppLink } from "@/components/oa/app-link";
-import { CardGrid, NUM, Panel } from "@/components/oa/kit";
+import { NUM } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
 import { KindIcon } from "@/components/oa/nav-icon";
 import { StockLogo } from "@/components/stock-logo";
 import { insiderHref, pairHref, stockLabel, type StockPair } from "@/lib/seo/families";
@@ -26,16 +27,16 @@ function LinkList({ items }: { items: Array<{ href: string; label: string; icon?
 }
 
 /**
- * The foot of a compare page (/compare/amd-vs-nvda). One card per stock, side by side: always the same three rows
+ * The foot of a compare page (/compare/amd-vs-nvda). One section per stock, side by side: always the same three rows
  * (report, earnings, insiders), so the two end level whatever their rivals (owner rule 4; council, Nov 12). Their other
- * rivals go below in one full-width card, a line of logo chips per stock that has any, which ends where the chips do;
- * with none for either stock the card is left out. The sector is in the page's trail above.
+ * rivals go below in one full-width section, a line of logo chips per stock that has any, which ends where the chips do;
+ * with none for either stock the section is left out. The sector is in the page's trail above.
  */
 export function PairMore({ stocks }: { stocks: PairMoreStock[] }) {
   const withRivals = stocks.filter(({ pairs }) => pairs.length > 0);
   return (
     <>
-      <CardGrid cols={2} className="mt-5">
+      <CardGrid cols={2} className="mt-9">
         {stocks.map(({ row }) => (
           <Panel key={row.symbol} flush fill label={`More on ${row.symbol}`}>
             <LinkList
@@ -49,7 +50,7 @@ export function PairMore({ stocks }: { stocks: PairMoreStock[] }) {
         ))}
       </CardGrid>
       {withRivals.length ? (
-        <Panel flush label="Against their other rivals" className="mt-3">
+        <Panel flush label="Against their other rivals" className="mt-8">
           <ul>
             {withRivals.map(({ row, pairs }) => (
               <li key={row.symbol} className="flex flex-col gap-2 border-b border-oa-border px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4">
@@ -65,7 +66,7 @@ export function PairMore({ stocks }: { stocks: PairMoreStock[] }) {
                         key={item.slug}
                         href={pairHref(item.a, item.b)}
                         aria-label={`${row.symbol} vs ${rival}`}
-                        className={`${NUM} inline-flex h-9 items-center gap-1.5 rounded-md border border-oa-border px-2.5 text-[13.5px] text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent`}
+                        className={`${NUM} inline-flex h-9 items-center gap-1.5 rounded-lg border border-oa-border-strong px-2.5 text-[13.5px] text-oa-fg outline-none hover:bg-oa-accent focus-visible:bg-oa-accent`}
                       >
                         <StockLogo ticker={rival} size={16} />
                         {rival}

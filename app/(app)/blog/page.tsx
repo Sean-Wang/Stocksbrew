@@ -45,8 +45,8 @@ function byRecency(a: BlogPost, b: BlogPost): number {
 function PostRow({ post }: { post: BlogPost }) {
   return (
     <li className="border-b border-oa-border last:border-b-0">
-      <Link prefetch={false} href={`/blog/${post.slug}`} className={`group grid gap-x-4 px-4 py-3 hover:bg-oa-accent sm:grid-cols-[5.5rem_minmax(0,1fr)] ${FOCUS}`}>
-        <span className="oa-mono pt-0.5 text-[12px] tabular-nums leading-5 text-oa-muted-fg">
+      <Link prefetch={false} href={`/blog/${post.slug}`} className={`group grid gap-x-4 px-2 py-3.5 hover:bg-oa-accent sm:grid-cols-[5.5rem_minmax(0,1fr)] ${FOCUS}`}>
+        <span className="pt-0.5 text-[12.5px] tabular-nums leading-5 text-oa-muted-fg">
           {fmtDay(lastTouched(post), true)}
           <span className="sm:block"> · {post.readTime.replace(" read", "")}</span>
         </span>
@@ -96,7 +96,7 @@ export default function BlogPage() {
         title="Longer reads on analysing stocks"
         lede="For how stocksbrew itself works, read the docs."
         meta={
-          <p className="oa-mono text-[11.5px] leading-4 text-oa-muted-fg">
+          <p className="text-[12.5px] leading-4 text-oa-muted-fg">
             {posts.length} posts · reviewed before they are listed ·{" "}
             <Link prefetch={false} href="/docs/methodology/corrections" className="underline decoration-oa-border underline-offset-2 hover:text-oa-fg">
               editorial standards
@@ -110,13 +110,13 @@ export default function BlogPage() {
           <a
             key={group.id}
             href={`#${group.id}`}
-            className={`inline-flex h-7 items-center gap-1.5 rounded-md border border-oa-border bg-oa-card px-2.5 text-[13px] text-oa-muted-fg hover:text-oa-fg ${FOCUS}`}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg bg-oa-secondary px-3 text-[13.5px] text-oa-fg hover:bg-oa-accent ${FOCUS}`}
           >
             {group.title}
-            <span className="oa-mono text-[11.5px] tabular-nums opacity-70">{group.posts.length}</span>
+            <span className="text-[12.5px] tabular-nums text-oa-muted-fg">{group.posts.length}</span>
           </a>
         ))}
-        <Link prefetch={false} href="/docs" className={`inline-flex h-7 items-center rounded-md border border-oa-fg bg-oa-fg px-2.5 text-[13px] text-oa-page ${FOCUS}`}>
+        <Link prefetch={false} href="/docs" className={`oa-btn-outline inline-flex h-8 items-center rounded-lg px-3 text-[13.5px] font-medium ${FOCUS}`}>
           Docs →
         </Link>
       </nav>
@@ -125,23 +125,23 @@ export default function BlogPage() {
         <h2 id="latest" className="oa-label mb-2">
           Latest
         </h2>
-        <ul className="oa-surface border border-oa-border bg-oa-card">
+        <ul className="border-y border-oa-border">
           {latest.map((post) => (
             <PostRow key={post.slug} post={post} />
           ))}
         </ul>
       </section>
 
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-12">
         {shown.map((group) => (
           <section key={group.id} id={group.id} aria-labelledby={`${group.id}-h`} className="scroll-mt-24">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
-              <h2 id={`${group.id}-h`} className="text-[19px] font-medium leading-7 tracking-tight text-oa-fg">
+              <h2 id={`${group.id}-h`} className="text-[24px] font-semibold leading-8 tracking-[-0.03em] text-oa-fg">
                 {group.title}
               </h2>
               {group.blurb ? <p className="text-[13.5px] leading-5 text-oa-muted-fg">{group.blurb}</p> : null}
             </div>
-            <ul className="oa-surface border border-oa-border bg-oa-card">
+            <ul className="border-y border-oa-border">
               {group.posts.map((post) => (
                 <PostRow key={post.slug} post={post} />
               ))}

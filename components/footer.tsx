@@ -11,9 +11,6 @@ import { FREE_COVERED_WORD } from "@/lib/paywall-flag";
 
 const FRAME = "mx-auto w-full max-w-[84rem] px-4 sm:px-6 lg:px-8";
 
-const PILL_CTA =
-  "inline-flex h-10 items-center justify-center whitespace-nowrap rounded-lg border border-[color-mix(in_srgb,var(--oa-primary)_80%,#3a1a05)] bg-oa-primary px-5 text-[15px] font-medium text-oa-primary-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] outline-none transition-all hover:brightness-110 active:translate-y-px active:scale-[0.98]";
-
 type Column = {
   title: string;
   /** On a phone the tab bar and its menus already map the product: only the company line shows, in one line. */
@@ -91,17 +88,17 @@ export function Footer({ isSubscribed = false }: { isSubscribed?: boolean }) {
     <footer className={`oa-app ${interTight.variable} border-t border-oa-border text-oa-fg`}>
       <div className={`${FRAME} pb-6 pt-6 lg:pb-8 lg:pt-7`}>
         {!isSubscribed && (
-          <div className="oa-footer-sell oa-surface mb-7 flex flex-col gap-5 border border-oa-border bg-oa-card p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div className="max-w-xl">
-              <h2 className="text-balance text-[24px] font-medium leading-tight tracking-tight text-oa-fg sm:text-[28px]">
+          <div className="oa-footer-sell mb-8 flex flex-col gap-6 border-b border-oa-border pb-10 pt-6 sm:flex-row sm:items-end sm:justify-between sm:pb-14 sm:pt-10">
+            <div className="max-w-2xl">
+              <h2 className="text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.042em] text-oa-fg sm:text-[46px] sm:leading-[1.04]">
                 Let the agent do the reading.
               </h2>
-              <p className="mt-1.5 text-[15.5px] leading-6 text-oa-muted-fg">
+              <p className="mt-3 text-[16px] leading-6 text-oa-muted-fg">
                 Follow {FREE_COVERED_WORD} stocks free. You hear from us when something changes.
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-              <StartFreeButton surface="footer" className={PILL_CTA} />
+              <StartFreeButton surface="footer" className="h-11 px-6 text-[15px]" />
               <p className="text-[13px] leading-5 text-oa-muted-fg">No card. No broker login.</p>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { sharePrice, signedPct } from "@/components/briefing/format";
+import type { MoveRow } from "@/components/briefing/move-rows";
 import { PairBar } from "@/components/oa/kit/tone";
 import { KindIcon, type KindIconName } from "@/components/oa/nav-icon";
 import { StockLogo } from "@/components/stock-logo";
@@ -127,6 +128,21 @@ function plainLine(thing: BigThing, today: string): string | null {
   if (thing.line || normalDay(thing)) return null;
   const on = thing.day ? onDayWords(thing.day, today) : "";
   return `${KIND[thing.kind].word}${on ? ` ${on}` : ""}`;
+}
+
+/**
+ * The same events as rows for Today's "Biggest moves" (components/briefing/move-rows.tsx): the line, else how big the
+ * move is against the stock's normal day, else what it was and when (said on the first row only, as on the cards).
+ */
+export function bigRows(things: readonly BigThing[], today: string): MoveRow[] {
+  const said = new Set<string>();
+  return things.map((thing) => {
+    const normal = normalDay(thing);
+    const plain = plainLine(thing, today);
+    const line = thing.line || (normal ? `A normal day is ±${normal.usual.toFixed(1)}%` : plain && !said.has(plain) ? plain : null);
+    if (plain) said.add(plain);
+    return { ticker: thing.ticker, name: thing.name, price: thing.price, pct: thing.pct, href: thing.href, line, session: sessionWords(thing.session), title: bigTitle(thing, today) };
+  });
 }
 
 function TileCard({ thing, today, three = false, plain }: { thing: BigThing; today: string; three?: boolean; plain: string | null }) {

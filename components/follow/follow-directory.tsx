@@ -21,6 +21,7 @@ import {
   type PerfKey,
   type SortKey,
 } from "@/lib/follow-shared";
+import { FlushBody } from "@/components/markets/open-panel";
 import { oneRowPerCompany } from "@/lib/share-class";
 import Link from "next/link";
 
@@ -60,7 +61,7 @@ function SortHeader({
       {label}
       <span
         aria-hidden="true"
-        className={`text-[9px] ${active ? "opacity-100" : "opacity-0"}`}
+        className={`text-[11px] ${active ? "opacity-100" : "opacity-0"}`}
       >
         {direction === "asc" ? "▲" : "▼"}
       </span>
@@ -137,7 +138,7 @@ export function FollowDirectory({
       {/* One row of controls: the tabs, and the search at the right end on a desktop. On a phone the search sits under the list, so the ranking starts sooner. */}
       <div className="max-lg:contents lg:mb-3 lg:flex lg:items-center lg:gap-6 lg:border-b lg:border-oa-border">
         {bar}
-        <div className="max-lg:order-last max-lg:mt-3">
+        <div className="max-lg:order-last max-lg:mt-4 max-lg:px-2 max-lg:sm:px-0">
         <label className="relative block w-full lg:w-64 lg:shrink-0">
           <span className="sr-only">
             Search {tab === "funds" ? "funds and managers" : "members"}
@@ -151,7 +152,7 @@ export function FollowDirectory({
                 ? "Fund, manager or ticker"
                 : "Member or ticker"
             }
-            className="h-10 w-full rounded-md border border-oa-border bg-oa-card px-3 text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-primary lg:h-8"
+            className="h-10 w-full rounded-lg border border-oa-border-strong bg-oa-page px-3 text-[14px] text-oa-fg outline-none placeholder:text-oa-muted-fg focus:border-oa-fg lg:h-9"
           />
         </label>
         </div>
@@ -160,7 +161,7 @@ export function FollowDirectory({
       <>
         {/* Phones show one window at a time; this picks it and sorts by it. */}
         <div
-          className="oa-scroll-fade mt-2 flex gap-1.5 overflow-x-auto pr-9 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+          className="oa-scroll-fade mt-2 flex gap-1 overflow-x-auto pr-9 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
           aria-label="Window"
         >
           {PERF_WINDOWS.map((window) => (
@@ -169,10 +170,10 @@ export function FollowDirectory({
               type="button"
               onClick={() => pickSort(window.key)}
               aria-pressed={mobileKey === window.key}
-              className={`h-10 shrink-0 rounded-md border px-3 text-[14px] ${
+              className={`h-10 shrink-0 rounded-lg px-3 text-[14px] transition-colors ${
                 mobileKey === window.key
-                  ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg"
-                  : "border-oa-border text-oa-muted-fg"
+                  ? "bg-oa-secondary font-semibold text-oa-fg"
+                  : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
               }`}
             >
               {window.label}
@@ -183,24 +184,24 @@ export function FollowDirectory({
         {message ? (
           <p
             role="status"
-            className="oa-surface mt-3 border border-oa-primary/40 bg-[color-mix(in_srgb,var(--oa-primary)_8%,transparent)] px-4 py-2 text-[13px] leading-5 text-oa-fg"
+            className="mx-2 mt-3 rounded-lg bg-oa-secondary px-4 py-2.5 text-[14px] leading-5 sm:mx-0 text-oa-fg"
           >
             {message}{" "}
             <Link prefetch={false}
               href="/pricing"
-              className="underline decoration-oa-primary/50 underline-offset-[3px] hover:text-oa-primary"
+              className="font-medium text-oa-primary hover:underline"
             >
               See plans
             </Link>
           </p>
         ) : null}
 
-        <div className="oa-surface mt-3 overflow-hidden border border-oa-border bg-oa-card lg:mt-0">
+        <FlushBody className="mx-2 mt-3 border-t border-oa-border sm:mx-0 lg:mt-0 lg:border-t-0">
           {/* Wide screens drop the "vs S&P" words from each cell, so the key sits above the columns once. */}
-          <p className="hidden border-b border-oa-border px-4 py-2 text-[12.5px] leading-[18px] text-oa-muted-fg lg:block">
+          <p className="hidden border-b border-oa-border px-4 pb-3 text-[13px] leading-[18px] text-oa-muted-fg lg:block">
             What you would have made buying what each {tab === "funds" ? "fund" : "member"} reported, from the day it became public. The small number under each return is how many points ahead of or behind the S&amp;P 500 that was.
           </p>
-          <div className="fd-head">
+          <div className="fd-head !bg-transparent">
             <SortHeader
               label={tab === "funds" ? "Fund" : "Member"}
               active={sortKey === "name"}
@@ -251,7 +252,7 @@ export function FollowDirectory({
                     key={source.slug}
                     className={`fd-row${
                       !showAll && !needle && rowIndex >= PHONE_PAGE ? " max-lg:hidden" : ""
-                    }${isFollowed ? " fd-mine" : ""}`}
+                    }${isFollowed ? " !bg-oa-accent" : ""}`}
                   >
                     <div className="min-w-0">
                       <Link prefetch={false}
@@ -352,9 +353,9 @@ export function FollowDirectory({
               Show all {sorted.length}
             </button>
           ) : null}
-        </div>
+        </FlushBody>
 
-        <div className="mt-2 max-w-[90ch] px-2 text-[12px] leading-5 text-oa-muted-fg sm:px-0">
+        <div className="mt-3 max-w-[90ch] px-2 text-[13px] leading-5 text-oa-muted-fg sm:px-0">
           <span>Hypothetical returns from each filing date, against the S&amp;P 500. </span>
           {followedCount > 0 ? (
             <span>You follow {followedCount} here; they stay at the top. </span>

@@ -81,12 +81,12 @@ function SortHeader({
       aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
       // The header sticks to the top of the scroll box; a collapsed table border would stay behind, so the rule under it
       // is drawn on the cell.
-      className={`${TH} ${STICKY_RULE_BELOW} ${colClass(column)} ${first ? "pl-3" : ""}`}
+      className={`${TH} ${STICKY_RULE_BELOW} ${colClass(column)} ${first ? "pl-4" : ""}`}
     >
       <button
           type="button"
           onClick={() => onSort(column)}
-          className={`inline-flex items-center gap-1 rounded uppercase tracking-[inherit] hover:text-oa-fg ${FOCUS} ${active ? "text-oa-fg" : ""} ${
+          className={`inline-flex items-center gap-1 rounded hover:text-oa-fg ${FOCUS} ${active ? "text-oa-fg" : ""} ${
             column.align === "right" ? "flex-row-reverse" : ""
           }`}
         >
@@ -103,7 +103,7 @@ function SortHeader({
 function StockCell({ position }: { position: PortfolioPosition }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <StockLogo ticker={position.ticker} market="US" size={20} circle className="shrink-0" />
+      <StockLogo ticker={position.ticker} market="US" size={28} className="shrink-0" />
       <div className="flex min-w-0 items-baseline gap-2">
         {/* Ticker only: long company names wrapped over several lines and pushed the numbers apart (owner, Nov 11).
             The name stays on hover and for screen readers. */}
@@ -112,7 +112,7 @@ function StockCell({ position }: { position: PortfolioPosition }) {
           onClick={(event) => event.stopPropagation()}
           title={position.name || undefined}
           aria-label={position.name ? `${position.ticker}, ${position.name}` : position.ticker}
-          className={`oa-mono block text-[14px] font-medium leading-5 text-oa-fg hover:underline ${FOCUS}`}
+          className={`oa-mono block text-[15px] font-semibold leading-5 text-oa-fg hover:underline ${FOCUS}`}
         >
           {position.ticker}
         </Link>
@@ -223,7 +223,7 @@ const MONEY_GRID = "grid grid-cols-[minmax(0,1fr)_6.5rem_4rem] items-center gap-
 
 function MoneyHeader() {
   return (
-    <div className={`${MONEY_GRID} border-b border-oa-border bg-oa-bg px-3 py-1.5 text-[11.5px] leading-4 text-oa-muted-fg`}>
+    <div className={`${MONEY_GRID} border-b border-oa-border px-4 py-2 text-[11.5px] leading-4 text-oa-muted-fg`}>
       <span>Since you bought</span>
       <span className="text-right">Gain</span>
       <span className="text-right">Gain %</span>
@@ -265,7 +265,7 @@ function PositionCard({
     <div className="flex flex-col gap-2.5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <StockLogo ticker={position.ticker} market="US" size={36} circle className="shrink-0" />
+          <StockLogo ticker={position.ticker} market="US" size={36} className="shrink-0" />
           <div className="min-w-0">
             {/* The ticker leads; the name follows on the same line, cut with "…" (owner rule 3, judges ship 85). */}
             <div className="flex min-w-0 items-baseline gap-1.5">
@@ -273,7 +273,7 @@ function PositionCard({
               {showName ? <span className="min-w-0 truncate text-[12.5px] text-oa-muted-fg">{position.name}</span> : null}
             </div>
             <div className="mt-0.5 flex items-baseline gap-2 text-[13.5px] leading-5">
-              <span className={`${NUM} text-oa-fg`}>{position.price !== null ? fmtMoney(position.price) : <Dash />}</span>
+              <span className={`${NUM} text-[15px] font-semibold text-oa-fg`}>{position.price !== null ? fmtMoney(position.price) : <Dash />}</span>
               <DayMove value={position.dayPct} />
             </div>
           </div>
@@ -432,7 +432,7 @@ export function PositionsTable({
       {/* md and up: the full table. About eight rows show, the rest scroll inside the box with no scrollbar; the header
           and the Total stick to its edges, and the cut lands on a whole row (owner rule 5). One box scrolls both ways so
           the sticky rows work, and the page takes the scroll back at either end (no overscroll-contain). */}
-      <WholeRows rem={31} className="scrollbar-hide hidden max-h-[31rem] overflow-auto md:block">
+      <WholeRows rem={35} className="scrollbar-hide hidden max-h-[35rem] overflow-auto md:block">
         <table className="w-full border-collapse text-[14px]">
           <thead className="sticky top-0 z-10">
             <tr>
@@ -463,16 +463,16 @@ export function PositionsTable({
                     // The row opens the stock; its ticker is the same link for the keyboard. Shares, cost, moving and
                     // removing live in Add or edit stocks above.
                     onClick={() => open(position)}
-                    className={`h-12 cursor-pointer border-b border-oa-border transition-colors last:border-b-0 hover:bg-oa-accent ${
+                    className={`h-14 cursor-pointer border-b border-oa-border transition-colors last:border-b-0 hover:bg-oa-accent ${
                       position.needsAttention ? "bg-[color-mix(in_srgb,var(--oa-primary)_6%,transparent)]" : ""
                     }`}
                   >
                     {columns.map((column, index) => (
-                      <td key={column.key} className={`${TD} ${colClass(column)} ${index === 0 ? "pl-3" : ""}`}>
+                      <td key={column.key} className={`${TD} ${colClass(column)} ${index === 0 ? "pl-4" : ""}`}>
                         {column.key === "ticker" ? (
                           <StockCell position={position} />
                         ) : column.key === "price" ? (
-                          position.price !== null ? <span className={`${NUM} text-oa-fg`}>{fmtMoney(position.price)}</span> : <Dash />
+                          position.price !== null ? <span className={`${NUM} font-semibold text-oa-fg`}>{fmtMoney(position.price)}</span> : <Dash />
                         ) : column.key === "avgCost" ? (
                           position.avgCost !== null ? <span className={`${NUM} text-oa-muted-fg`}>{fmtMoney(position.avgCost)}</span> : <Dash />
                         ) : column.key === "dayPct" ? (
@@ -499,9 +499,9 @@ export function PositionsTable({
           </tbody>
           {kind === "holding" && totals && totals.value !== null && !none ? (
             <tfoot data-sticky-foot className="sticky bottom-0 z-10">
-              <tr className="h-10 font-medium">
+              <tr className="h-12 font-semibold">
                 {columns.map((column, index) => (
-                  <td key={column.key} className={`${TD} ${STICKY_RULE_ABOVE} bg-oa-bg ${colClass(column)} ${index === 0 ? "pl-3" : ""}`}>
+                  <td key={column.key} className={`${TD} ${STICKY_RULE_ABOVE} bg-oa-bg ${colClass(column)} ${index === 0 ? "pl-4" : ""}`}>
                     {column.key === "ticker" ? (
                       <span className="text-oa-fg">
                         Total
@@ -529,7 +529,7 @@ export function PositionsTable({
       {/* below md: one card per stock, like a broker app's holdings (owner, Nov 12). About eight show, then one quiet
           toggle for the rest: a card list never scrolls inside its own box (owner rule 4). */}
       <div className="md:hidden">
-        <div className="flex items-center gap-1.5 border-b border-oa-border px-3 py-1.5">
+        <div className="flex items-center gap-1.5 border-b border-oa-border px-4 py-2">
           <label className="ml-auto flex items-center gap-1.5 text-[13px] text-oa-muted-fg">
             Sort
             <select
@@ -545,7 +545,7 @@ export function PositionsTable({
                 setPicked(true);
                 setSort({ key: column.key, direction: column.first });
               }}
-              className={`h-8 rounded border border-oa-border bg-oa-card pl-2 pr-1 text-[13px] text-oa-fg ${FOCUS}`}
+              className={`h-9 rounded-lg border border-oa-border-strong bg-oa-card pl-2 pr-1 text-[13px] text-oa-fg ${FOCUS}`}
             >
               {anyLook ? <option value={LOOK_FIRST}>Suggested</option> : null}
               {sortable.map((column) => (
@@ -564,7 +564,7 @@ export function PositionsTable({
               }}
               aria-label={effectiveSort.direction === "asc" ? "Low to high. Switch to high to low" : "High to low. Switch to low to high"}
               title={effectiveSort.direction === "asc" ? "Low to high" : "High to low"}
-              className={`inline-flex size-8 items-center justify-center rounded border border-oa-border bg-oa-card text-[11px] text-oa-fg ${FOCUS}`}
+              className={`inline-flex size-9 items-center justify-center rounded-lg border border-oa-border-strong bg-oa-card text-[11px] text-oa-fg ${FOCUS}`}
             >
               {effectiveSort.direction === "asc" ? "▲" : "▼"}
             </button>
@@ -577,7 +577,7 @@ export function PositionsTable({
             const tint = position.needsAttention ? "bg-[color-mix(in_srgb,var(--oa-primary)_6%,transparent)]" : "";
             return (
               <li key={position.instrument_id}>
-                <Link href={`/stock/${position.ticker}`} prefetch={false} className={`block px-3 py-3 hover:bg-oa-accent ${FOCUS} ${tint}`}>
+                <Link href={`/stock/${position.ticker}`} prefetch={false} className={`block px-4 py-4 hover:bg-oa-accent ${FOCUS} ${tint}`}>
                   <PositionCard position={position} kind={kind} today={today} money={anyMoney} gainDomain={gainDomain} />
                 </Link>
               </li>

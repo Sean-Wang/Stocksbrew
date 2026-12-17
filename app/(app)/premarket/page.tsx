@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { SECTION_TITLE } from "@/components/markets/open-panel";
 import { StockCard, StockCardGrid } from "@/components/briefing/stock-card";
 import { MarketingSchema } from "@/components/seo/marketing-schema";
 import { StockLogo } from "@/components/stock-logo";
@@ -44,22 +45,25 @@ export function generateMetadata(): Metadata {
   };
 }
 
+/** Clears the sticky bar when a heading is jumped to. */
+const SCROLL_MT = "scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)]";
+
 function SectionHead({ id, title, count }: { id?: string; title: string; count?: string }) {
   return (
-    <h2 id={id} className="oa-label mb-2 mt-6 flex scroll-mt-20 items-baseline gap-2 px-2 sm:px-0">
+    <h2 id={id} className={`mx-2 mb-3 mt-8 flex items-baseline gap-2.5 border-t border-oa-border pt-4 sm:mx-0 ${SCROLL_MT} ${SECTION_TITLE}`}>
       {title}
-      {count ? <span className="oa-mono text-[11.5px] font-normal normal-case tracking-normal text-oa-muted-fg">{count}</span> : null}
+      {count ? <span className="oa-mono text-[13px] font-normal tracking-normal text-oa-muted-fg">{count}</span> : null}
     </h2>
   );
 }
 
-/** A market that sets up the open, as a figure card: the change big, the level and where it trades under it. */
+/** A market that sets up the open: the change big, the level and where it trades under it, on the open page. */
 function CueCard({ cue }: { cue: CueInput }) {
   const tone = cue.change_pct > 0 ? "text-signal-bullish" : cue.change_pct < 0 ? "text-signal-bearish" : "text-oa-fg";
   return (
-    <li className={`oa-surface flex min-w-0 flex-col border border-oa-border bg-oa-card px-3.5 py-3`}>
+    <li className="flex min-w-0 flex-col border-b border-oa-border pb-3">
       <p className="text-[13.5px] font-medium leading-5 text-oa-fg">{cue.label}</p>
-      <p className={`oa-mono mt-1 text-[20px] font-semibold leading-7 tracking-[-0.01em] tabular-nums ${tone}`}>{gapPct(cue.change_pct)}</p>
+      <p className={`oa-mono mt-1 text-[26px] font-semibold leading-8 tracking-[-0.045em] tabular-nums ${tone}`}>{gapPct(cue.change_pct)}</p>
       <p className="oa-mono mt-auto pt-0.5 text-[12.5px] tabular-nums leading-[18px] text-oa-muted-fg">
         {cue.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}
         {cue.group !== "futures" && cue.region && cue.region !== "Macro" ? <span className="font-sans"> · {cue.region}</span> : null}
@@ -68,10 +72,10 @@ function CueCard({ cue }: { cue: CueInput }) {
   );
 }
 
-/** Two across on a phone, five from `lg`; every card keeps one column (owner rule 4). */
+/** Two across on a phone, five from `lg`; every market keeps one column (owner rule 4). */
 function CueGrid({ cues }: { cues: CueInput[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <ul className="mx-2 grid grid-cols-2 gap-x-6 gap-y-4 sm:mx-0 sm:grid-cols-3 lg:grid-cols-5">
       {cues.map((cue) => (
         <CueCard key={cue.id} cue={cue} />
       ))}
@@ -111,7 +115,7 @@ function GapperChip({ row }: { row: Gapper }) {
         prefetch={false}
         title={row.name}
         aria-label={`${row.ticker}, ${row.name}, ${gapPct(row.pct, 1)} before the open`}
-        className="oa-surface flex h-10 items-center gap-2 border border-oa-border bg-oa-card pl-2 pr-3 outline-none transition-colors hover:border-[color-mix(in_srgb,var(--oa-fg)_25%,transparent)] hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
+        className="flex h-10 items-center gap-2 rounded-lg border border-oa-border-strong pl-2 pr-3 outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
       >
         <StockLogo ticker={row.ticker} size={22} />
         <span className="oa-mono text-[13.5px] font-semibold text-oa-fg">{row.ticker}</span>
@@ -128,7 +132,7 @@ function GapperList({ id, title, rows, verb }: { id: string; title: string; rows
   const told = rows.filter((row) => row.reason);
   const bare = rows.filter((row) => !row.reason);
   return (
-    <section id={id} aria-labelledby={`${id}-label`} className="scroll-mt-20">
+    <section id={id} aria-labelledby={`${id}-label`} className={SCROLL_MT}>
       <SectionHead id={`${id}-label`} title={title} count={`${rows.length} ${rows.length === 1 ? "stock" : "stocks"}`} />
       {told.length > 0 ? (
         <WholeRows rem={30} className="max-h-[30rem] overflow-y-auto scrollbar-hide">

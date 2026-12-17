@@ -36,10 +36,10 @@ export function ExampleReportCards({ reports, quotes = {}, today }: { reports: E
   const domain = barDomain(reports.cards.map((card) => card.move));
   return (
     <section aria-labelledby="example-reports-head" className="min-w-0">
-      <h2 id="example-reports-head" className="min-w-0 px-1 pb-1 text-pretty text-[15px] font-semibold leading-6 text-oa-fg">
+      <h2 id="example-reports-head" className="min-w-0 px-2 pb-1 text-pretty text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px] sm:px-0">
         {reports.title}
       </h2>
-      {intro ? <p className="mb-2.5 text-pretty px-1 text-[13.5px] leading-5 text-oa-muted-fg">{intro}</p> : null}
+      {intro ? <p className="mb-3 text-pretty px-2 text-[14px] sm:px-0 leading-5 text-oa-muted-fg">{intro}</p> : null}
       <StockCardGrid dense>
         {reports.cards.map((card) => {
           const figure = card.move !== null ? signed(card.move) : null;
@@ -72,7 +72,7 @@ export function ExampleReportCards({ reports, quotes = {}, today }: { reports: E
                 </div>
                 {figure ? (
                   <div className="shrink-0 [@container(min-width:18rem)]:text-right">
-                    <p className={`oa-mono text-[20px] font-semibold leading-7 tracking-[-0.01em] tabular-nums ${toneClass(card.move)}`}>{figure}</p>
+                    <p className={`oa-figure text-[24px] leading-7 ${toneClass(card.move)}`}>{figure}</p>
                     <p className="text-[12px] leading-4 text-oa-muted-fg">{reportCaption}</p>
                   </div>
                 ) : null}

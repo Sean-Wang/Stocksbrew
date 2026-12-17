@@ -86,8 +86,7 @@ export function SaveScreen({
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 2.5h8v11l-4-2.6-4 2.6z" />
           </svg>
-          <span className="sm:hidden">Save</span>
-          <span className="max-sm:hidden">Save screen</span>
+          <span>Save<span className="sr-only"> screen</span></span>
         </>
       }
     >
@@ -113,17 +112,17 @@ export function SaveScreen({
                 value={name}
                 maxLength={SAVED_SCREEN_NAME_MAX}
                 onChange={(event) => setName(event.target.value)}
-                className="h-8 rounded-md border border-oa-border bg-oa-page px-2.5 text-[13.5px] text-oa-fg outline-none focus:border-oa-primary"
+                className="h-9 rounded-lg border border-oa-border-strong bg-oa-page px-2.5 text-[13.5px] text-oa-fg outline-none focus:border-oa-fg"
               />
             </label>
             <div className="flex items-center justify-between gap-3">
-              <span className="oa-mono text-[11.5px] text-oa-muted-fg">
+              <span className="oa-mono text-[12.5px] text-oa-muted-fg">
                 {Number.isFinite(limit) ? `${count} of ${limit} used` : `${count} saved`}
               </span>
               <button
                 type="submit"
                 disabled={busy || !name.trim()}
-                className="inline-flex h-8 items-center rounded-md bg-oa-fg px-3 text-[13px] font-medium text-oa-page outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] disabled:opacity-50"
+                className="inline-flex h-9 items-center rounded-lg bg-oa-primary px-3.5 text-[13px] font-medium text-oa-primary-fg outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] disabled:opacity-50"
               >
                 {busy ? "Saving" : "Save"}
               </button>
@@ -157,18 +156,18 @@ export function MyScreens({ screens, currentQuery, className = "" }: { screens: 
   }
 
   return (
-    <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
-      <span className="oa-caption mr-1">Yours</span>
+    <div className={`flex flex-wrap items-center gap-1 ${className}`}>
+      <span className="sr-only">Your saved screens</span>
       {screens.map((screen) => {
         const active = screen.query === currentQuery;
         return (
           <span
             key={screen.id}
-            className={`inline-flex h-8 items-center rounded-md border text-[14px] transition-colors ${
-              active ? "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg" : "border-oa-border bg-oa-card text-oa-fg"
+            className={`inline-flex h-9 shrink-0 items-center rounded-lg text-[13px] transition-colors sm:h-8 ${
+              active ? "bg-oa-secondary font-semibold text-oa-fg" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
             } ${removing === screen.id ? "opacity-50" : ""}`}
           >
-            <Link prefetch={false} href={savedScreenHref(screen)} className="max-w-[16rem] truncate rounded-l-md py-1 pl-2.5 pr-1.5 outline-none hover:underline focus-visible:underline">
+            <Link prefetch={false} href={savedScreenHref(screen)} className="max-w-[16rem] truncate rounded-l-lg py-1 pl-3 pr-1.5 outline-none hover:underline focus-visible:underline">
               {screen.name}
             </Link>
             <button
@@ -176,7 +175,7 @@ export function MyScreens({ screens, currentQuery, className = "" }: { screens: 
               onClick={() => void remove(screen.id)}
               disabled={removing !== null}
               aria-label={`Remove the saved screen ${screen.name}`}
-              className="flex h-full w-6 items-center justify-center rounded-r-md opacity-60 outline-none hover:opacity-100 focus-visible:opacity-100"
+              className="flex h-full w-7 items-center justify-center rounded-r-lg opacity-60 outline-none hover:opacity-100 focus-visible:opacity-100"
             >
               <svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
                 <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />

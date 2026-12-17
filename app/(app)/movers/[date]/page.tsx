@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { JsonLd, breadcrumbLd } from "@/components/docs/json-ld";
-import { AppPage, CardGrid, Delta, NUM, PageHead, Panel, SourceLine, fmtDay, fmtStampET } from "@/components/oa/kit";
+import { AppPage, Delta, NUM, PageHead, SourceLine, fmtDay, fmtStampET } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
 import { StockLogo } from "@/components/stock-logo";
 import { ogImage } from "@/lib/og/url";
 import { MOVERS_DAY_MIN_MOVES, isIsoDay, longDay, moveHref, moversDayHref, moversDayTitle } from "@/lib/seo/families";

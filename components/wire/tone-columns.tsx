@@ -37,7 +37,10 @@ function listClass(rows: boolean, layout: Layout): string {
       : // Two across under one rule each; the header above rules the first row.
         "md:grid md:grid-cols-2 [&>li]:border-t [&>li]:border-oa-border max-md:[&>li:first-child]:border-t-0 md:[&>li:nth-child(-n+2)]:border-t-0 md:[&>li:nth-child(odd)]:border-r";
   }
-  return layout === "col" ? "flex flex-col gap-3" : "grid grid-cols-1 gap-3 md:grid-cols-2 [&>li>*]:h-full";
+  // Open blocks: a hairline over each, the pair of a row ending on the same line.
+  return layout === "col"
+    ? "flex flex-col [&>li]:border-t [&>li]:border-oa-border"
+    : "grid grid-cols-1 gap-x-8 md:grid-cols-2 [&>li>*]:h-full [&>li]:border-t [&>li]:border-oa-border";
 }
 
 /**
@@ -77,7 +80,6 @@ function Head({
   id,
   hidden = false,
   place,
-  total = 0,
 }: {
   /** The tone mark; none for the "No read yet" group. */
   side: SideKey | null;
@@ -91,35 +93,23 @@ function Head({
   hidden?: boolean;
   /** Grid placement in the paired rows (`cell`). */
   place?: Cell;
-  /** Good plus mixed or bad: a column's header draws its count as a share of this, on one scale for both columns. */
-  total?: number;
 }) {
   // Not the `hidden` attribute: the `flex` class would still show it. A folded group's header is simply left out.
   if (hidden) return null;
   const style = rows
     ? kind === "side"
-      ? `px-4 py-1.5 ${count === null ? "" : "border-b border-oa-border bg-oa-bg/40"}`
-      : "border-y border-oa-border px-4 py-1.5"
+      ? `px-4 pb-2 pt-1 ${count === null ? "" : "border-b border-oa-border"}`
+      : "border-y border-oa-border px-4 pb-2 pt-3"
     : kind === "side"
       ? count === null
         ? ""
-        : // In the paired rows the grid's own gap spaces the header row.
-          `mb-2 ${place ? "md:mb-0" : ""}`
-      : `mb-2 mt-4 ${place ? "md:my-0" : ""}`;
+        : "pb-2"
+      : `mb-2 mt-5 ${place ? "md:my-0" : ""}`;
   return (
-    <h3 id={id} style={place?.style} className={`flex items-center gap-1.5 text-[12.5px] font-medium leading-5 text-oa-muted-fg ${style} ${place?.className ?? ""}`}>
+    <h3 id={id} style={place?.style} className={`flex items-center gap-1.5 !text-[15px] font-semibold leading-6 text-oa-muted-fg ${style} ${place?.className ?? ""}`}>
       {side ? <ToneGlyph tone={SIDE[side].tone} decorative /> : null}
       <span className={side ? "text-oa-fg" : ""}>{text}</span>
-      {count === null ? <span className="ml-1 font-normal">None today</span> : <span className={NUM}>{count}</span>}
-      {/* Good against mixed or bad as a share of both (judges, sweep 87): the two headers' bars read as one comparison. */}
-      {side && kind === "side" && count !== null && total > count ? (
-        <span aria-hidden="true" className="ml-1 inline-block h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-oa-bg">
-          <span
-            className={`block h-full rounded-full ${SIDE[side].tone === "up" ? "bg-signal-bullish" : "bg-signal-bearish"}`}
-            style={{ width: `${(count / total) * 100}%` }}
-          />
-        </span>
-      ) : null}
+      {count === null ? <span className="ml-1 font-normal">None today</span> : <span className={`${NUM} text-[13px] font-normal`}>{count}</span>}
     </h3>
   );
 }
@@ -143,7 +133,7 @@ export function ToneColumns({
   unread?: React.ReactNode[];
   /** The most a column shows folded. */
   cut: number;
-  /** "cards": stacks of cards with gaps. "rows": hairline rows inside a Panel, the columns split by a rule. */
+  /** "cards": blocks with a hairline over each and a gap between the columns. "rows": hairline rows inside a Panel, the columns split by a rule. */
   variant: "cards" | "rows";
   /** The section's name, for the single list's accessible name. */
   label: string;
@@ -190,7 +180,7 @@ export function ToneColumns({
   /** A column or group's header: the side's name and its count, or "None today". */
   const sideHead = (side: SideKey, headId: string) => {
     const n = count[side];
-    return <Head id={headId} side={side} text={SIDE[side].label} count={n ? n : null} rows={rows} kind="side" total={count.good + count.rest} />;
+    return <Head id={headId} side={side} text={SIDE[side].label} count={n ? n : null} rows={rows} kind="side" />;
   };
 
   let body: React.ReactNode;
@@ -209,7 +199,7 @@ export function ToneColumns({
     hidden = Math.max(0, count[long] - k * 2);
     const order: SideKey[] = [short, long];
     body = (
-      <div className={rows ? "" : "flex flex-col gap-4"}>
+      <div className={rows ? "" : "flex flex-col gap-6"}>
         {order.map((side, index) => {
           const headId = `${id}-${side}`;
           return (
@@ -237,13 +227,13 @@ export function ToneColumns({
         {/* One grid for both columns: row 1 the headers, then row i the i-th good card beside the i-th mixed or bad
             one, both stretched to the taller, so cards side by side end level. On a phone each side's list is its own
             stack (the grid's pieces only join it from md up, through `md:contents`). */}
-        <div className={`grid grid-cols-1 md:grid-cols-2 ${rows ? "" : "gap-x-3 gap-y-5 md:gap-y-3"}`}>
+        <div className={`grid grid-cols-1 md:grid-cols-2 ${rows ? "" : "gap-x-8 gap-y-6 md:gap-y-0"}`}>
           {(["good", "rest"] as const).map((side, index) => {
             const headId = `${id}-${side}`;
             const col = index === 0 ? 1 : 2;
             return (
               <section key={side} aria-labelledby={headId} className={`min-w-0 md:contents ${rows && index === 1 ? "border-oa-border max-md:border-t" : ""}`}>
-                <Head id={headId} side={side} text={SIDE[side].label} count={count[side]} rows={rows} kind="side" place={cell(col, 1, rows)} total={count.good + count.rest} />
+                <Head id={headId} side={side} text={SIDE[side].label} count={count[side]} rows={rows} kind="side" place={cell(col, 1, rows)} />
                 <List className={`${listClass(rows, "col")} md:contents`}>
                   {seq[side].slice(0, column).map((item, offset) => placed(item, cell(col, offset + 2, rows), !open && offset >= even))}
                 </List>
@@ -288,7 +278,7 @@ export function ToneColumns({
           setOpen((value) => !value);
         }}
         className={`flex h-9 w-full cursor-pointer items-center justify-center text-[13px] font-medium text-oa-muted-fg outline-none transition-colors hover:bg-oa-accent hover:text-oa-fg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] ${
-          rows ? "border-t border-oa-border" : "mt-2 rounded-md"
+          rows ? "border-t border-oa-border" : "mt-2 rounded-lg"
         }`}
       >
         {open ? "Show less" : `Show ${hidden} more`}

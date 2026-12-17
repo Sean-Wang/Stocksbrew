@@ -138,7 +138,7 @@ export function BasketAgentActions({
               <Link
                 prefetch={false}
                 href="/pricing#agents"
-                className="font-medium text-oa-primary underline underline-offset-2"
+                className="font-medium text-oa-primary hover:underline"
               >
                 See Pro
               </Link>

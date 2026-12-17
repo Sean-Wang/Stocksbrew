@@ -3,9 +3,7 @@ import { ExampleUpsell } from "@/components/oa/example-upsell";
 import * as React from "react";
 
 import { Sparkline } from "@/components/markets/widgets";
-import { PairBar } from "@/components/oa/kit/tone";
-import { TileLabel, Treemap, tileClass, type TreemapLayout, type TreemapWords } from "@/components/oa/kit/treemap";
-import { KindIcon } from "@/components/oa/nav-icon";
+import { KindIcon, NavIcon } from "@/components/oa/nav-icon";
 import { ShowMoreGrid } from "@/components/oa/kit/show-more-grid";
 import { StockLogo } from "@/components/stock-logo";
 import type {
@@ -13,30 +11,33 @@ import type {
   DoCard,
   DoToday,
   HeatCell,
+  HoldingTrend,
   LevelRow,
   MarketTile,
   MovedCard,
-  PathPoint,
   Strip,
   Tone,
   WeekDay,
 } from "@/lib/briefing-face";
-import { dayLabel, gapOf, gridColumns, levelSetAtClose, levelsTitle, lineStatesCall, weekTitle, type LevelFact } from "@/lib/briefing-face";
+import { dayLabel, gapOf, gridColumns, levelSetAtClose, levelsTitle, lineStatesCall, trendFor, weekTitle, type LevelFact } from "@/lib/briefing-face";
 import type { TopStory } from "@/lib/briefing-top-news";
 import { capitalize, dayWords, etToday, onDayWords } from "@/lib/day-words";
 import { caseWireHeadlines } from "@/lib/wire-casing";
 import { shortCompanyName } from "@/lib/plain-copy";
 
-import { longDay, sharePrice, shortDay, signedPct } from "./format";
+import { EarlierBriefings } from "./earlier-briefings";
+import { fullDay, longDay, sharePrice, shortDay, signedPct } from "./format";
 import { FullRows } from "./full-rows";
+import { HeatGrid } from "./heat-grid";
+import { MoveRows, type MoveRow } from "./move-rows";
+import { PathChart } from "./path-chart";
 
 /**
- * The daily briefing, one column (owner, Nov 12): the strip (you against the S&P 500 and a few market figures), Do
- * today, the heat of your money, the names at their levels, why things moved and the week's reports. What changed since
- * the last visit comes in as `top`, under the header. Each module is gone when it has nothing (no empty cards); each
- * stock shows once. Cards are a figure, a few-word label and at most one line; the card is its own link and nothing
- * repeats on every card.
- * Server-rendered: the only client code is the logos and the "Show N more" toggles under the longer grids.
+ * Today (the approved Studio mock, Dec 2026): the title and the day, the market band, then two columns. On the left the
+ * portfolio against the S&P 500 and the biggest moves; on the right every holding as a tinted tile and the market's top
+ * stories. What needs the person follows across the page: Do today, the agent's desk (`top`), the names at their levels,
+ * why things moved and the week's reports. Each module is gone when it has nothing.
+ * Server-rendered: the client code is the logos, the saved-days menu and the "Show N more" toggles.
  */
 
 export type BriefingFaceProps = {
@@ -59,7 +60,13 @@ export type BriefingFaceProps = {
   levels: LevelRow[];
   moved: MovedCard[];
   week: WeekDay[];
-  /** Rendered under the header row, above the market band: "Since you looked yesterday" (components/briefing/since-visit.tsx). */
+  /** The biggest events on the person's stocks (components/biggest bigRows), which lead "Biggest moves". */
+  biggest?: MoveRow[];
+  /** About a month of closes per held ticker with the quote each ends on, for the lines in "Biggest moves". */
+  trends?: Record<string, HoldingTrend>;
+  /** How many of the agent's proposals wait for an answer in `top`, for the header's "N need you". */
+  waiting?: number;
+  /** Rendered under Do today: the agent's desk, Overnight and "Since you looked yesterday" (app/(app)/briefing/page.tsx). */
   top?: React.ReactNode;
   /** Rendered right under the market band: the thesis strip (components/thesis-monitor/thesis-strip.tsx). */
   afterBand?: React.ReactNode;
@@ -76,29 +83,25 @@ const HOVER = "transition-colors hover:border-[color-mix(in_srgb,var(--oa-fg)_25
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]";
 /**
  * Card grids fill their module's width in equal columns (owner rule 4): no fixed pixel widths that leave the right
- * side empty, and an odd last card keeps its one column. THREE is a module across the page, ONE the Do today column.
+ * side empty, and an odd last card keeps its one column.
  */
 const THREE = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
-const ONE = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1";
-/** A module's share of the page's 12 columns from `lg`; below that every module takes the one column. */
-const SPAN = { all: "lg:col-span-12", narrow: "lg:col-span-4", wide: "lg:col-span-8" } as const;
+/** Every module takes the page's width; only two moves and the week share a row (MOVED_SPAN, WEEK_SPAN). */
+const SPAN = { all: "lg:col-span-12" } as const;
 
 const toneText = (tone: Tone) => (tone === "up" ? "text-signal-bullish" : tone === "down" ? "text-signal-bearish" : "text-oa-fg");
 const toneOf = (pct: number | null | undefined): Tone => (pct == null || Math.abs(pct) < 0.005 ? "flat" : pct > 0 ? "up" : "down");
 
+/** The page's section headings. */
+const H2 = "text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]";
 
-/**
- * `fill`: the section stretches to its row's height on a wide screen and hands that height to its content, so two
- * sections side by side end level (owner, Nov 12: "height issue between left and right area").
- */
-function Section({ id, title, count, span = SPAN.all, fill = false, children }: { id: string; title: string; count?: string | null; span?: string; fill?: boolean; children: React.ReactNode }) {
+function Section({ id, title, span = SPAN.all, children }: { id: string; title: string; span?: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-title`} className={`min-w-0 ${span} ${fill ? "lg:flex lg:flex-col lg:self-stretch" : ""}`}>
-      <h2 id={`${id}-title`} className="flex items-baseline gap-2 px-2 pb-2 text-[14px] font-semibold leading-6 text-oa-fg sm:px-0">
+    <section aria-labelledby={`${id}-title`} className={`min-w-0 ${span}`}>
+      <h2 id={`${id}-title`} className={`${H2} px-2 pb-3 sm:px-0`}>
         {title}
-        {count ? <span className="oa-mono text-[12px] font-normal text-oa-muted-fg">{count}</span> : null}
       </h2>
-      {fill ? <div className="lg:flex lg:flex-1 lg:flex-col [&>*]:lg:flex-1">{children}</div> : children}
+      {children}
     </section>
   );
 }
@@ -130,7 +133,7 @@ function StockTile({ stock, line, source, fit = false }: { stock: DoCard | Moved
         href={stock.href}
         prefetch={false}
         title={source ?? undefined}
-        // `fit`: as tall as its content (Do today beside the map), never padded to a minimum around a short card.
+        // `fit`: as tall as its content (Do today), never padded to a minimum around a short card.
         className={`${CARD} ${HOVER} ${FOCUS} flex h-full flex-col gap-2 px-3.5 py-3 ${fit ? "" : "sm:min-h-[7.25rem]"}`}
       >
         <span className="flex min-w-0 items-start justify-between gap-3">
@@ -246,209 +249,137 @@ export function sourceWords(card: MovedCard): string | null {
   return day ? `${name}, ${day}` : name;
 }
 
-/* ── the strip ─────────────────────────────────────────────────────────── */
+/* ── the market band ───────────────────────────────────────────────────── */
 
-const LINE_YOU = "var(--oa-fg)";
-const LINE_MARKET = "var(--oa-muted-fg)";
+type BandCell = { key: string; name: string; level: string | null; change: string; tone: Tone; spark: number[] | null };
 
-/** A path point's day under the chart: "Thu", and "Today" for the last. */
-function pathDay(day: string, last: boolean): string {
-  if (last) return "Today";
-  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
-  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][weekday] ?? "";
-}
+const indexLevel = (price: number) => Math.round(price).toLocaleString("en-US");
 
 /**
- * You and the S&P 500 over the last few sessions, two lines from the same close (owner, Nov 12: "make it visual").
- * The space between them is shaded green where you were ahead and red where you were behind, and the gap at the end
- * is marked and labelled in points. Each line is named at its end, so the chart reads without a legend.
+ * The band's figures. An index's level, change and month come from one stored figure (lib/briefing-face.ts marketStrip),
+ * so they never belong to different sessions. The 10-year and the VIX carry their level in the tile's label.
  */
-function PathChart({ points, you, live }: { points: PathPoint[]; you: string; live: boolean }) {
-  const W = 300;
-  const H = 84;
-  const pad = { left: 4, right: 92, top: 10, bottom: 18 };
-  const values = points.flatMap((point) => [point.you, point.market, 0]);
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const span = Math.max(hi - lo, 0.5);
-  const x = (index: number) => pad.left + (index / (points.length - 1)) * (W - pad.left - pad.right);
-  const y = (value: number) => pad.top + (1 - (value - lo) / span) * (H - pad.top - pad.bottom);
-  const line = (key: "you" | "market") => points.map((point, index) => `${x(index).toFixed(1)},${y(point[key]).toFixed(1)}`).join(" ");
-  // The shaded gap, one piece per stretch where the same line leads (split where the lines cross).
-  const pieces: Array<{ d: string; ahead: boolean }> = [];
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const a = points[index]!;
-    const b = points[index + 1]!;
-    const gapA = a.you - a.market;
-    const gapB = b.you - b.market;
-    const quad = (x1: number, y1a: number, y1b: number, x2: number, y2a: number, y2b: number) =>
-      `M${x1.toFixed(1)},${y1a.toFixed(1)} L${x2.toFixed(1)},${y2a.toFixed(1)} L${x2.toFixed(1)},${y2b.toFixed(1)} L${x1.toFixed(1)},${y1b.toFixed(1)} Z`;
-    if (gapA === 0 || gapB === 0 || Math.sign(gapA) === Math.sign(gapB)) {
-      pieces.push({ d: quad(x(index), y(a.you), y(a.market), x(index + 1), y(b.you), y(b.market)), ahead: gapA + gapB >= 0 });
-    } else {
-      const t = gapA / (gapA - gapB);
-      const cx = x(index) + t * (x(index + 1) - x(index));
-      const cy = y(a.you + t * (b.you - a.you));
-      pieces.push({ d: `M${x(index).toFixed(1)},${y(a.you).toFixed(1)} L${cx.toFixed(1)},${cy.toFixed(1)} L${x(index).toFixed(1)},${y(a.market).toFixed(1)} Z`, ahead: gapA > 0 });
-      pieces.push({ d: `M${cx.toFixed(1)},${cy.toFixed(1)} L${x(index + 1).toFixed(1)},${y(b.you).toFixed(1)} L${x(index + 1).toFixed(1)},${y(b.market).toFixed(1)} Z`, ahead: gapB > 0 });
-    }
+function bandCells(strip: Strip): BandCell[] {
+  const cells: BandCell[] = [];
+  if (strip.sp500) {
+    const { level, spark } = strip.sp500.source === "index" ? strip.sp500 : { level: null, spark: null };
+    const name = strip.sp500.source === "futures" ? "S&P 500 futures" : strip.sp500.source === "SPY" ? "S&P 500 ETF, pre-market" : "S&P 500";
+    cells.push({ key: "sp500", name, level: level ? indexLevel(level) : null, change: signedPct(strip.sp500.pct, 1), tone: toneOf(strip.sp500.pct), spark: spark ?? null });
   }
-  const last = points[points.length - 1]!;
-  const end = x(points.length - 1);
-  const gap = last.you - last.market;
-  // Said over the chart's span, so it never reads as today's gap (that one is beside the figures).
-  const sessions = points.length - 1;
-  // From the two end figures as printed, so "Even" and the points always match the labels beside the lines.
-  const shownGap = gapOf(last.you, last.market);
-  const gapLabel = !shownGap || shownGap.word === "Flat" ? `Even over ${sessions} days` : `${shownGap.pts.toFixed(1)} pts ${shownGap.word === "Ahead" ? "ahead" : "behind"} over ${sessions} days`;
-  // The two names at the line ends, kept apart when the lines end close together.
-  let youY = y(last.you);
-  let marketY = y(last.market);
-  if (Math.abs(youY - marketY) < 12) {
-    const mid = (youY + marketY) / 2;
-    const up = last.you >= last.market;
-    youY = mid + (up ? -6 : 6);
-    marketY = mid + (up ? 6 : -6);
+  for (const tile of strip.tiles) {
+    const split = tile.key === "us10y" || tile.key === "vix" ? tile.label.lastIndexOf(" ") : -1;
+    cells.push({
+      key: tile.key,
+      name: split > 0 ? (tile.key === "us10y" ? "10-year yield" : tile.label.slice(0, split)) : tile.label,
+      level: tile.level ? indexLevel(tile.level) : split > 0 ? tile.label.slice(split + 1) : null,
+      change: tile.figure,
+      tone: tile.good,
+      spark: tile.spark,
+    });
   }
-  const tone = (ahead: boolean) => (ahead ? "var(--signal-bullish)" : "var(--signal-bearish)");
-  const first = points[0]!;
+  return cells;
+}
+
+const BAND_COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
+
+/** The market in one ruled row: each figure's level with its change beside the name and its past month as a line. */
+function MarketBand({ cells, clock }: { cells: BandCell[]; clock: string }) {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full max-w-[26rem]" role="img" aria-label={`Past ${points.length - 1} days: ${you} ${signedPct(last.you, 1)}, the S&P 500 ${signedPct(last.market, 1)}`}>
-      {pieces.map((piece, index) => (
-        <path key={index} d={piece.d} fill={tone(piece.ahead)} opacity={0.16} />
-      ))}
-      <polyline points={line("market")} fill="none" stroke={LINE_MARKET} strokeWidth={1.5} strokeDasharray="3 3" strokeLinejoin="round" strokeLinecap="round" />
-      <polyline points={line("you")} fill="none" stroke={LINE_YOU} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      {/* The gap today, marked between the two line ends. */}
-      <line x1={end} x2={end} y1={y(last.you)} y2={y(last.market)} stroke={tone(gap >= 0)} strokeWidth={2} />
-      <circle cx={end} cy={y(last.you)} r={2.5} fill={LINE_YOU} />
-      <circle cx={end} cy={y(last.market)} r={2.5} fill={LINE_MARKET} />
-      <text x={end + 6} y={youY + 3.5} fontSize={11} fontWeight={600} fill={LINE_YOU}>
-        {you} {signedPct(last.you, 1)}
-      </text>
-      <text x={end + 6} y={marketY + 3.5} fontSize={11} fill={LINE_MARKET}>
-        S&amp;P {signedPct(last.market, 1)}
-      </text>
-      <text x={pad.left} y={H - 4} fontSize={10.5} fill={LINE_MARKET}>
-        {pathDay(first.day, false)}
-      </text>
-      <text x={end} y={H - 4} fontSize={10.5} fill={LINE_MARKET} textAnchor="end">
-        {/* A saved earlier day, or a weekend's last session, ends on its own day, never "Today". */}
-        {live ? "Today" : pathDay(last.day, false)}
-      </text>
-      <text x={(pad.left + end) / 2} y={H - 4} fontSize={10.5} fill={!shownGap || shownGap.word === "Flat" ? LINE_MARKET : tone(shownGap.word === "Ahead")} textAnchor="middle" fontWeight={600}>
-        {gapLabel}
-      </text>
-    </svg>
+    <section aria-label={`Market, ${clock}`} className="min-w-0 border-y border-oa-border px-2 sm:px-0">
+      <ul className={`grid grid-cols-2 ${BAND_COLS[Math.min(cells.length, 4)]}`}>
+        {cells.map((cell) => (
+          <li
+            key={cell.key}
+            title={cell.spark ? "The line is the past month." : undefined}
+            className="my-3.5 flex min-w-0 items-center justify-between gap-3 border-oa-border px-3 max-lg:odd:border-r max-lg:odd:pl-0 max-lg:even:pr-0 max-lg:[&:last-child:nth-child(odd)]:col-span-2 max-lg:[&:last-child:nth-child(odd)]:border-r-0 sm:px-5 lg:my-4 lg:border-r lg:first:pl-0 lg:last:border-r-0 lg:last:pr-0"
+          >
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5">
+                {/* A long name ("S&P 500 ETF, pre-market") wraps in half a phone's width instead of running out of it. */}
+                <span className="min-w-0 text-oa-muted-fg">{cell.name}</span>
+                {cell.level ? <span className={`whitespace-nowrap font-medium tabular-nums ${toneText(cell.tone)}`}>{cell.change}</span> : null}
+              </span>
+              <span className={`oa-figure block text-[20px] leading-7 sm:text-[22px] ${cell.level ? "text-oa-fg" : toneText(cell.tone)}`}>{cell.level ?? cell.change}</span>
+            </span>
+            {cell.spark ? <Sparkline values={cell.spark} width={96} height={36} className="hidden h-9 w-[38%] max-w-[7rem] sm:block lg:hidden xl:block" /> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-/** You and the S&P 500 today, the gap, and the last few sessions as a chart beside them when the closes are there. */
-function YouPanel({ strip, live, date }: { strip: Strip; live: boolean; date: string }) {
+/* ── the portfolio ─────────────────────────────────────────────────────── */
+
+/** The day the strip's figures are for, in words for a sentence ("today", "on Thursday") and for a label ("Thursday"). */
+function stripWhen(strip: Strip, live: boolean, date: string): { current: boolean; on: string; label: string } {
   // On a weekend, a holiday or overnight the figures are the last session's: said by its day, never as "today".
   const current = live && (!strip.day || strip.day === date);
-  const when = !live ? "that day" : current || !strip.day ? "today" : onDayWords(strip.day, date) || "that day";
-  const sp = strip.sp500;
-  const gap = strip.gap;
-  const gapTone: Tone = gap?.word === "Ahead" ? "up" : gap?.word === "Behind" ? "down" : "flat";
-  const gapText = gap ? (gap.word === "Flat" ? "Even with the S&P 500" : `${gap.pts.toFixed(1)} pts ${gap.word === "Ahead" ? "ahead" : "behind"} ${when}`) : null;
-  const chart = Boolean(strip.path && strip.you);
-  return (
-    // With its chart the panel takes the band's spare width; without one it keeps to its figures and the market tiles
-    // take the rest, so the band never has a hole in the middle.
-    <div className={`flex min-w-0 flex-col gap-3 px-3.5 py-3 sm:flex-row sm:items-center sm:gap-5 ${chart ? "flex-1 lg:flex-[1_1_34rem]" : "lg:shrink-0"}`}>
-      <div className="flex shrink-0 flex-col gap-1.5">
-        {/* Beside the chart, today's two moves are one bar pair (below) that prints both figures, so the big figures are
-            not printed again (owner rule 1). */}
-        <div className={`flex items-end gap-5 ${chart && strip.you && sp ? "hidden" : ""}`}>
-          {strip.you ? (
-            <span className="flex flex-col">
-              <span className={`oa-mono text-[24px] font-semibold leading-7 tabular-nums tracking-[-0.02em] ${toneText(toneOf(strip.you.pct))}`}>{signedPct(strip.you.pct, 1)}</span>
-              <span className="text-[12px] leading-4 text-oa-muted-fg">{strip.you.label}</span>
-            </span>
-          ) : null}
-          {sp ? (
-            <span className="flex flex-col">
-              <span className={`oa-mono text-[24px] font-semibold leading-7 tabular-nums tracking-[-0.02em] ${toneText(toneOf(sp.pct))}`}>{signedPct(sp.pct, 1)}</span>
-              <span className="text-[12px] leading-4 text-oa-muted-fg">{sp.source === "futures" ? "S&P 500 futures" : "S&P 500"}</span>
-            </span>
-          ) : null}
-        </div>
-        {/* Beside the five-day chart, today's two moves as a bar pair (judges, ship 85: the chart covers five days, so
-            today's comparison needs its own picture), then the gap in points. */}
-        {chart && strip.you && sp ? (
-          <span className="block w-[13rem] max-w-full">
-            <PairBar
-              value={strip.you.pct}
-              versus={sp.pct}
-              labels={[strip.you.label, sp.source === "futures" ? "S&P futures" : "S&P 500"]}
-              texts={[signedPct(strip.you.pct, 1), signedPct(sp.pct, 1)]}
-              className="w-full"
-            />
-          </span>
-        ) : null}
-        {gapText ? (
-          <span className={`inline-flex w-fit items-center rounded px-1.5 py-0.5 text-[12px] font-medium leading-4 ${toneText(gapTone)} bg-[color-mix(in_srgb,currentColor_10%,transparent)]`}>{gapText}</span>
-        ) : null}
-      </div>
-      {chart && strip.path && strip.you ? (
-        // Centred in the spare width, so a wide screen keeps the chart its size with even space either side.
-        <div className="flex min-w-0 flex-1 justify-center">
-          <PathChart points={strip.path} you={strip.you.label === "You" ? "You" : "Yours"} live={current} />
-        </div>
-      ) : strip.you && sp ? (
-        // No line to draw (a saved day, or closes we don't have): the two returns as bars on one zero line, so the
-        // comparison is still a picture, not just two figures (judges, Nov 12).
-        <div className="w-full min-w-0 sm:w-[20rem]">
-          <PairBar
-            value={strip.you.pct}
-            versus={sp.pct}
-            labels={[strip.you.label, sp.source === "futures" ? "S&P 500 futures" : "S&P 500"]}
-            texts={[signedPct(strip.you.pct, 1), signedPct(sp.pct, 1)]}
-            className="w-full"
-          />
-        </div>
-      ) : null}
-    </div>
-  );
+  if (!live) return { current, on: "that day", label: "That day" };
+  if (current || !strip.day) return { current, on: "today", label: "Today" };
+  return { current, on: onDayWords(strip.day, date) || "that day", label: capitalize(dayWords(strip.day, date)) || shortDay(strip.day) };
 }
 
-/** A market figure with its last month as a line, coloured by what its move means for stocks (lib/market-verdict.ts). */
-function MarketTileCell({ tile }: { tile: MarketTile }) {
-  return (
-    <li className="flex min-w-0 flex-col justify-center gap-1 px-3.5 py-3" title={tile.spark ? "The line is the past month." : undefined}>
-      <span className="flex items-baseline justify-between gap-2">
-        <span className={`oa-mono text-[19px] font-semibold leading-6 tabular-nums tracking-[-0.01em] ${toneText(tile.good)}`}>{tile.figure}</span>
-      </span>
-      <span className="truncate text-[12px] leading-4 text-oa-muted-fg">{tile.label}</span>
-      {tile.spark ? <Sparkline values={tile.spark} tone={tile.good} width={132} height={26} className="mt-0.5 h-[26px] w-full max-w-[9rem]" /> : null}
-    </li>
-  );
+function GapPill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  const fill = tone === "up" ? "bg-oa-up-tint text-signal-bullish" : tone === "down" ? "bg-oa-down-tint text-signal-bearish" : "bg-oa-secondary text-oa-fg";
+  return <span className={`inline-flex w-fit items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] font-medium leading-5 ${fill}`}>{children}</span>;
 }
 
 /**
- * The top band (owner, Nov 12: "make it visual"): you against the S&P 500 with the last few sessions as a chart, then
- * the 10-year and the VIX with their month as a line. One row on a wide screen; on a phone the market figures take a
- * second row, in equal columns, so nothing scrolls sideways.
+ * The portfolio: its return over the sessions on file with the chart against the S&P 500, and the day beside it. With no
+ * line to draw (a saved day, or closes we don't have) the day is the big figure. The period is the one the closes cover
+ * (lib/briefing-face.ts PATH_SESSIONS), so there is no period switch to offer.
  */
-function MarketBand({ strip, clock, live, date }: { strip: Strip; clock: string; live: boolean; date: string }) {
-  const hasYou = Boolean(strip.you || strip.sp500);
-  if (!hasYou && strip.tiles.length === 0) return null;
-  const cols = strip.tiles.length >= 3 ? "grid-cols-3" : strip.tiles.length === 2 ? "grid-cols-2" : "grid-cols-1";
-  const chart = Boolean(strip.path && strip.you);
-  // Beside the chart the tiles share the spare width with it, so a wide screen has no hole in the middle; without it
-  // (or without you) they take the rest of the row.
-  const tileWidth = chart ? "lg:flex-[1_1_22rem] [&>li]:lg:flex-1" : "lg:flex-1 [&>li]:lg:flex-1";
+function PortfolioHero({ strip, example, live, date, banded }: { strip: Strip; example: boolean; live: boolean; date: string; banded: boolean }) {
+  const you = strip.you;
+  if (!you) return null;
+  const when = stripWhen(strip, live, date);
+  const gap = strip.gap;
+  const gapTone: Tone = gap?.word === "Ahead" ? "up" : gap?.word === "Behind" ? "down" : "flat";
+  const gapText = gap ? (gap.word === "Flat" ? "Even with the S&P 500" : `${gap.pts.toFixed(1)} pts ${gap.word === "Ahead" ? "ahead" : "behind"} ${when.on}`) : null;
+  const weighted = you.label === "You";
+  const name = example ? "Example portfolio" : weighted ? "Your portfolio" : "Your stocks";
+  const equal = weighted ? null : "each stock counted equally";
+  const sp = strip.sp500 ? `${strip.sp500.source === "futures" ? "S&P 500 futures" : strip.sp500.source === "SPY" ? "S&P 500 ETF" : "S&P 500"} ${signedPct(strip.sp500.pct, 1)}` : null;
+  const path = strip.path && strip.path.length > 1 ? strip.path : null;
+  if (!path) {
+    return (
+      <section aria-labelledby="portfolio-title">
+        <h2 id="portfolio-title" className="text-[14px] font-normal leading-5 tracking-normal text-oa-muted-fg">
+          {name}
+        </h2>
+        <p className={`oa-figure mt-1 text-[38px] leading-[46px] sm:text-[44px] sm:leading-[52px] ${toneText(toneOf(you.pct))}`}>{signedPct(you.pct, 1)}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13.5px] leading-5 text-oa-muted-fg">
+          <span>{[when.label, equal].filter(Boolean).join(" · ")}</span>
+          {sp ? <span className="tabular-nums text-oa-fg">{sp}</span> : null}
+          {gapText ? <GapPill tone={gapTone}>{gapText}</GapPill> : null}
+        </p>
+      </section>
+    );
+  }
+  const last = path[path.length - 1]!;
+  const pts = Number((last.you - last.market).toFixed(2));
+  const versus = pts === 0 ? "even with the S&P 500" : `${Math.abs(pts).toFixed(2)} pts ${pts > 0 ? "ahead of" : "behind"} the S&P 500`;
   return (
-    <section aria-label={`Market, ${clock}`} className={`${CARD} flex min-w-0 flex-col lg:flex-row ${!chart && strip.tiles.length === 0 ? "w-fit max-w-full" : ""}`}>
-      {hasYou ? <YouPanel strip={strip} live={live} date={date} /> : null}
-      {strip.tiles.length > 0 ? (
-        <ul className={`grid ${cols} min-w-0 divide-x divide-oa-border border-oa-border lg:flex lg:divide-x ${tileWidth} ${hasYou ? "border-t lg:border-l lg:border-t-0" : ""}`}>
-          {strip.tiles.map((tile) => (
-            <MarketTileCell key={tile.key} tile={tile} />
-          ))}
-        </ul>
-      ) : null}
+    <section aria-labelledby="portfolio-title">
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0">
+          <h2 id="portfolio-title" className="text-[14px] font-normal leading-5 tracking-normal text-oa-muted-fg">
+            {name}
+          </h2>
+          <p className="oa-figure mt-1 text-[38px] leading-[46px] text-oa-fg sm:text-[44px] sm:leading-[52px]">{signedPct(last.you)}</p>
+          <p className="mt-1 text-pretty text-[13.5px] leading-5 text-oa-muted-fg">{[`Past ${path.length - 1} trading days`, versus, equal].filter(Boolean).join(" · ")}</p>
+        </div>
+        {/* The day, beside the longer run. The S&P 500's own day is in the band; without a band it is said here. */}
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13.5px] leading-5 sm:flex-col sm:items-end">
+          <span className="text-oa-muted-fg">
+            {when.label} <span className={`ml-1 text-[16px] font-semibold tabular-nums ${toneText(toneOf(you.pct))}`}>{signedPct(you.pct, 1)}</span>
+          </span>
+          {!banded && sp ? <span className="tabular-nums text-oa-fg">{sp}</span> : null}
+          {gapText ? <GapPill tone={gapTone}>{gapText}</GapPill> : null}
+        </div>
+      </div>
+      <PathChart points={path} name={example ? "Portfolio" : name} live={when.current} />
     </section>
   );
 }
@@ -463,140 +394,95 @@ function reactionLevel(story: TopStory): string | null {
 }
 
 /**
- * The market's three biggest stories today (lib/briefing-top-news.ts), side by side at equal height: the stock's logo
- * or the event's icon, the move it caused, and the headline as the card's one line (owner rule 8). The card opens the
- * story; its hover title says who ran it, when, and the measured line on why it matters.
+ * The market's three biggest stories today (lib/briefing-top-news.ts), as a short list beside the portfolio: the stock's
+ * logo or the event's icon, the headline, and the move it caused. The row opens the story; its hover title says who ran
+ * it, when, and the measured line on why it matters.
  */
 function TopNews({ stories }: { stories: TopStory[] }) {
   return (
-    <ul aria-label="Top market news" className="grid grid-cols-1 gap-3 md:grid-cols-3">
-      {stories.map((story) => {
-        const tone = toneOf(story.reaction.pct);
-        return (
-          <li key={story.id} className="min-w-0">
-            <a
-              href={story.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              // Who ran it, when, and why it matters sit behind the link, in its hover title (owner: "remove those sources").
-              title={[[story.source, story.day ? capitalize(story.day) : ""].filter(Boolean).join(" · "), story.why].filter(Boolean).join(". ") || undefined}
-              className={`${CARD} ${HOVER} ${FOCUS} flex h-full flex-col gap-2 px-3.5 py-3`}
-            >
-              <span className="flex items-center justify-between gap-3">
-                {story.ticker ? (
-                  <span className="flex min-w-0 items-center gap-2">
-                    <StockLogo ticker={story.ticker} size={28} eager />
-                    <span className="oa-mono text-[14px] font-semibold text-oa-fg">{story.ticker}</span>
-                  </span>
-                ) : (
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-7 items-center justify-center rounded-md bg-oa-accent text-oa-fg">
-                      <KindIcon name={story.icon ?? "globe"} className="size-4" />
-                    </span>
-                    <span className="text-[13px] font-medium text-oa-fg">{story.reaction.label}</span>
-                  </span>
-                )}
-                <span className="flex shrink-0 items-baseline gap-1.5">
-                  {/* A stock's share price, or the index's level in points (no dollar sign) beside its move (owner rule 4). */}
-                  {reactionLevel(story) ? <span className="oa-mono text-[12px] tabular-nums text-oa-muted-fg">{reactionLevel(story)}</span> : null}
-                  <span className={`oa-mono text-[18px] font-semibold tabular-nums tracking-[-0.01em] ${toneText(tone)}`}>{signedPct(story.reaction.pct, 1)}</span>
-                </span>
+    <ul aria-label="Top market news" className="divide-y divide-oa-border">
+      {stories.map((story) => (
+        <li key={story.id}>
+          <a
+            href={story.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={[[story.source, story.day ? capitalize(story.day) : ""].filter(Boolean).join(" · "), story.why].filter(Boolean).join(". ") || undefined}
+            className={`${FOCUS} -mx-2 grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 rounded-lg px-2 py-3 transition-colors hover:bg-oa-accent`}
+          >
+            {story.ticker ? (
+              <StockLogo ticker={story.ticker} size={28} eager />
+            ) : (
+              <span className="flex size-7 items-center justify-center rounded-md bg-oa-secondary text-oa-fg">
+                <KindIcon name={story.icon ?? "globe"} className="size-4" />
               </span>
-              <span className="text-pretty text-[15px] font-semibold leading-5 text-oa-fg">{story.headline}</span>
-            </a>
-          </li>
-        );
-      })}
+            )}
+            <span className="min-w-0">
+              <span className="block text-pretty text-[14.5px] font-medium leading-[21px] text-oa-fg">{story.headline}</span>
+              {/* A stock's share price, or the index's level in points (no dollar sign), beside its move. */}
+              <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5 tabular-nums text-oa-muted-fg">
+                <span>{story.ticker ?? story.reaction.label}</span>
+                {reactionLevel(story) ? <span>{reactionLevel(story)}</span> : null}
+                <span className={`font-medium ${toneText(toneOf(story.reaction.pct))}`}>{signedPct(story.reaction.pct, 1)}</span>
+              </span>
+            </span>
+          </a>
+        </li>
+      ))}
     </ul>
   );
 }
 
 /* ── the heat ──────────────────────────────────────────────────────────── */
 
-/** The tile's tint: the up or down colour mixed into the card colour, stronger for a bigger move (4% or more is full). */
+/**
+ * The tile's tint: the up or down colour mixed into the page, stronger for a bigger move (4% or more is full). It stops
+ * at 40% so the page's own ink stays above 5:1 on the strongest tile in both themes; the sign says the direction.
+ */
 function heatTint(cell: HeatCell): string {
-  if (cell.tone === "flat" || Math.abs(cell.pct) < 0.05) return "var(--oa-card)";
-  const share = Math.round(10 + Math.min(Math.abs(cell.pct) / 4, 1) * 34);
-  return `color-mix(in srgb, var(${cell.tone === "up" ? "--signal-bullish" : "--signal-bearish"}) ${share}%, var(--oa-card))`;
+  if (cell.tone === "flat" || Math.abs(cell.pct) < 0.05) return "var(--oa-secondary)";
+  const share = Math.round(12 + Math.min(Math.abs(cell.pct) / 4, 1) * 28);
+  return `color-mix(in srgb, var(${cell.tone === "up" ? "--signal-bullish" : "--signal-bearish"}) ${share}%, var(--oa-page))`;
 }
 
-/** A holding's words on its tile: logo and ticker, its move, and its price where the tile has room. */
-function heatWords(cell: HeatCell): TreemapWords {
-  return { full: cell.ticker, short: cell.ticker, mono: true, move: signedPct(cell.pct, 1), price: sharePrice(cell.price) || undefined };
+/** The biggest moves first in line for the visible tiles, each group from the best to the worst. */
+function heatOrder(cells: readonly HeatCell[], shown: number): HeatCell[] {
+  if (cells.length <= shown) return [...cells];
+  const top = new Set([...cells].sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, shown));
+  return [...cells.filter((cell) => top.has(cell)), ...cells.filter((cell) => !top.has(cell))];
 }
 
-/**
- * About how tall the Do today column is beside the map, in pixels: its shared note, then each card at its own height
- * (a card with a line is taller than one without). The map is laid out at these proportions, then drawn at the
- * column's real height, so the two end level without either being padded.
- */
-function doColumnHeight(cards: readonly DoCard[]): number {
-  const split = sharedLines(cards);
-  const notes = split.notes.length * 22 + (split.notes.length > 0 ? 8 : 0);
-  const tiles = split.cards.reduce((sum, card) => sum + (card.shownLine ? 112 : 66), 0);
-  return notes + tiles + 12 * Math.max(cards.length - 1, 0);
-}
-
-/**
- * The map across the page, laid out at the narrowest width each is drawn at: a 320 phone (less its 8px gutters), a tablet, the column beside
- * the sidebar on a 1024 screen, and on a 1280 one. Each map's height follows its tile count (lib/treemap.ts).
- */
-/** Every holding is a tile with its price (owner, Nov 12): the map grows as tall as that takes rather than leave one off. */
-const HEAT_LAYOUTS: TreemapLayout[] = [
-  { width: 304, className: "sm:hidden", keepAll: true },
-  { width: 592, className: "hidden sm:block lg:hidden", keepAll: true },
-  { width: 736, className: "hidden lg:block xl:hidden", keepAll: true },
-  { width: 992, className: "hidden xl:block", keepAll: true },
-];
-/** Beside Do today the map is laid out at eight of the twelve columns; past this many holdings it runs across instead. */
-const HEAT_BESIDE_MAX = 14;
-
-/**
- * Every holding's move as a true treemap (owner, Nov 12: "cards need to be the size depending on the percentage
- * change", then "why did u give so much height to some of these and why some are as chips below wtf"): every holding
- * is a tile, its area by the square root of its move, each with its logo, ticker, move and price, in a map whose
- * height follows how many tiles it holds (components/oa/kit/treemap.tsx). Beside Do today, from 1024px, it is at least
- * that column's height (`height`, the column's own estimate) at eight of the twelve columns' width, taller if its
- * holdings need it; with more than HEAT_BESIDE_MAX holdings it runs across the page instead.
- */
-function Heat({ cells, beside, height }: { cells: HeatCell[]; beside: boolean; height: number }) {
-  // At least the column's height, taller when the holdings need it (never one left off), and filling the row.
-  const besideShape = { minHeight: Math.min(Math.max(height, 180), 560) };
-  const layouts: TreemapLayout[] = beside
-    ? [
-        HEAT_LAYOUTS[0]!,
-        HEAT_LAYOUTS[1]!,
-        { width: 482, fill: true, keepAll: true, shape: besideShape, className: "hidden lg:block xl:hidden" },
-        { width: 653, fill: true, keepAll: true, shape: besideShape, className: "hidden xl:block" },
-      ]
-    : HEAT_LAYOUTS;
+/** Every holding's move as a tinted tile with its logo, ticker, move and price (the mock's two-column map). */
+function Heat({ cells, beside, when, label }: { cells: HeatCell[]; beside: boolean; when: string; label: string }) {
   return (
-    <div className="min-w-0 lg:h-full">
-      <Treemap
-        items={cells}
-        keyOf={(cell) => cell.ticker}
-        moveOf={(cell) => cell.pct}
-        wordsOf={heatWords}
-        layouts={layouts}
-        gap={4}
-        label="Your holdings today"
-        renderTile={(cell) => {
-          const words = heatWords(cell);
-          return (
+    <HeatGrid count={cells.length} label={label} beside={beside}>
+      {heatOrder(cells, 8).map((cell) => {
+        const move = signedPct(cell.pct, 1);
+        const price = sharePrice(cell.price);
+        return (
+          <li key={cell.ticker} className="min-w-0">
             <Link
               href={cell.href}
               prefetch={false}
-              aria-label={`${cell.ticker}${words.price ? ` ${words.price}` : ""}, ${words.move} today`}
+              aria-label={`${cell.ticker}${price ? ` ${price}` : ""}, ${move} ${when}`}
               title={shortCompanyName(cell.name) || cell.ticker}
               style={{ background: heatTint(cell) }}
-              className={`${FOCUS} block h-full w-full rounded-md border border-oa-border transition-[filter] hover:brightness-[0.97] dark:hover:brightness-110 ${tileClass(words)}`}
+              // Hover draws an ink edge and leaves the tint alone, so the text keeps its contrast.
+              className="flex h-full min-h-[70px] flex-col justify-between gap-2 px-3 py-2.5 text-oa-fg outline-none transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--oa-fg)] focus-visible:shadow-[inset_0_0_0_2px_var(--oa-fg)]"
             >
-              <TileLabel icon={<StockLogo ticker={cell.ticker} size={14} eager />} words={words} moveClassName={toneText(cell.tone)} />
+              <span className="flex min-w-0 items-center gap-2">
+                <StockLogo ticker={cell.ticker} size={20} eager />
+                <span className="truncate text-[13.5px] font-semibold leading-5">{cell.ticker}</span>
+              </span>
+              <span className="flex flex-wrap items-baseline justify-between gap-x-2 tabular-nums">
+                <span className="text-[14.5px] font-semibold leading-5">{move}</span>
+                {price ? <span className="text-[13px] leading-5">{price}</span> : null}
+              </span>
             </Link>
-          );
-        }}
-      />
-    </div>
+          </li>
+        );
+      })}
+    </HeatGrid>
   );
 }
 
@@ -898,29 +784,13 @@ function Week({ days, narrow = false }: { days: WeekDay[]; narrow?: boolean }) {
 
 /* ── the page ──────────────────────────────────────────────────────────── */
 
-function DayTabs({ days, date }: { days: Array<{ day: string }>; date: string }) {
-  if (days.length <= 1) return null;
-  return (
-    <nav aria-label="Earlier briefings" className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]">
-      {days.map((entry, position) => {
-        const active = entry.day === date;
-        return (
-          <Link
-            prefetch={false}
-            key={entry.day}
-            href={position === 0 ? "/briefing" : `/briefing?day=${entry.day}`}
-            aria-current={active ? "page" : undefined}
-            className={`${FOCUS} inline-flex h-10 shrink-0 items-center rounded-md px-2.5 text-[12.5px] transition-colors sm:h-7 ${
-              active ? "bg-oa-card font-medium text-oa-fg shadow-[inset_0_0_0_1px_var(--oa-border)]" : "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg"
-            }`}
-          >
-            {/* Day words, never a bare date for the last week: "Yesterday", "Tuesday" (owner rule 4). */}
-            {position === 0 ? "Today" : dayLabel(entry.day, days[0]!.day)}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+/** The saved days as the header menu's lines: "Today", "Yesterday", "Tuesday", never a bare date for the last week. */
+function dayLinks(days: Array<{ day: string }>): Array<{ day: string; label: string; href: string }> {
+  return days.map((entry, position) => ({
+    day: entry.day,
+    label: position === 0 ? "Today" : dayLabel(entry.day, days[0]!.day),
+    href: position === 0 ? "/briefing" : `/briefing?day=${entry.day}`,
+  }));
 }
 
 const LINK = "text-oa-fg underline decoration-oa-border underline-offset-2 hover:decoration-oa-fg";
@@ -959,25 +829,58 @@ function headClock(date: string, clock: string): string {
   return date === etToday() && clock === `${longDay(date).slice(0, 3)} close` ? "At the close" : clock;
 }
 
+/** How many rows "Biggest moves" lists. */
+const MOVE_ROWS = 4;
+
+/**
+ * The rows of "Biggest moves". A person's: the biggest events first, then their largest moves of the day, each with the
+ * confirmed reason when there is one. The market's: its movers, with their reasons. `told` are the stocks whose reason
+ * is said here, so "Why it moved" does not say it again. A row gets its month's line only when it shows the quote the
+ * line ends on (lib/briefing-face.ts trendFor).
+ */
+function moveRows(input: { personal: boolean; biggest: MoveRow[]; heat: HeatCell[]; moved: MovedCard[]; trends: Record<string, HoldingTrend> }): { rows: MoveRow[]; told: Set<string> } {
+  const { personal, biggest, heat, moved, trends } = input;
+  const reasonRow = (card: MovedCard): MoveRow => ({ ticker: card.ticker, name: card.name, price: card.price, pct: card.pct, href: card.href, line: card.line, title: sourceWords(card) });
+  if (!personal) {
+    const rows = moved.slice(0, MOVE_ROWS).map(reasonRow);
+    return { rows, told: new Set(rows.map((row) => row.ticker)) };
+  }
+  const listed = new Set(biggest.map((row) => row.ticker.toUpperCase()));
+  const reasons = new Map(moved.map((card) => [card.ticker.toUpperCase(), card]));
+  const largest = [...heat].filter((cell) => !listed.has(cell.ticker.toUpperCase())).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+  const told = new Set<string>();
+  const rows = [
+    ...biggest,
+    ...largest.map((cell): MoveRow => {
+      const reason = reasons.get(cell.ticker.toUpperCase());
+      return { ticker: cell.ticker, name: cell.name, price: cell.price, pct: cell.pct, href: cell.href, ...(reason ? { line: reason.line, title: sourceWords(reason) } : {}) };
+    }),
+  ].slice(0, MOVE_ROWS);
+  for (const row of rows) if (!listed.has(row.ticker.toUpperCase()) && reasons.has(row.ticker.toUpperCase())) told.add(row.ticker);
+  return { rows: rows.map((row) => ({ ...row, trend: trendFor(trends, row) })), told };
+}
+
 export function BriefingFace(props: BriefingFaceProps) {
   const { mode, viewer, date, clock, days, archived, degraded, example, strip, topNews, doToday, heat, levels, week, top, afterBand, agentFindings, locked, sessionOpened } = props;
-  const moved = casedMoved(props.moved);
   const personal = mode === "personal";
-  const title = example ? "Example briefing for a made-up portfolio of real stocks" : personal ? "Your briefing" : "Market briefing";
-  // Which modules have something, so a pair that lost one side gives the other the whole row.
-  const showDo = personal && doToday !== null;
+  const live = !archived;
+  const when = stripWhen(strip, live, date);
+  const cells = bandCells(strip);
+  // Before the open the strip has only the S&P 500's morning move, which the portfolio says beside its own.
+  const banded = cells.length > (strip.you ? 1 : 0);
+  const { rows, told } = moveRows({ personal, biggest: props.biggest ?? [], heat: personal ? heat : [], moved: casedMoved(props.moved), trends: props.trends ?? {} });
+  const moved = casedMoved(props.moved).filter((card) => !told.has(card.ticker));
+  const hasHero = strip.you !== null;
   const showHeat = personal && heat.length > 0;
+  const left = hasHero || rows.length > 0;
+  const right = showHeat || topNews.length > 0;
+  const showDo = personal && doToday !== null;
   const doCards = doToday?.kind === "cards" ? doToday.cards : [];
-  // Do today sits beside the money only with two or more cards to match its height, and a book small enough for the
-  // narrower map; one card (or a quiet line) runs across the page above it, so nothing is stretched to fit (judges,
-  // Nov 12), and a big book's map gets the page's width.
-  const doBeside = showHeat && doCards.length >= 2 && heat.length <= HEAT_BESIDE_MAX;
+  const needs = live && personal ? doCards.length + (props.waiting ?? 0) : 0;
   const showMoved = moved.length > 0;
   const showWeek = week.length > 0;
-  // A lone move is one slim row across the page, like a lone Do today card (judges, ship 85: one card beside the
-  // reports left a large empty area). Two sit beside the week's reports in two thirds of the row, each side as tall
-  // as its own content, top-aligned (council, ship 81). Otherwise the cards keep their fixed width in the page's three
-  // or four columns (owner rule 4: never one card stretched across the row).
+  // A lone move is one slim row across the page. Two sit beside the week's reports in two thirds of the row, each side
+  // as tall as its own content. Otherwise the cards keep their width in the page's three or four columns.
   const movedSlim = moved.length === 1;
   const movedBeside = showWeek && moved.length === 2;
   const movedColumns = movedBeside
@@ -986,92 +889,137 @@ export function BriefingFace(props: BriefingFaceProps) {
   const movedGrid = movedBeside
     ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
     : `grid grid-cols-1 gap-3 sm:grid-cols-2 ${LG_COLS[movedColumns.lg]} ${XXL_COLS[movedColumns.xxl]}`;
+  const trended = rows.some((row) => row.trend && row.trend.length > 1);
+  const links = dayLinks(days);
   return (
-    // Twelve columns from `lg`: your own stocks first (Do today and the money side by side), then the market's news, the
-    // levels, why things moved and the week, each across the page so no side ends early (judges, Nov 12). One column
-    // below `lg`, in reading order. The bottom padding clears a phone's tab bar.
-    <div className="grid grid-cols-1 items-start gap-6 pb-24 lg:grid-cols-12 lg:pb-4">
-      <header className={`flex min-w-0 flex-col gap-1 px-2 sm:px-0 ${SPAN.all}`}>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[15px] font-semibold leading-6 text-oa-fg">
-            {title}
-            <span className="text-[13px] font-normal text-oa-muted-fg">
-              {headDay(date)} · {archived ? "as it read that day" : headClock(date, clock)}
-            </span>
-          </h1>
-          <div className="flex w-full min-w-0 items-center justify-between gap-3 sm:w-auto sm:shrink-0 sm:justify-end">
-            {agentFindings > 0 && !archived ? (
-              <Link prefetch={false} href="/agent" className={`${FOCUS} -my-2 inline-flex h-10 shrink-0 items-center whitespace-nowrap text-[13px] ${LINK} sm:h-7`}>
-                Agents flagged {agentFindings} →
-              </Link>
-            ) : null}
-            <DayTabs days={days} date={date} />
+    // Twelve columns from `lg` for the modules under the fold; the two columns at the top are their own grid, from `xl`,
+    // where the sidebar leaves both enough room. One column below, in reading order. The bottom padding clears a
+    // phone's tab bar.
+    <div className="grid grid-cols-1 items-start gap-7 pb-24 lg:grid-cols-12 lg:pb-4">
+      <div className={`flex min-w-0 flex-col gap-5 sm:gap-6 ${SPAN.all}`}>
+        <header className="flex min-w-0 flex-col gap-2 px-2 sm:px-0">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <NavIcon name="today" className="size-7 shrink-0 text-oa-primary sm:size-[34px]" />
+              <div className="min-w-0">
+                <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.045em] text-oa-fg sm:text-[30px] sm:leading-9">{archived ? headDay(date) : "Today"}</h1>
+                <p className="text-pretty text-[13.5px] leading-5 text-oa-muted-fg">
+                  {[fullDay(date), archived ? "as it read that day" : headClock(date, clock), example ? "example portfolio, real prices" : null].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+            </div>
+            {links.length > 1 ? <EarlierBriefings days={links} current={date} /> : null}
           </div>
-        </div>
-        {!personal || degraded ? (
-          <p className="text-pretty text-[13px] leading-5 text-oa-muted-fg">
-            {!personal ? (
-              <>
-                Market view. <MarketNote viewer={viewer} pendingTracked={props.pendingTracked ?? 0} />
-                {degraded ? " " : null}
-              </>
-            ) : null}
-            {degraded ? (
-              <>
-                Some updates couldn&apos;t load.{" "}
-                <a href={archived ? `/briefing?day=${date}` : "/briefing"} className={LINK}>
-                  Try again
+          {needs > 0 || (agentFindings > 0 && live) ? (
+            <p className="flex flex-wrap gap-x-4 text-[13.5px] leading-5">
+              {needs > 0 ? (
+                <a href="#needs-you" className={`${FOCUS} inline-flex min-h-10 items-center rounded sm:min-h-6 ${LINK}`}>
+                  {needs} {needs === 1 ? "needs" : "need"} you
                 </a>
-              </>
+              ) : null}
+              {agentFindings > 0 && live ? (
+                <Link prefetch={false} href="/agent" className={`${FOCUS} inline-flex min-h-10 items-center rounded sm:min-h-6 ${LINK}`}>
+                  Agents flagged {agentFindings}
+                </Link>
+              ) : null}
+            </p>
+          ) : null}
+          {!personal || degraded ? (
+            <p className="text-pretty text-[13.5px] leading-5 text-oa-muted-fg">
+              {!personal ? (
+                <>
+                  Market view. <MarketNote viewer={viewer} pendingTracked={props.pendingTracked ?? 0} />
+                  {degraded ? " " : null}
+                </>
+              ) : null}
+              {degraded ? (
+                <>
+                  Some updates couldn&apos;t load.{" "}
+                  <a href={archived ? `/briefing?day=${date}` : "/briefing"} className={LINK}>
+                    Try again
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+        </header>
+
+        {banded ? <MarketBand cells={cells} clock={clock} /> : null}
+        {afterBand ? <div className="min-w-0">{afterBand}</div> : null}
+
+        {left || right ? (
+          <div className={`grid min-w-0 grid-cols-1 gap-y-7 px-2 sm:px-0 ${left && right ? "xl:grid-cols-[minmax(0,1.95fr)_minmax(19rem,1fr)]" : ""}`}>
+            {left ? (
+              <div className={`flex min-w-0 flex-col gap-7 ${right ? "xl:pr-9" : ""}`}>
+                <PortfolioHero strip={strip} example={example} live={live} date={date} banded={banded} />
+                {rows.length > 0 ? (
+                  <section aria-labelledby="moves-title" className={hasHero ? "border-t border-oa-border pt-5" : ""}>
+                    <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4">
+                      <h2 id="moves-title" className={H2}>
+                        Biggest moves
+                      </h2>
+                      <span className="text-[13px] leading-5 text-oa-muted-fg">
+                        {trended ? <span className="hidden sm:inline">1 month trend · </span> : null}
+                        {when.label}
+                      </span>
+                    </div>
+                    <MoveRows rows={rows} label="Biggest moves" />
+                  </section>
+                ) : null}
+              </div>
             ) : null}
-          </p>
+            {right ? (
+              <div className={`flex min-w-0 flex-col gap-6 ${left ? "border-oa-border max-xl:border-t max-xl:pt-6 xl:border-l xl:pl-9" : ""}`}>
+                {showHeat ? (
+                  <section aria-labelledby="heat-title">
+                    <div className="mb-3 flex items-baseline justify-between gap-4">
+                      <h2 id="heat-title" className={H2}>
+                        {example ? "Holdings" : "Your stocks"}
+                      </h2>
+                      <span className="text-[13px] leading-5 text-oa-muted-fg">{when.label}</span>
+                    </div>
+                    <Heat cells={heat} beside={left} when={when.on} label={example ? "The example's holdings" : "Your holdings"} />
+                  </section>
+                ) : null}
+                {topNews.length > 0 ? (
+                  <section aria-labelledby="top-news-title" className={showHeat ? "border-t border-oa-border pt-5" : ""}>
+                    <h2 id="top-news-title" className={`${H2} mb-1`}>
+                      Market news
+                    </h2>
+                    <TopNews stories={topNews} />
+                  </section>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         ) : null}
-      </header>
-
-      {top ? <div className={`min-w-0 ${SPAN.all}`}>{top}</div> : null}
-
-      <div className={`min-w-0 ${SPAN.all}`}>
-        <MarketBand strip={strip} clock={clock} live={!archived} date={date} />
       </div>
 
-      {afterBand ? <div className={`-mt-3 min-w-0 ${SPAN.all}`}>{afterBand}</div> : null}
-
-      {/* Nothing to do shows nothing (judges, sweep 87: "Nothing needs you today" was filler, and it contradicted the
-          agent's proposals above it). Only a failed read says so, so quiet is never mistaken for a broken page. */}
+      {/* Only a failed read says so, so quiet is never mistaken for a broken page. */}
       {showDo && doToday && doCards.length === 0 && doToday.kind !== "quiet" ? (
         <p className={`min-w-0 px-2 text-[13.5px] leading-5 text-oa-muted-fg sm:px-0 ${SPAN.all}`}>What needs you couldn&apos;t load just now.</p>
       ) : null}
 
-      {showDo && doToday && doCards.length > 0 ? (
-        <Section id="do-today" title={archived ? "Needed you that day" : "Do today"} span={doBeside ? SPAN.narrow : SPAN.all}>
-          {doBeside ? (
-            // Each card as tall as its content; the map beside takes this column's height, not the other way round.
-            <SharedCards cards={doCards} label="Stocks that need a decision" grid={ONE} fit />
-          ) : doCards.length === 1 ? (
-            <>
-              <ul aria-label="Stocks that need a decision" className="sm:hidden">
-                <StockTile stock={doCards[0]!} line={doCards[0]!.line} />
-              </ul>
-              <div className="hidden sm:block">
-                <SlimTile stock={doCards[0]!} />
-              </div>
-            </>
-          ) : (
-            <SharedCards cards={doCards} label="Stocks that need a decision" grid={THREE} />
-          )}
-        </Section>
-      ) : null}
-
-      {showHeat ? (
-        <Section id="heat" title="Where your money moved" span={doBeside ? SPAN.wide : SPAN.all} fill={doBeside}>
-          <Heat cells={heat} beside={doBeside} height={doColumnHeight(doCards)} />
-        </Section>
-      ) : null}
-
-      {topNews.length > 0 ? (
-        <Section id="top-news" title="Top market news">
-          <TopNews stories={topNews} />
-        </Section>
+      {(showDo && doCards.length > 0) || top ? (
+        <div id="needs-you" className={`flex min-w-0 scroll-mt-[calc(var(--oa-bar-h,52px)+1rem)] flex-col gap-7 border-t border-oa-border pt-6 ${SPAN.all}`}>
+          {showDo && doCards.length > 0 ? (
+            <Section id="do-today" title={archived ? "Needed you that day" : "Do today"}>
+              {doCards.length === 1 ? (
+                <>
+                  <ul aria-label="Stocks that need a decision" className="sm:hidden">
+                    <StockTile stock={doCards[0]!} line={doCards[0]!.line} />
+                  </ul>
+                  <div className="hidden sm:block">
+                    <SlimTile stock={doCards[0]!} />
+                  </div>
+                </>
+              ) : (
+                <SharedCards cards={doCards} label="Stocks that need a decision" fit />
+              )}
+            </Section>
+          ) : null}
+          {top}
+        </div>
       ) : null}
 
       {levels.length > 0 ? (

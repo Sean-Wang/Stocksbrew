@@ -2,25 +2,44 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { captureEvent } from "@/lib/posthog";
 import { cancelSearchNoResults, trackSearchNoResults, trackSearchPerformed } from "@/lib/product-analytics";
 import type { SearchEntry } from "@/lib/search";
+import { StockLogo } from "@/components/stock-logo";
 import { FundTag } from "@/components/fund-page/fund-tag";
 import { getClientSearchIndex, prefetchSearchIndex } from "@/lib/search-index-client";
-import { formatSearchPct, scoreSearchEntry } from "@/lib/ticker-search-utils";
+import { scoreSearchEntry } from "@/lib/ticker-search-utils";
+
+const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)]";
+
+function SearchGlyph({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" className={`shrink-0 ${className}`}>
+      <circle cx="10.5" cy="10.5" r="7.5" />
+      <path d="m21 21-5-5" />
+    </svg>
+  );
+}
 
 // Opens only when a search finds nothing; loaded then, so its animation library stays out of every page.
 const StockRequestModal = dynamic(() => import("@/components/stock-request-modal").then((mod) => mod.StockRequestModal), { ssr: false });
 
+/** Stock search. "row" is the desktop bar's trigger and owns Cmd/Ctrl+K; "icon" is the phone and marketing bars'. */
 export function OaHeaderSearchButton({ trigger = "icon" }: { trigger?: "icon" | "row" } = {}) {
   const router = useRouter();
   const [searchIndex, setSearchIndex] = useState<SearchEntry[]>(() => getClientSearchIndex("US"));
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  // "Broadcom", not "Broadcom Inc.": the word lists behind it (lib/plain-copy.ts, 60 KB) come with the index, not the page.
+  const [cleanName, setCleanName] = useState<(name: string) => string>(() => (name: string) => name);
   const [requestQuery, setRequestQuery] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [shortcut, setShortcut] = useState("⌘ K");
+  const listId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const results = useMemo(() => {
@@ -41,6 +60,7 @@ export function OaHeaderSearchButton({ trigger = "icon" }: { trigger?: "icon" | 
   // The index loads on first intent (hover, focus or opening search), not with the page:
   // most visits never search. Both mounted triggers share one request (lib/search-index-client).
   const loadIndex = useCallback(() => {
+    import("@/lib/plain-copy").then((mod) => setCleanName(() => mod.shortCompanyName)).catch(() => undefined); // keep the index's own names
     if (searchIndex.length > 0) return;
     prefetchSearchIndex("US")
       .then((entries) => {
@@ -55,14 +75,36 @@ export function OaHeaderSearchButton({ trigger = "icon" }: { trigger?: "icon" | 
 
   useEffect(() => {
     if (open) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+      inputRef.current?.focus();
     } else {
       setQuery("");
     }
   }, [open]);
 
+  // The page behind stays still while search is open. The lock sits on <html>: the app's other dialogs lock <body>, so
+  // closing search never lets go of theirs, whichever closes first.
   useEffect(() => {
-    // Cmd/Ctrl+K opens search from anywhere. Only the sidebar row listens, so
+    if (!open) return;
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = before;
+    };
+  }, [open]);
+
+  // The server cannot know the keyboard, so it prints the Mac key and other machines correct it.
+  useEffect(() => {
+    if (trigger === "row" && !/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut("Ctrl K");
+  }, [trigger]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    // Cmd/Ctrl+K opens search from anywhere. Only the desktop bar's row listens, so
     // two mounted triggers never open two dialogs.
     if (trigger !== "row") return;
     function onShortcut(e: KeyboardEvent) {
@@ -79,13 +121,29 @@ export function OaHeaderSearchButton({ trigger = "icon" }: { trigger?: "icon" | 
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      // Keep Tab inside the dialog while it is open.
+      const stops = dialogRef.current?.querySelectorAll<HTMLElement>("input, button:not([tabindex='-1'])");
+      if (!stops || stops.length === 0) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
     if (open) {
       document.addEventListener("keydown", onKey);
       return () => document.removeEventListener("keydown", onKey);
     }
-  }, [open]);
+  }, [open, close]);
 
   // Queries that match nothing, once typing pauses: which stocks people want that we lack.
   useEffect(() => {
@@ -122,161 +180,156 @@ export function OaHeaderSearchButton({ trigger = "icon" }: { trigger?: "icon" | 
     go(ticker, null);
   }
 
-  const showDropdown = open && query.trim().length > 0;
+  const typed = query.trim().toUpperCase();
+  const optionId = (index: number) => `${listId}-${index}`;
 
   return (
     <>
       {trigger === "row" ? (
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setOpen(true)}
           onPointerEnter={loadIndex}
           onFocus={loadIndex}
-          className="flex h-9 w-full items-center gap-2.5 rounded-lg border border-oa-border bg-oa-card px-3 text-left text-[14px] text-oa-muted-fg transition-colors hover:text-oa-fg"
+          aria-haspopup="dialog"
+          className={`-ml-2.5 flex h-9 min-w-[15rem] items-center gap-3 rounded-lg px-2.5 text-left text-[14px] text-oa-muted-fg transition-colors hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-4 shrink-0">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <span className="flex-1 truncate">Search a stock</span>
-          <kbd className="oa-mono rounded border border-oa-border px-1 text-[11px]">⌘K</kbd>
+          <SearchGlyph className="size-[18px]" />
+          <span>Search stocks</span>
+          <kbd aria-hidden="true" className="rounded-[5px] border border-oa-border px-1.5 font-[inherit] text-[11px] leading-[17px]">
+            {shortcut}
+          </kbd>
         </button>
       ) : (
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setOpen(true)}
           onPointerEnter={loadIndex}
           onFocus={loadIndex}
           aria-label="Search stocks"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-oa-muted-fg transition-colors hover:bg-oa-accent hover:text-oa-fg"
+          aria-haspopup="dialog"
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-oa-muted-fg transition-colors hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-5">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
+          <SearchGlyph className="size-[19px]" />
         </button>
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-20">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/20 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          />
-
-          {/* Search modal */}
-          <div ref={containerRef} className="relative z-50 w-full max-w-2xl mx-4">
-            <div className="rounded-2xl border border-oa-border bg-oa-card shadow-[0_8px_32px_rgba(0,0,0,0.12)]">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submit();
-                }}
-                className="flex items-center gap-3 px-5 py-4 border-b border-oa-border"
+      {/* Drawn at the end of the page: the bar is blurred, and a blurred box would hold the dialog inside itself. */}
+      {open
+        ? createPortal(
+            <div className="oa-app fixed inset-0 z-[60] flex items-start justify-center px-3 pt-3 sm:px-4 sm:pt-[12vh]">
+              <div aria-hidden="true" className="absolute inset-0 bg-black/30 dark:bg-black/60" onClick={close} />
+              <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Search stocks"
+                className="relative w-full max-w-[36rem] overflow-hidden rounded-xl border border-oa-border bg-oa-card shadow-[0_24px_64px_-20px_rgba(0,0,0,0.4)]"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-5 shrink-0 text-oa-muted-fg">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      if (results.length > 0) setActiveIndex((i) => (i + 1) % results.length);
-                    } else if (e.key === "ArrowUp") {
-                      e.preventDefault();
-                      if (results.length > 0) setActiveIndex((i) => (i - 1 + results.length) % results.length);
-                    } else if (e.key === "Enter") {
-                      e.preventDefault();
-                      submit();
-                    }
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submit();
                   }}
-                  placeholder="Search AAPL, NVDA, TSLA…"
-                  autoComplete="off"
-                  spellCheck={false}
-                  style={{ outline: 'none' }}
-                  className="flex-1 bg-transparent text-[16px] text-oa-fg outline-none placeholder:text-oa-muted-fg"
-                />
-                <button type="submit" className="text-sm font-medium text-oa-primary px-3 py-1.5 rounded-lg hover:bg-oa-accent">
-                  Search
-                </button>
-              </form>
+                  className="flex h-14 items-center gap-3 pl-4 pr-2.5"
+                >
+                  <SearchGlyph className="size-[19px] text-oa-muted-fg" />
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    role="combobox"
+                    aria-label="Ticker or company"
+                    aria-expanded={results.length > 0}
+                    aria-controls={results.length > 0 ? listId : undefined}
+                    aria-activedescendant={results.length > 0 ? optionId(activeIndex) : undefined}
+                    aria-autocomplete="list"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        if (results.length > 0) setActiveIndex((i) => (i + 1) % results.length);
+                      } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        if (results.length > 0) setActiveIndex((i) => (i - 1 + results.length) % results.length);
+                      }
+                    }}
+                    placeholder="Ticker or company"
+                    autoComplete="off"
+                    spellCheck={false}
+                    style={{ outline: "none" }}
+                    className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-oa-fg placeholder:text-oa-muted-fg"
+                  />
+                  <button type="button" onClick={close} className={`h-8 rounded-lg px-2.5 text-[13px] font-medium text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg ${FOCUS}`}>
+                    Close
+                  </button>
+                </form>
 
-              {showDropdown ? (
-                <div className="max-h-[360px] overflow-y-auto">
-                  {results.length === 0 ? (
-                    <div className="flex flex-col gap-2 px-5 py-4">
-                      <p className="text-[15px] text-oa-muted-fg">
-                        No matches for <span className="font-medium text-oa-fg">{query.trim().toUpperCase()}</span>.
-                      </p>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          captureEvent("stock_request_clicked", {
-                            query: query.trim().toUpperCase(),
-                            source: "oa_header_search",
-                          });
-                          setOpen(false);
-                          setRequestQuery(query.trim().toUpperCase());
-                        }}
-                        className="inline-flex items-center gap-1.5 self-start rounded-lg bg-oa-secondary px-3 py-1.5 text-[14px] font-medium text-oa-secondary-fg transition-all hover:bg-[color-mix(in_srgb,var(--ink)_9%,transparent)]"
+                {!typed ? null : results.length > 0 ? (
+                  <ul id={listId} role="listbox" aria-label="Stocks" className="max-h-[min(26rem,60dvh)] overflow-y-auto overscroll-contain border-t border-oa-border p-1.5">
+                    {results.map((r, i) => (
+                      <li
+                        key={r.instrument_id}
+                        id={optionId(i)}
+                        role="option"
+                        aria-selected={i === activeIndex}
+                        onClick={() => go(r.ticker, r.instrument_id)}
+                        onMouseMove={() => setActiveIndex(i)}
+                        className={`flex min-h-[46px] cursor-pointer items-center gap-3 rounded-lg px-2.5 text-[14px] ${i === activeIndex ? "bg-oa-accent" : ""}`}
                       >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-4">
-                          <path d="M12 5v14M5 12h14" />
-                        </svg>
-                        Request {query.trim().toUpperCase()}
-                      </button>
-                    </div>
-                  ) : (
-                    <ul className="py-1">
-                      {results.map((r, i) => {
-                        const pct = formatSearchPct(r.day_change_pct);
-                        return (
-                          <li key={r.instrument_id}>
-                            <button
-                              type="button"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                go(r.ticker, r.instrument_id);
-                              }}
-                              onMouseEnter={() => setActiveIndex(i)}
-                              className={`flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors ${
-                                i === activeIndex ? "bg-oa-accent" : ""
-                              }`}
-                            >
-                              <span className="w-16 shrink-0 font-medium tabular-nums text-oa-fg">{r.ticker}</span>
-                              <span className="min-w-0 flex-1 truncate text-oa-muted-fg">{r.name}</span>
-                              {r.fund ? <FundTag /> : null}
-                              {typeof r.price === "number" ? (
-                                <span className="shrink-0 tabular-nums text-oa-fg">
-                                  {r.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
-                              ) : null}
-                              {pct ? (
-                                <span className={`w-16 shrink-0 text-right tabular-nums ${pct.positive ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
-                                  {pct.text}
-                                </span>
-                              ) : null}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      )}
+                        {/* No price or move: the index does not say when they were read, so they can disagree with the news. */}
+                        <StockLogo ticker={r.ticker} size={26} market={r.instrument_id.startsWith("IN_") ? "IN" : "US"} />
+                        <span className="min-w-14 shrink-0 font-semibold text-oa-fg">{r.ticker}</span>
+                        <span title={r.name} className="min-w-0 flex-1 truncate text-oa-muted-fg">
+                          {r.name.toUpperCase() === r.ticker ? "" : cleanName(r.name) || r.name}
+                        </span>
+                        {r.fund ? <FundTag /> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : searchIndex.length > 0 ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-oa-border px-4 py-3.5">
+                    <p role="status" className="text-[14px] text-oa-muted-fg">
+                      No match for <span className="font-semibold text-oa-fg">{typed}</span>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        captureEvent("stock_request_clicked", { query: typed, source: "oa_header_search" });
+                        setOpen(false);
+                        setRequestQuery(typed);
+                      }}
+                      className={`h-8 rounded-lg border border-oa-border px-3 text-[13px] font-medium text-oa-fg hover:bg-oa-accent ${FOCUS}`}
+                    >
+                      Request {typed}
+                    </button>
+                  </div>
+                ) : (
+                  // The stock list is still on its way (or did not load): Enter already opens the ticker, so say so.
+                  <div className="border-t border-oa-border p-1.5">
+                    <button type="button" onClick={submit} className={`flex min-h-[46px] w-full items-center gap-3 rounded-lg bg-oa-accent px-2.5 text-left text-[14px] text-oa-muted-fg ${FOCUS}`}>
+                      <span>
+                        Open <span className="font-semibold text-oa-fg">{typed}</span>
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
-      {requestQuery ? <StockRequestModal query={requestQuery} onClose={() => setRequestQuery(null)} /> : null}
+      {requestQuery
+        ? createPortal(
+            <div className="oa-app">
+              <StockRequestModal query={requestQuery} onClose={() => setRequestQuery(null)} />
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

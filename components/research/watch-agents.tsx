@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { TEMPLATE_ICON } from "@/components/agents-jobs/template-icons";
+import { SECTION_TITLE } from "@/components/markets/open-panel";
 import { KindIcon } from "@/components/oa/nav-icon";
 import type { AgentJobDraft } from "@/lib/agent-jobs";
 import { useUser } from "@/lib/auth-context";
@@ -107,8 +108,8 @@ export function WatchAgents({ chips: initial, plan }: { chips: WatchAgentChip[];
   }
 
   return (
-    <section aria-label="Have an agent watch these" className="oa-surface border border-oa-border bg-oa-card px-4 py-3.5 sm:px-5">
-      <h2 className="text-[16px] font-semibold leading-6 text-oa-fg">Have an agent watch these</h2>
+    <section aria-label="Have an agent watch these" className="mx-2 border-t border-oa-border pt-4 sm:mx-0">
+      <h2 className={SECTION_TITLE}>Have an agent watch these</h2>
       <ul className="mt-2.5 flex flex-wrap gap-2">
         {chips.map((chip) => {
           const icon = <KindIcon name={TEMPLATE_ICON[chip.template] ?? "agents"} className="size-4" />;
@@ -117,7 +118,7 @@ export function WatchAgents({ chips: initial, plan }: { chips: WatchAgentChip[];
               <li key={chip.id}>
                 <Link
                   href="/agents"
-                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-oa-border bg-oa-bg px-3 text-[13.5px] leading-5 text-oa-muted-fg hover:text-oa-fg"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-oa-secondary px-3 text-[14px] leading-5 text-oa-muted-fg hover:text-oa-fg"
                   title={chip.status === "watching" ? "An agent of yours already watches this" : "Saved and paused. Switch it on in your agents"}
                 >
                   {chip.status === "watching" ? <Check /> : icon}
@@ -136,11 +137,11 @@ export function WatchAgents({ chips: initial, plan }: { chips: WatchAgentChip[];
                 aria-busy={busy === chip.id}
                 data-track="research_watch_agent"
                 data-track-template={chip.template}
-                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-oa-border bg-oa-card px-3 text-[13.5px] font-medium leading-5 text-oa-fg outline-none transition-colors hover:border-oa-primary hover:bg-oa-accent focus-visible:bg-oa-accent disabled:cursor-default disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-oa-border-strong px-3 text-[14px] font-medium leading-5 text-oa-fg outline-none transition-colors hover:bg-oa-accent focus-visible:bg-oa-accent disabled:cursor-default disabled:opacity-60"
               >
-                <span className="text-oa-primary">{icon}</span>
+                <span className="text-oa-muted-fg">{icon}</span>
                 {busy === chip.id ? "Setting it up…" : chip.label}
-                {chip.pro ? <span className="rounded bg-oa-accent px-1.5 text-[11px] font-semibold uppercase tracking-wide text-oa-muted-fg">Pro</span> : null}
+                {chip.pro ? <span className="rounded-md bg-oa-secondary px-1.5 text-[12px] font-medium text-oa-muted-fg">Pro</span> : null}
               </button>
             </li>
           );

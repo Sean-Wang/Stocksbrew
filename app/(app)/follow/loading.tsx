@@ -1,4 +1,5 @@
-import { PageHeadGhost, PanelGhost, SkeletonFrame, TabRowGhost } from "@/components/oa/kit/skeleton";
+import { PageHeadGhost, SkeletonFrame, TabRowGhost } from "@/components/oa/kit/skeleton";
+import { PanelGhost } from "@/components/markets/open-panel";
 
 /** Follow's shape: the title, three tabs, then the directory table. */
 export default function Loading() {

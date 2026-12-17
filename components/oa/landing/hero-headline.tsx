@@ -33,9 +33,9 @@ const SP_LINE = toPoints([36, 38, 34, 37, 33, 38, 35, 37, 36]);
 
 /** Plus, equals, minus: adding to, keeping or trimming what you own. Not arrows, which read as a price forecast. */
 const CALL_TILES = [
-  { call: "Buy more", glyph: "+", tile: "bg-emerald-600/10 text-emerald-800 dark:text-emerald-300" },
-  { call: "Keep", glyph: "=", tile: "border border-oa-border bg-oa-accent text-oa-fg" },
-  { call: "Sell some", glyph: "\u2212", tile: "bg-amber-500/15 text-amber-900 dark:text-amber-300" },
+  { call: "Buy more", glyph: "+", tile: "bg-oa-up-tint text-signal-bullish" },
+  { call: "Keep", glyph: "=", tile: "bg-oa-secondary text-oa-fg" },
+  { call: "Sell some", glyph: "\u2212", tile: "bg-oa-down-tint text-signal-bearish" },
 ] as const;
 
 const PORTFOLIO_LOGOS = LOGOS;
@@ -46,7 +46,7 @@ type HintKey = "calls" | "own";
 const PANEL_WIDTH = 272;
 // No links inside: taps and clicks pass through to the words under it (a card can cover the next line on a phone).
 const PANEL =
-  "hh-rise pointer-events-none absolute z-30 w-[17rem] max-w-[calc(100vw-2rem)] rounded-xl border border-oa-border bg-oa-card p-3.5 text-left text-[14px] font-normal leading-5 tracking-normal text-oa-fg shadow-[0_12px_32px_-12px_rgba(0,0,0,0.25)]";
+  "hh-rise pointer-events-none absolute z-30 w-[17rem] max-w-[calc(100vw-2rem)] rounded-xl border border-oa-border-strong bg-oa-raised p-3.5 text-left text-[14px] font-normal leading-5 tracking-normal text-oa-fg shadow-[0_16px_40px_-16px_rgba(20,25,30,0.3)]";
 const PANEL_TITLE = "block text-[14px] font-medium leading-5";
 
 export function HeroHeadline({ lead, emphasis }: { lead: string; emphasis: string }) {
@@ -131,7 +131,7 @@ export function HeroHeadline({ lead, emphasis }: { lead: string; emphasis: strin
     <h1
       ref={headingRef}
       aria-label={`${lead} ${emphasis}`}
-      className="relative mx-auto max-w-[52rem] text-center font-medium tracking-[-0.03em] text-oa-fg text-[2.1rem] leading-[1.18] sm:text-[3.25rem] sm:leading-[1.1] xl:text-[4.25rem] xl:leading-[1.06]"
+      className="relative mx-auto max-w-[62rem] text-center font-semibold tracking-[-0.045em] text-oa-fg text-[2.1rem] leading-[1.14] sm:text-[3.25rem] sm:leading-[1.06] md:text-[4.1rem] md:leading-[1.02] xl:text-[5.25rem] xl:leading-none"
     >
       <span className="block">
         {KNOW} {EXACTLY}
@@ -140,7 +140,7 @@ export function HeroHeadline({ lead, emphasis }: { lead: string; emphasis: strin
         <button
           type="button"
           {...trigger("calls", "The three calls")}
-          className="rounded-sm font-medium tracking-tight underline decoration-oa-primary/50 decoration-dotted decoration-[0.06em] underline-offset-[0.14em] outline-none transition-colors hover:decoration-oa-primary focus-visible:ring-2 focus-visible:ring-oa-fg/20"
+          className="rounded-sm font-semibold tracking-[-0.045em] underline decoration-oa-primary/60 decoration-dotted decoration-[0.045em] underline-offset-[0.12em] outline-none transition-colors hover:decoration-oa-primary focus-visible:ring-2 focus-visible:ring-oa-fg/20"
         >
           {WHAT_TO_DO}
         </button>{" "}

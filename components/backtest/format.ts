@@ -59,6 +59,8 @@ export function yearsWords(years: number): string {
   return `${years.toFixed(1)} years`;
 }
 
-/** Series colours for the two-line charts. Checked for colour-blind separation on both surfaces. */
-export const SERIES_VARS =
-  "[--series-a:#b85a1e] [--series-b:#0e8199] dark:[--series-a:#cf7a35] dark:[--series-b:#2f9db5]";
+/**
+ * Series colours for the two-line charts, from the theme's own tokens so light and dark both follow: copper for the
+ * thing itself, quiet gray (and dashed, where it is a line) for what it is held against.
+ */
+export const SERIES_VARS = "[--series-a:var(--oa-primary)] [--series-b:var(--oa-muted-fg)]";

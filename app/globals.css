@@ -13,26 +13,26 @@ table tbody tr:hover > * {
 /* ── Theme tokens: light ─────────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  /* Brand / primary - matches --oa-primary, the one accent */
-  --primary:                   #a34f1a;
-  --primary-container:         #b9652c;
-  --primary-fixed:             #f3dfcb;
-  --primary-fixed-dim:         #e3b78f;
-  --on-primary:                #fffaf2;
-  --on-primary-container:      #fffaf2;
-  --on-primary-fixed:          #3a1a05;
-  --on-primary-fixed-variant:  #7a3a10;
-  --inverse-primary:           #e3b78f;
+  /* Brand / primary - copper, matches --oa-primary, the one accent */
+  --primary:                   #a54a23;
+  --primary-container:         #b96035;
+  --primary-fixed:             #f7e6dc;
+  --primary-fixed-dim:         #e8b898;
+  --on-primary:                #ffffff;
+  --on-primary-container:      #ffffff;
+  --on-primary-fixed:          #3b1607;
+  --on-primary-fixed-variant:  #7a3415;
+  --inverse-primary:           #f7b277;
 
   /* Secondary - collapsed to neutral (was amber). Decorative accents go grayscale. */
-  --secondary:                   #5f574b;
-  --secondary-container:         #ece5d6;
-  --secondary-fixed:             #ece5d6;
-  --secondary-fixed-dim:         #ddd4c2;
+  --secondary:                   #656d73;
+  --secondary-container:         #eef0ef;
+  --secondary-fixed:             #eef0ef;
+  --secondary-fixed-dim:         #dfe2e2;
   --on-secondary:                #ffffff;
-  --on-secondary-container:      #2a251d;
-  --on-secondary-fixed:          #1d1a15;
-  --on-secondary-fixed-variant:  #453e33;
+  --on-secondary-container:      #22272b;
+  --on-secondary-fixed:          #171b20;
+  --on-secondary-fixed-variant:  #41484e;
 
   /* Tertiary - unused; aliased to brand so any stray use stays on-palette */
   --tertiary:                    var(--primary);
@@ -50,49 +50,47 @@ table tbody tr:hover > * {
   --on-error:               #ffffff;
   --on-error-container:     #93000a;
 
-  /* Surfaces - the light canvas matches the header; hierarchy comes from
-     spacing, dividers, and intentional grouped surfaces rather than gutters. */
-  --background:                    #f0eadd;
-  --surface:                       #fbf8f1;
-  --surface-bright:                #fdfbf6;
-  --surface-dim:                   #e2dac9;
-  --surface-tint:                  #a34f1a;
-  --surface-variant:               #ebe4d5;
-  --surface-container-lowest:      #fdfbf6;
-  --surface-container-low:         #f7f2e8;
-  --surface-container:             #f0e9dc;
-  --surface-container-high:        #eae2d3;
-  --surface-container-highest:     #e3dac9;
-  --inverse-surface:               #2a251d;
-  --inverse-on-surface:            #f4efe4;
+  /* Surfaces - one white canvas. Hierarchy comes from space and hairlines; gray is for wells and the sidebar. */
+  --background:                    #ffffff;
+  --surface:                       #ffffff;
+  --surface-bright:                #ffffff;
+  --surface-dim:                   #e6e8e8;
+  --surface-tint:                  #a54a23;
+  --surface-variant:               #eef0ef;
+  --surface-container-lowest:      #ffffff;
+  --surface-container-low:         #f8f9f8;
+  --surface-container:             #f4f6f5;
+  --surface-container-high:        #eceeed;
+  --surface-container-highest:     #e4e7e6;
+  --inverse-surface:               #22272b;
+  --inverse-on-surface:            #f4f6f5;
 
   /* On-surface / text */
-  --on-background:       #1d1a15;
-  --on-surface:          #1d1a15;
-  --on-surface-variant:  #3d372d;
+  --on-background:       #171b20;
+  --on-surface:          #171b20;
+  --on-surface-variant:  #4a5258;
 
-  /* Outlines - darkened so card/section borders actually read as borders on
-     a pure white background, not just a shadow away from invisible. */
-  --outline:          #a89e8c;
-  --outline-variant:  #d6cdbb;
+  /* `outline` bounds controls (3:1 on white); `outline-variant` is the hairline between things. */
+  --outline:          #8b9398;
+  --outline-variant:  #e0e3e3;
 
   /* Chart neutrals need their own theme-aware colors. */
-  --chart-grid:   #ddd5c4;
-  --chart-axis:   #6f675a;
-  --chart-trend:  #1d1a15;
-  --chart-geo:    #453e33;
-  --chart-track:  #ece5d6;
-  --chart-tooltip-bg:     #231f19;
-  --chart-tooltip-text:   #f7f2e8;
-  --chart-tooltip-border: #3d372d;
+  --chart-grid:   #e6e8e8;
+  --chart-axis:   #656d73;
+  --chart-trend:  #171b20;
+  --chart-geo:    #41484e;
+  --chart-track:  #eef0ef;
+  --chart-tooltip-bg:     #1c2124;
+  --chart-tooltip-text:   #f4f6f5;
+  --chart-tooltip-border: #343b40;
 
   /* Semantic status colors — darker for WCAG AA text on white/light panels */
-  --signal-bullish:  #1f6b45;
-  --signal-bearish:  #b3261e;
-  --signal-neutral:  #5f574b;   /* hold/neutral is a gray, not a hue */
+  --signal-bullish:  #067554;
+  --signal-bearish:  #ba393f;
+  --signal-neutral:  #656d73;   /* hold/neutral is a gray, not a hue */
 
   /* Terminal accent (section labels, hold/watch) — neutralized from cyan */
-  --accent-terminal: #8a5a2b;
+  --accent-terminal: #656d73;
 
   /* Landing aliases (overridden on .landing-page) — brand is purple, not green */
   --landing-brand: var(--primary);
@@ -109,36 +107,36 @@ table tbody tr:hover > * {
   --landing-glow-cyan: var(--primary);
   --landing-glow-mint-opacity: 16%;
   --landing-glow-cyan-opacity: 8%;
-  --landing-reddit: #a34f1a;
+  --landing-reddit: #a54a23;
 
   /* Shadows as CSS vars for consistency */
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-card-hover: 0 8px 24px rgba(0,0,0,0.09), 0 2px 6px rgba(0,0,0,0.06);
-  --shadow-dropdown: 0 12px 40px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.05);
-  --shadow-modal: 0 24px 60px rgba(0,0,0,0.14), 0 8px 20px rgba(0,0,0,0.08);
+  --shadow-card: 0 1px 2px rgba(20,25,30,0.04);
+  --shadow-card-hover: 0 4px 14px rgba(20,25,30,0.07), 0 1px 3px rgba(20,25,30,0.04);
+  --shadow-dropdown: 0 12px 32px rgba(20,25,30,0.10), 0 2px 8px rgba(20,25,30,0.05);
+  --shadow-modal: 0 24px 60px rgba(20,25,30,0.16), 0 6px 18px rgba(20,25,30,0.07);
 }
 
 /* ── Theme tokens: dark ─────────────────────────────────────────────────── */
 .dark {
   color-scheme: dark;
-  --primary:                   #e09a5c;
-  --primary-container:         #7a3a10;
-  --primary-fixed:             #f3dfcb;
-  --primary-fixed-dim:         #e09a5c;
-  --on-primary:                #2a1405;
-  --on-primary-container:      #f3dfcb;
-  --on-primary-fixed:          #2a1405;
-  --on-primary-fixed-variant:  #7a3a10;
-  --inverse-primary:           #a34f1a;
+  --primary:                   #f7b277;
+  --primary-container:         #6b3a17;
+  --primary-fixed:             #fbe3cf;
+  --primary-fixed-dim:         #f7b277;
+  --on-primary:                #2a1608;
+  --on-primary-container:      #fbe3cf;
+  --on-primary-fixed:          #2a1608;
+  --on-primary-fixed-variant:  #6b3a17;
+  --inverse-primary:           #a54a23;
 
-  --secondary:                   #94a3b8;
-  --secondary-container:         #1e2530;
-  --secondary-fixed:             #cbd5e1;
-  --secondary-fixed-dim:         #94a3b8;
-  --on-secondary:                #0f1512;
-  --on-secondary-container:      #e2e8f0;
-  --on-secondary-fixed:          #0f1512;
-  --on-secondary-fixed-variant:  #cbd5e1;
+  --secondary:                   #a1aab3;
+  --secondary-container:         #262e35;
+  --secondary-fixed:             #cdd4da;
+  --secondary-fixed-dim:         #a1aab3;
+  --on-secondary:                #121619;
+  --on-secondary-container:      #eff2f5;
+  --on-secondary-fixed:          #121619;
+  --on-secondary-fixed-variant:  #cdd4da;
 
   --tertiary:                    var(--primary);
   --tertiary-container:          var(--primary-container);
@@ -156,45 +154,45 @@ table tbody tr:hover > * {
 
   /* Neutral graphite surfaces. The page canvas and main surface deliberately
      match so full-width layouts do not leave darker gutters behind. */
-  --background:                    #12100d;
-  --surface:                       #12100d;
-  --surface-bright:                #2e2921;
-  --surface-dim:                   #0c0b09;
-  --surface-tint:                  #e09a5c;
-  --surface-variant:               #2e2921;
-  --surface-container-lowest:      #0c0b09;
-  --surface-container-low:         #1a1713;
-  --surface-container:             #201c17;
-  --surface-container-high:        #27221c;
-  --surface-container-highest:     #302a22;
-  --inverse-surface:               #ebe4d5;
-  --inverse-on-surface:            #2a251d;
+  --background:                    #121619;
+  --surface:                       #121619;
+  --surface-bright:                #2b3239;
+  --surface-dim:                   #0d1012;
+  --surface-tint:                  #f7b277;
+  --surface-variant:               #262e35;
+  --surface-container-lowest:      #0d1012;
+  --surface-container-low:         #191f24;
+  --surface-container:             #1f262b;
+  --surface-container-high:        #262e35;
+  --surface-container-highest:     #2f3840;
+  --inverse-surface:               #eff2f5;
+  --inverse-on-surface:            #22272b;
 
-  --on-background:       #f2ecdf;
-  --on-surface:          #f2ecdf;
-  --on-surface-variant:  #cbc2b0;
+  --on-background:       #eff2f5;
+  --on-surface:          #eff2f5;
+  --on-surface-variant:  #bcc4cb;
 
   /* `outline` is for controls/focus. `outline-variant` is a deliberately
      quiet divider so dense finance screens do not look like high-contrast UI. */
-  --outline:          #857b69;
-  --outline-variant:  #3a342a;
+  --outline:          #727c86;
+  --outline-variant:  #2b3239;
 
-  --chart-grid:   #352f26;
-  --chart-axis:   #b0a694;
-  --chart-trend:  #e5ebe7;
-  --chart-geo:    #8ea49a;
-  --chart-track:  #252d29;
-  --chart-tooltip-bg:     #222925;
-  --chart-tooltip-text:   #f4f7f5;
-  --chart-tooltip-border: #46514b;
+  --chart-grid:   #2b3239;
+  --chart-axis:   #a1aab3;
+  --chart-trend:  #eff2f5;
+  --chart-geo:    #a1aab3;
+  --chart-track:  #262e35;
+  --chart-tooltip-bg:     #22292e;
+  --chart-tooltip-text:   #eff2f5;
+  --chart-tooltip-border: #3a434b;
 
   --landing-card-border: var(--outline-variant);
 
-  --signal-bullish:  #58c98a;
-  --signal-bearish:  #f0796b;
-  --signal-neutral:  #a39a8b;   /* hold/neutral is a gray, not amber */
+  --signal-bullish:  #64dbaf;
+  --signal-bearish:  #ff9196;
+  --signal-neutral:  #a1aab3;   /* hold/neutral is a gray, not amber */
 
-  --accent-terminal: #bdc8c1;   /* neutralized from cyan */
+  --accent-terminal: #a1aab3;   /* neutralized from cyan */
 
   --landing-brand: var(--primary);
   --landing-brand-hover: var(--primary-fixed);
@@ -417,55 +415,85 @@ table tbody tr:hover > * {
 
 /* ── oa-design landing (components/oa/*) ─────────────────────────────────
    The Open Analytics design language, scoped under .oa-landing so it cannot
-   leak into the app's Material tokens. One ink, everything derived: neutrals
-   are --ink mixed into transparency at stated percentages.
+   leak into the app's Material tokens.
    .oa-app shares the same tokens for in-app pages (explore) that keep the
    site-wide header; only .oa-landing hides it. */
+/* Studio (light) and Night (dark), the approved look of Dec 2026. The tokens sit on the document, so anything that
+   portals out of .oa-app / .oa-landing (menus, sheets, dialogs) has a solid surface too.
+
+   Studio is a white canvas, graphite ink and hairlines; Night is the same page on deep charcoal. Cards and the page
+   are the same white, so a card is an outline and not a raised plate. Filled buttons are ink (--oa-action); copper
+   (--oa-primary) is for links, the place you are in and small marks. Text colours are AA or better on the page, on a
+   card and on a well, in both themes. */
+:root {
+  --ink: #171b20;
+  --oa-page: #ffffff;          /* the canvas */
+  --oa-side: #f6f7f6;          /* the sidebar's quiet gray */
+  --oa-bg: #f4f6f5;            /* wells, table head rows, a selected segment */
+  --oa-card: #ffffff;
+  --oa-raised: #ffffff;        /* a lit item on gray, a menu */
+  --oa-fg: var(--ink);
+  --oa-border: color-mix(in srgb, #1c2e2e 11%, transparent);        /* #e6e8e8 on white */
+  --oa-border-strong: color-mix(in srgb, #1c2e2e 22%, transparent); /* outline buttons */
+  --oa-accent: color-mix(in srgb, #1c2e2e 5%, transparent);         /* hover wash */
+  --oa-muted-fg: #5f676d;
+  --oa-primary: #a54a23;       /* copper: links, the active place, small marks */
+  --oa-primary-fg: #ffffff;
+  --oa-action: #1c2124;        /* filled buttons */
+  --oa-action-fg: #ffffff;
+  --oa-ring: #b96935;
+  --oa-secondary: #f0f1ef;     /* flat controls */
+  --oa-secondary-fg: var(--ink);
+  --oa-label: #7a5710;         /* caution ochre (warn tags, step numbers) */
+  --oa-up-tint: #e6f6ee;       /* behind green text */
+  --oa-down-tint: #fff0ee;     /* behind red text */
+  --oa-line-up: #0a966d;       /* chart lines and dots: brighter than the text green, never used for text */
+  --oa-line-down: #d4494e;
+  --oa-shadow: 0 0 #0000;      /* cards are flat */
+  --oa-figure-font: var(--font-inter-tight);
+}
+.dark {
+  --ink: #eff2f5;
+  --oa-page: #121619;
+  --oa-side: #101316;
+  --oa-bg: #20272c;
+  --oa-card: #171c20;          /* a small step up from the page */
+  --oa-raised: #22292e;
+  --oa-border: color-mix(in srgb, #a9bfd3 17%, transparent);        /* #2b3239 on the page */
+  --oa-border-strong: color-mix(in srgb, #a9bfd3 30%, transparent);
+  --oa-accent: color-mix(in srgb, #a9bfd3 9%, transparent);
+  --oa-muted-fg: #a1aab3;
+  --oa-primary: #f7b277;
+  --oa-primary-fg: #2a1608;
+  --oa-action: #e6eff4;
+  --oa-action-fg: #162125;
+  --oa-ring: #f7b277;
+  --oa-secondary: #262e35;
+  --oa-label: #e3bd72;
+  --oa-up-tint: #13392f;
+  --oa-down-tint: #391e25;
+  --oa-line-up: #49d3a7;
+  --oa-line-down: #ff7f86;
+  --oa-figure-font: var(--font-geist-mono);
+}
 .oa-landing,
 .oa-app {
-  /* The "brew" system: cream paper, espresso ink, one copper accent. Cards are
-     a warm near-white that lifts off a deeper cream page; wells and table head
-     rows inside a card drop back to the page tone. Copper is rationed: primary
-     button, active nav and tab, links, one key tag. Every text colour is AA
-     (4.5:1) or better on every surface it is used on, in both themes. */
-  --ink: #1c1915;
-  --oa-page: #f0eadd;          /* the paper everything sits on */
-  --oa-bg: #f4efe4;            /* wells and table head rows inside a card: the page tone */
-  --oa-card: #fffdf9;          /* warm near-white, the one raised surface */
-  --oa-fg: var(--ink);
-  --oa-border: color-mix(in srgb, var(--ink) 11%, transparent);
-  --oa-accent: color-mix(in srgb, var(--ink) 5%, transparent); /* hover wash */
-  --oa-muted-fg: #564f44;
-  --oa-primary: #9a4816;       /* copper: the one accent */
-  --oa-primary-fg: #fffaf2;
-  --oa-ring: #d08a4f;
-  --oa-secondary: #ebe4d6;     /* flat controls */
-  --oa-secondary-fg: var(--ink);
-  --oa-label: #6f5210;         /* caution ochre (warn tags, step numbers); not a label colour any more */
-  --oa-shadow: 0 1px 2px rgba(58, 42, 16, 0.06), 0 1px 1px rgba(58, 42, 16, 0.04);
   font-family: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   color: var(--oa-fg);
 }
 .oa-landing {
   background: var(--oa-page);
 }
-.dark .oa-landing,
-.dark .oa-app {
-  /* Dark roast: the same system with the lights off. */
-  --ink: #f2ecdf;
-  --oa-page: var(--background);                /* #12100d */
-  --oa-bg: #171410;                            /* wells inside a card: close to the page */
-  --oa-card: #1f1b16;                          /* a clear step up from the page */
-  --oa-border: color-mix(in srgb, var(--ink) 14%, transparent);
-  --oa-accent: color-mix(in srgb, var(--ink) 7%, transparent);
-  --oa-muted-fg: #beb5a6;
-  --oa-primary: #d9843f;
-  --oa-primary-fg: #1f1206;
-  --oa-ring: #e09a5c;
-  --oa-secondary: #2a251e;
-  --oa-secondary-fg: var(--ink);
-  --oa-label: #d6b26a;
-  --oa-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+/* Filled controls are ink, not copper. A filled control is whatever sets its text in the on-primary colour, so the
+   accent is swapped on that element alone: its fill, its border and any tint it mixes all follow. Dots, bars, links
+   and ticks drawn with --oa-primary elsewhere stay copper. */
+.text-oa-primary-fg,
+.bg-oa-primary.text-white {
+  --oa-primary: var(--oa-action);
+  --oa-primary-fg: var(--oa-action-fg);
+}
+.bg-oa-primary.text-white {
+  color: var(--oa-action-fg);
 }
 .oa-landing ::selection,
 .oa-app ::selection {
@@ -493,9 +521,9 @@ table tbody tr:hover > * {
   font-feature-settings: normal;
 }
 /* Card shape: one definition. A surface nested inside another steps its
-   radius down so the corners stay concentric. A top-level card carries the
-   one soft shadow; nested ones are flat. :where keeps specificity at zero so
-   any shadow-* utility on the element still wins. */
+   radius down so the corners stay concentric. Cards are flat: the hairline is
+   the edge. :where keeps specificity at zero so a shadow-* utility on the
+   element (a menu, a sheet) still wins. */
 .oa-surface {
   border-radius: 12px;
 }
@@ -511,16 +539,37 @@ table tbody tr:hover > * {
 :where(.oa-surface .oa-surface) {
   box-shadow: none;
 }
+[data-slot="oa-card"] {
+  box-shadow: var(--oa-shadow);
+}
+/* The one hero number on a view (a price, a portfolio total) and the key figures beside it. Geist in Studio, Geist
+   Mono in Night, as in the approved mock. Opt in: dense tables keep the interface face in both themes. */
+.oa-figure {
+  font-family: var(--oa-figure-font), ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 570;
+  letter-spacing: -0.05em;
+}
+/* Headings tighten as they grow. Zero specificity, so a tracking-* utility still decides. */
+:where(.oa-landing, .oa-app) :where(h1) {
+  letter-spacing: -0.04em;
+}
+:where(.oa-landing, .oa-app) :where(h2) {
+  letter-spacing: -0.028em;
+}
+:where(.oa-landing, .oa-app) :where(h3) {
+  letter-spacing: -0.018em;
+}
 /* Panel and section title: sentence case, sans, ink. The name is historical
    (it used to be the copper uppercase label). */
 /* Panel and section headings: a step above the text they head (owner, Nov 12: "headings need to be bigger, ur
-   using same font size for heading and table content"). Body and table text is 15.4px since the small-text bump,
-   so a heading is 17px (16px on a phone): the "17 panel lead" tier of the type scale below. */
+   using same font size for heading and table content"). Body and table text is 14.5px, so a heading is 18px
+   (17px on a phone): the "18 panel lead" tier of the type scale below. */
 .oa-label {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 24px;
   font-weight: 600;
-  letter-spacing: -0.003em;
+  letter-spacing: -0.028em;
   color: var(--oa-fg);
 }
 /* Captions read as plain words in sentence case (table heads, stat labels,
@@ -531,11 +580,11 @@ table tbody tr:hover > * {
   font-size: 13px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0;
+  letter-spacing: -0.008em;
   color: var(--oa-muted-fg);
 }
 /* Type scale: 13 label, caption and meta; 14 body and table; 15 values and
-   emphasis; 17 panel lead; 22 page title; 34 to 40 for the one hero number.
+   emphasis; 18 panel lead; 22 page title; 34 to 40 for the one hero number.
    Type floor. Pages still set sizes with arbitrary utilities (text-[11px] and
    so on); this is the one place that says how small text may get: nothing
    renders under 13px, on any screen. On a phone anything that reads as body
@@ -567,8 +616,10 @@ table tbody tr:hover > * {
 /* Small text, a tenth bigger (owner, Nov 12: "increase only the smallest
    fonts size by 1.1x", after a side-by-side). Only the small tiers move, so
    headings and figures keep their size and the page keeps its hierarchy:
-   13 (and everything floored to 13 above) to 14.3, 13.5 to 14.85, 14 to
-   15.4. Page content only: the app chrome (top bar, sidebar, place pills,
+   the sizes are --oa-type-1 (13 and everything floored to 13 above),
+   --oa-type-2 (13.5) and --oa-type-3 (14). They were 14.3, 14.85 and 15.4 in
+   Instrument Sans; Geist draws its lowercase 6% taller, so 13.5, 14 and 14.5
+   read at the size the owner picked. Page content only: the app chrome (top bar, sidebar, place pills,
    tab bar) sits outside <main>, and a marketing page's own header is left
    out (.oa-topbar, and any nav), so the navigation keeps its size and nothing in it gets pushed off a
    phone screen. Elements with their own responsive size are moved at that
@@ -576,58 +627,63 @@ table tbody tr:hover > * {
    h-5, h-[16px], h-[18px] chips and counts, leading-3 labels), and anything
    under .oa-type-fixed or in a heatmap tile ([data-tile], [data-need]),
    which is text that code measures at its set size. */
+:root {
+  --oa-type-1: 13.5px;
+  --oa-type-2: 14px;
+  --oa-type-3: 14.5px;
+}
 main.oa-landing :is(.text-xs, .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\], .text-\[12px\], .text-\[12\.5px\], .text-\[13px\]):not([class*=":text-["]):not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-  font-size: 14.3px;
+  font-size: var(--oa-type-1);
 }
 main.oa-landing .text-\[13\.5px\]:not([class*=":text-["]):not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-  font-size: 14.85px;
+  font-size: var(--oa-type-2);
 }
 main.oa-landing :is(.text-sm, .text-\[14px\]):not([class*=":text-["]):not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-  font-size: 15.4px;
+  font-size: var(--oa-type-3);
 }
 main.oa-landing :is(.\!text-xs, .\!text-\[10px\], .\!text-\[10\.5px\], .\!text-\[11px\], .\!text-\[11\.5px\], .\!text-\[12px\], .\!text-\[12\.5px\], .\!text-\[13px\]):not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-  font-size: 14.3px !important;
+  font-size: var(--oa-type-1) !important;
 }
 main.oa-landing .\!text-\[13\.5px\]:not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-  font-size: 14.85px !important;
+  font-size: var(--oa-type-2) !important;
 }
 main.oa-landing :is(.\!text-sm, .\!text-\[14px\]):not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-  font-size: 15.4px !important;
+  font-size: var(--oa-type-3) !important;
 }
 @media (min-width: 640px) {
   main.oa-landing :is(.sm\:text-\[10\.5px\], .sm\:text-\[12px\], .sm\:text-\[12\.5px\], .sm\:text-\[13px\]):not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-    font-size: 14.3px;
+    font-size: var(--oa-type-1);
   }
   main.oa-landing .sm\:text-\[13\.5px\]:not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-    font-size: 14.85px;
+    font-size: var(--oa-type-2);
   }
   main.oa-landing .sm\:text-\[14px\]:not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-    font-size: 15.4px;
+    font-size: var(--oa-type-3);
   }
 }
 @media (min-width: 768px) {
   main.oa-landing .md\:text-\[12px\]:not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-    font-size: 14.3px;
+    font-size: var(--oa-type-1);
   }
 }
 @media (min-width: 1024px) {
   main.oa-landing .lg\:text-\[12px\]:not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-    font-size: 14.3px;
+    font-size: var(--oa-type-1);
   }
   main.oa-landing .lg\:text-\[14px\]:not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-    font-size: 15.4px;
+    font-size: var(--oa-type-3);
   }
 }
 @media (min-width: 1280px) {
   main.oa-landing .xl\:text-\[14px\]:not(.oa-topbar *, nav *, .oa-type-fixed, .oa-type-fixed *, [data-tile], [data-tile] *, [data-need], .h-4, .h-5, .h-\[16px\], .h-\[18px\], .leading-3) {
-    font-size: 15.4px;
+    font-size: var(--oa-type-3);
   }
 }
 /* Headings set with a small utility (an h2 or h3 at 13 to 14px, semibold) read as the same size as the bumped
-   body text, so they step up too: h2 to 17px, h3 to 16px (15px on a phone). Page titles and figures set their own
+   body text, so they step up too: h2 to 18px (17px on a phone), h3 to 16px (15px). Page titles and figures set their own
    bigger sizes and are untouched; heatmap tiles and navs stay out, as above. */
 main.oa-landing h2:is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\], .text-\[14px\], .text-sm):not([class*=":text-["]):not(.oa-topbar *, nav *, .oa-type-fixed *, [data-tile] *) {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 24px;
 }
 main.oa-landing h3:is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\], .text-\[14px\], .text-sm):not([class*=":text-["]):not(.oa-topbar *, nav *, .oa-type-fixed *, [data-tile] *) {
@@ -636,8 +692,8 @@ main.oa-landing h3:is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\
 }
 @media (max-width: 639.98px) {
   main.oa-landing h2:is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\], .text-\[14px\], .text-sm):not([class*=":text-["]):not(.oa-topbar *, nav *, .oa-type-fixed *, [data-tile] *) {
-    font-size: 16px;
-    line-height: 22px;
+    font-size: 17px;
+    line-height: 23px;
   }
   main.oa-landing h3:is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\], .text-\[14px\], .text-sm):not([class*=":text-["]):not(.oa-topbar *, nav *, .oa-type-fixed *, [data-tile] *) {
     font-size: 15px;
@@ -655,8 +711,8 @@ main.oa-landing h3:is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\
     font-size: 14px;
   }
   .oa-label {
-    font-size: 16px;
-    line-height: 22px;
+    font-size: 17px;
+    line-height: 23px;
   }
 }
 /* PageHead. When the page frame prints the page note at the bottom (AppPage
@@ -744,13 +800,13 @@ main.oa-landing h3:is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\
     mask-image: linear-gradient(to right, transparent, #000 var(--oa-fade-l), #000 calc(100% - var(--oa-fade-r)), transparent);
   }
 }
-/* Numbers read as data: the interface sans with tabular lining figures, no
-   tracking either way, so a price is one word and a column of them aligns. */
-.oa-landing .tabular-nums,
-.oa-app .tabular-nums {
+/* Numbers read as data: the interface sans with tabular lining figures. Tracking is left to the element, so a big
+   price can be set tight; zero specificity lets .oa-figure and font-* utilities win. */
+:where(.oa-landing, .oa-app) :where(.tabular-nums) {
   font-family: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+}
+:is(.oa-landing, .oa-app) .tabular-nums {
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: 0;
 }
 :is(.oa-landing, .oa-app) :is(code, pre, kbd, samp).tabular-nums {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
@@ -788,14 +844,14 @@ body:has(.oa-landing) .oa-market-tab {
   }
 }
 /* An outline button that stands in for a filled one, so a view has exactly
-   one filled copper element. */
+   one filled element. Ink on a hairline, like Following in the mock. */
 .oa-btn-outline {
-  border: 1px solid color-mix(in srgb, var(--oa-primary) 55%, transparent);
+  border: 1px solid var(--oa-border-strong);
   background: transparent;
-  color: var(--oa-primary);
+  color: var(--oa-fg);
 }
 .oa-btn-outline:hover {
-  background: color-mix(in srgb, var(--oa-primary) 8%, transparent);
+  background: var(--oa-accent);
 }
 /* The follow button on the stock page, demoted to an outline: the call is the
    one coloured thing at the top, not the call to action. Restyles
@@ -803,7 +859,7 @@ body:has(.oa-landing) .oa-market-tab {
 .oa-track-outline > div.flex-col > button {
   height: 36px;
   border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--oa-fg) 22%, transparent);
+  border: 1px solid var(--oa-border-strong);
   background: var(--oa-card);
   color: var(--oa-fg);
   font-size: 14px;
@@ -2553,6 +2609,7 @@ html {
 body {
   background-color: var(--background);
   color: var(--on-background);
+  letter-spacing: -0.012em;
   /* clip, not hidden: hidden makes this a scroll container and breaks position: sticky everywhere. */
   overflow-x: clip;
 }
@@ -2586,10 +2643,14 @@ body {
 }
 
 /* ── Focus rings ─────────────────────────────────────────────────────────── */
+/* The outline follows the element's own corners: setting a radius here reshaped pills and cards on focus. */
 *:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--oa-ring);
   outline-offset: 2px;
-  border-radius: 0.375rem;
+}
+/* A sideways-scrolling row clips anything outside it, so the outline sits inside the tab or chip there. */
+:is(.overflow-x-auto, .overflow-x-scroll) :focus-visible {
+  outline-offset: -2px;
 }
 
 /* ── Input autofill fix ──────────────────────────────────────────────────── */
@@ -2719,7 +2780,7 @@ body:has(.oa-topbar) :is(.oa-page-frame, .oa-page-prose).max-w-\[84rem\] {
     @apply min-w-0 truncate text-[14px] text-oa-muted-fg;
   }
   .oa-tag {
-    @apply inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded border px-2 font-medium;
+    @apply inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-sm border px-2 font-medium;
   }
   .oa-tag-caps {
     @apply uppercase tracking-[0.04em];
@@ -2729,16 +2790,16 @@ body:has(.oa-topbar) :is(.oa-page-frame, .oa-page-prose).max-w-\[84rem\] {
     @apply border-oa-border text-oa-muted-fg;
   }
   .oa-tag-up {
-    @apply border-[color-mix(in_srgb,var(--signal-bullish)_40%,transparent)] bg-[color-mix(in_srgb,var(--signal-bullish)_9%,transparent)] text-signal-bullish;
+    @apply border-transparent bg-[var(--oa-up-tint)] text-signal-bullish;
   }
   .oa-tag-down {
-    @apply border-[color-mix(in_srgb,var(--signal-bearish)_40%,transparent)] bg-[color-mix(in_srgb,var(--signal-bearish)_9%,transparent)] text-signal-bearish;
+    @apply border-transparent bg-[var(--oa-down-tint)] text-signal-bearish;
   }
   .oa-tag-primary {
-    @apply border-[color-mix(in_srgb,var(--oa-primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--oa-primary)_7%,transparent)] text-oa-primary;
+    @apply border-transparent bg-[color-mix(in_srgb,var(--oa-primary)_8%,transparent)] text-oa-primary;
   }
   .oa-tag-warn {
-    @apply border-[color-mix(in_srgb,var(--oa-label)_45%,transparent)] text-oa-label;
+    @apply border-transparent bg-[color-mix(in_srgb,var(--oa-label)_10%,transparent)] text-oa-label;
   }
 
   /* A figure with its good-or-bad mark (components/screener/shared.tsx, components/oa/kit/tone.tsx). */
@@ -2875,7 +2936,7 @@ body:has(.oa-topbar) :is(.oa-page-frame, .oa-page-prose).max-w-\[84rem\] {
 
   /* /follow directory (components/follow/follow-directory.tsx). */
   .fd-head {
-    @apply hidden items-center gap-x-2 border-b border-oa-border bg-oa-bg px-4 lg:grid;
+    @apply hidden items-center gap-x-2 border-b border-oa-border px-4 lg:grid;
   }
   .fd-row {
     @apply grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-2 lg:min-h-[48px] lg:gap-x-2 lg:py-1.5;
@@ -2886,7 +2947,7 @@ body:has(.oa-topbar) :is(.oa-page-frame, .oa-page-prose).max-w-\[84rem\] {
     @apply lg:grid-cols-[minmax(160px,1.5fr)_56px_repeat(6,minmax(62px,76px))_minmax(118px,1fr)_50px_72px];
   }
   .fd-mine {
-    @apply bg-[color-mix(in_srgb,var(--oa-primary)_5%,transparent)];
+    @apply bg-oa-accent;
   }
   .fd-name {
     @apply flex min-w-0 items-center gap-1.5 text-[14px] font-medium leading-5 text-oa-fg outline-none hover:text-oa-primary focus-visible:text-oa-primary;
@@ -2927,11 +2988,11 @@ body:has(.oa-topbar) :is(.oa-page-frame, .oa-page-prose).max-w-\[84rem\] {
 
   /* A holding pill and a linked ticker (components/follow/bits.tsx). */
   .hchip {
-    @apply inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-oa-border bg-oa-bg px-1.5 leading-none;
+    @apply inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-transparent bg-oa-secondary px-1.5 leading-none;
     font-size: 13px;
   }
   .hchip-link {
-    @apply outline-none transition-colors hover:border-oa-primary/60 focus-visible:border-oa-primary;
+    @apply outline-none transition-colors hover:bg-oa-accent focus-visible:border-oa-primary;
   }
   .xlink {
     @apply underline decoration-oa-border underline-offset-[3px] outline-none transition-colors hover:text-oa-fg hover:decoration-oa-fg focus-visible:text-oa-fg;
@@ -2970,8 +3031,7 @@ body:has(.oa-topbar) :is(.oa-page-frame, .oa-page-prose).max-w-\[84rem\] {
     font-size: 13px;
   }
   .mv-act {
-    @apply uppercase tracking-[0.06em];
-    font-size: 13px;
+    @apply font-medium;
   }
   .mv-size {
     @apply text-oa-muted-fg;
@@ -2988,17 +3048,17 @@ body:has(.oa-topbar) :is(.oa-page-frame, .oa-page-prose).max-w-\[84rem\] {
 
   /* Follow / Following (components/follow/follow-button.tsx). */
   .fbtn {
-    @apply inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border font-medium transition-colors disabled:opacity-60;
+    @apply inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border font-medium transition-colors disabled:opacity-60;
   }
   .fbtn-sm {
     @apply h-10 px-3 lg:h-7 lg:px-2.5;
     font-size: 13px;
   }
   .fbtn-on {
-    @apply border-oa-primary/40 bg-[color-mix(in_srgb,var(--oa-primary)_12%,transparent)] text-oa-primary;
+    @apply border-transparent bg-oa-secondary text-oa-fg;
   }
   .fbtn-off {
-    @apply border-oa-border bg-oa-card text-oa-fg hover:border-oa-fg/40;
+    @apply border-oa-border-strong bg-transparent text-oa-fg hover:bg-oa-accent;
   }
 
   /* The type floor above (13px minimum; 13px body text is 14px on a phone) keys on utility

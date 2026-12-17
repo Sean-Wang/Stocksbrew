@@ -99,7 +99,7 @@ export function LockedRows({ plan, ticker, feature, title }: { plan: Plan; ticke
 
   return (
     <div className="flex flex-1 flex-col border-t border-oa-border">
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 sm:px-4">
+      <div className="flex items-center justify-between gap-3 py-2.5">
         <p className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-medium leading-5 text-oa-fg">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-3.5 shrink-0 text-oa-muted-fg">
             <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
@@ -118,7 +118,7 @@ export function LockedRows({ plan, ticker, feature, title }: { plan: Plan; ticke
       </div>
       <div aria-hidden="true">
         {PLACEHOLDER_ROWS.map(([name, chip, amount], index) => (
-          <div key={index} className="flex h-9 items-center gap-3 border-t border-oa-border px-3.5 sm:px-4">
+          <div key={index} className="flex h-9 items-center gap-3 border-t border-oa-border">
             <span className="h-2.5 rounded-full bg-oa-muted-fg/15" style={{ width: `${name}%` }} />
             <span className="ml-auto h-2.5 rounded-full bg-oa-muted-fg/15" style={{ width: `${chip}%` }} />
             <span className="h-2.5 rounded-full bg-oa-muted-fg/20" style={{ width: `${amount}%` }} />

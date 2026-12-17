@@ -140,7 +140,7 @@ export function MemoLetter({
           <p className="oa-mono w-full text-[12.5px] tabular-nums text-oa-muted-fg sm:ml-auto sm:w-auto">{dateLine(memo, today)}</p>
         </header>
         <div className="px-4 pb-4 pt-3.5 sm:px-5">
-          <h2 className="text-balance text-[21px] font-semibold leading-[28px] tracking-[-0.015em] text-oa-fg sm:text-[24px] sm:leading-[31px]">
+          <h2 className="text-balance text-[21px] font-semibold leading-[28px] tracking-[-0.035em] text-oa-fg sm:text-[26px] sm:leading-[33px]">
             {view ? view.headline : firstFullSentence(memo.topLine)}
           </h2>
           {view ? <DriverLine movers={view.movers} since={sinceCloseWords(view.curve[0]?.day, memo.complete)} /> : null}

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { BestCard, HubAnswer, PlainRankTable, kindTally } from "@/components/copy-trades/hub";
 import { UnrankedList } from "@/components/copy-trades/parts";
 import { JsonLd, breadcrumbLd } from "@/components/docs/json-ld";
-import { AppPage, CardGrid, Empty, ShowMore } from "@/components/oa/kit";
+import { CardGrid, Panel } from "@/components/markets/open-panel";
+import { AppPage, Empty, ShowMore } from "@/components/oa/kit";
 import { COPY_FRAMING, COPY_HUB_PATH, copyHref, getCopyHub, rankRows, type CopyHub, type CopyHubRow } from "@/lib/copy-trades";
 import { congressNoun, fmtDate } from "@/lib/follow-shared";
 import { copyHubMetadata } from "@/lib/seo/copy-seo";
@@ -27,12 +28,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** One group shown under the ranking but not in it: records that ended, or are too short. */
-function NotRanked({ title, rows, scaleRows, who }: { title: string; rows: CopyHubRow[]; scaleRows: CopyHubRow[]; who: string }) {
+function NotRanked({ title, rows, who }: { title: string; rows: CopyHubRow[]; who: string }) {
   if (rows.length === 0) return null;
   return (
     <div className="border-t border-oa-border">
       <p className="px-4 pb-2 pt-3 text-[14px] font-medium text-oa-fg">{title}</p>
-      <PlainRankTable rows={rows} scaleRows={scaleRows} numbered={false} who={who} />
+      <PlainRankTable rows={rows} numbered={false} who={who} />
     </div>
   );
 }
@@ -41,27 +42,20 @@ function KindPanel({ hub, kind }: { hub: CopyHub; kind: "fund" | "congress" }) {
   const { ranked, ended, short, untested } = rankRows(hub.rows, kind);
   const { label } = kindTally(hub, kind);
   const who = kind === "fund" ? "Fund" : "Member";
-  const all = [...ranked, ...ended, ...short];
   return (
-    <section className="oa-surface min-w-0 overflow-hidden border border-oa-border bg-oa-card">
-      <div className="flex items-start justify-between gap-3 border-b border-oa-border px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="text-pretty text-[16px] font-semibold leading-[22px] text-oa-fg">{label}</h2>
-          <p className="mt-0.5 text-pretty text-[13px] leading-[19px] text-oa-muted-fg">
-            Best first, by how much more the copy made each year than the S&amp;P 500 over the same dates. Tap a {kind === "fund" ? "fund" : "member"} for the full results.
-          </p>
-        </div>
-        <span className={`oa-mono shrink-0 pt-0.5 text-[12.5px] text-oa-muted-fg`}>{ranked.length} ranked</span>
-      </div>
+    <Panel flush label={label} right={<span className="oa-mono">{ranked.length} ranked</span>}>
+      <p className="border-b border-oa-border px-4 pb-3 text-pretty text-[13px] leading-[19px] text-oa-muted-fg">
+        Best first, by how much more the copy made each year than the S&amp;P 500 over the same dates. Tap a {kind === "fund" ? "fund" : "member"} for the full results.
+      </p>
       {ranked.length > 0 ? (
-        <PlainRankTable rows={ranked.slice(0, SHOWN)} scaleRows={all} who={who} />
+        <PlainRankTable rows={ranked.slice(0, SHOWN)} who={who} />
       ) : (
         <Empty title="Nobody to rank yet">None has two years of record we could copy.</Empty>
       )}
       {ranked.length > SHOWN ? (
         <div className="border-t border-oa-border">
           <ShowMore always label={`Show the other ${ranked.length - SHOWN} ${kind === "fund" ? "funds" : "members"}`} className={FOLD}>
-            <PlainRankTable rows={ranked.slice(SHOWN)} offset={SHOWN} scaleRows={all} head={false} who={who} />
+            <PlainRankTable rows={ranked.slice(SHOWN)} offset={SHOWN} head={false} who={who} />
           </ShowMore>
         </div>
       ) : null}
@@ -79,8 +73,8 @@ function KindPanel({ hub, kind }: { hub: CopyHub; kind: "fund" | "congress" }) {
             less="Hide who isn't ranked"
             className={FOLD}
           >
-            <NotRanked title="Record ended more than three months ago" rows={ended} scaleRows={all} who={who} />
-            <NotRanked title="Less than two years of record" rows={short} scaleRows={all} who={who} />
+            <NotRanked title="Record ended more than three months ago" rows={ended} who={who} />
+            <NotRanked title="Less than two years of record" rows={short} who={who} />
             {untested.length > 0 ? (
               <div className="border-t border-oa-border">
                 <p className="px-4 pb-1 pt-3 text-[14px] font-medium text-oa-fg">Too little to copy</p>
@@ -90,7 +84,7 @@ function KindPanel({ hub, kind }: { hub: CopyHub; kind: "fund" | "congress" }) {
           </ShowMore>
         </div>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 
@@ -130,11 +124,11 @@ export default async function CopyHubPage() {
           ...(memberRanking.length ? [rankingLd(`${congressNoun(memberRanking).replace(/^./, (c) => c.toUpperCase())} whose trades were worth copying`, memberRanking)] : []),
         ]}
       />
-      <header className="mb-3 px-2 sm:mb-4 sm:px-0">
+      <header className="mb-6 px-2 sm:px-0">
         <nav aria-label="You are here" className="mb-1 text-[13px] leading-5 text-oa-muted-fg [&_a:hover]:text-oa-fg [&_a]:underline [&_a]:decoration-oa-border [&_a]:underline-offset-2">
           <Link href="/follow" prefetch={false}>Follow</Link>
         </nav>
-        <h1 className="text-balance text-[19px] font-semibold leading-6 tracking-[-0.01em] text-oa-fg sm:text-[22px] sm:leading-7">Whose moves were worth copying?</h1>
+        <h1 className="text-balance text-[26px] font-semibold leading-8 tracking-[-0.045em] text-oa-fg sm:text-[34px] sm:leading-10">Whose moves were worth copying?</h1>
         {hub ? (
           <>
             <p className="mt-1 max-w-3xl text-pretty text-[15px] leading-[22px] text-oa-fg">
@@ -151,23 +145,23 @@ export default async function CopyHubPage() {
         <>
           <HubAnswer hub={hub} tallies={tallies} />
           {bestFund || bestMember ? (
-            <CardGrid cols={2} className="mt-3">
+            <CardGrid cols={2} className="mt-8">
               {bestFund ? <BestCard title="The fund that did best" row={bestFund} /> : null}
               {bestMember ? <BestCard title="The member of Congress who did best" row={bestMember} /> : null}
             </CardGrid>
           ) : null}
           {bestFund && bestMember ? (
-            <p className="mt-2 px-2 text-pretty text-[13px] leading-5 text-oa-muted-fg sm:px-0">
+            <p className="mt-4 px-2 text-pretty text-[13px] leading-5 text-oa-muted-fg sm:px-0">
               Members&apos; records are shorter than the funds&apos;, and a short record&apos;s yearly figure swings more, so compare each with the S&amp;P 500 rather than with each other.
             </p>
           ) : null}
-          <div className="mt-3 space-y-3">
+          <div className="mt-8 space-y-9">
             <KindPanel hub={hub} kind="fund" />
             <KindPanel hub={hub} kind="congress" />
           </div>
         </>
       ) : (
-        <div className="oa-surface border border-oa-border bg-oa-card">
+        <div className="mx-2 border-y border-oa-border sm:mx-0">
           <Empty title="The copy tests are not ready">We have not run them yet. The funds and members are on the Follow page.</Empty>
         </div>
       )}

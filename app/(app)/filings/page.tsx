@@ -55,9 +55,9 @@ function hrefFor(group: FilingGroup | null, mine: boolean, rows?: number): strin
 }
 
 const CHIP =
-  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] lg:h-8";
-const CHIP_ON = "border-[color-mix(in_srgb,var(--ink)_55%,transparent)] bg-oa-card font-medium text-oa-fg";
-const CHIP_OFF = "border-oa-border text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg";
+  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] lg:h-9";
+const CHIP_ON = "bg-oa-secondary font-semibold text-oa-fg";
+const CHIP_OFF = "text-oa-muted-fg hover:bg-oa-accent hover:text-oa-fg";
 
 /** What each form is, as an icon on its chip (owner VISUALS CHECK): news, the quarter, the year, an offering, a big stake. */
 const FORM_ICON: Record<FilingGroup, KindIconName> = { "8-K": "alerts", "10-Q": "calendar", "10-K": "book", "S-1": "rocket", "13D/G": "sectors" };
@@ -81,12 +81,12 @@ function filingLine(filing: Filing): FilingLine {
 
 function StreamSkeleton() {
   return (
-    <div className="oa-surface animate-pulse border border-oa-border bg-oa-card">
+    <div className="mx-2 animate-pulse border-t border-oa-border sm:mx-0">
       {Array.from({ length: 14 }).map((_, index) => (
-        <div key={index} className="flex items-center gap-3 border-b border-oa-border px-4 py-2.5 last:border-b-0">
-          <div className="h-3 w-10 rounded bg-oa-bg" />
-          <div className="h-3 w-16 rounded bg-oa-bg" />
-          <div className="h-3 flex-1 rounded bg-oa-bg" />
+        <div key={index} className="flex items-center gap-3 border-b border-oa-border py-3 last:border-b-0">
+          <div className="h-3 w-10 rounded bg-oa-accent" />
+          <div className="h-3 w-16 rounded bg-oa-accent" />
+          <div className="h-3 flex-1 rounded bg-oa-accent" />
         </div>
       ))}
     </div>
@@ -119,7 +119,7 @@ async function FilingsStream({ search }: { search: Search }) {
   return (
     <>
       {/* One row: the form filter, then whose filings. */}
-      <nav aria-label="Filter filings" className="oa-scroll-fade -mx-2 flex items-center gap-2 overflow-x-auto px-4 pr-9 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-wrap [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Filter filings" className="oa-scroll-fade -mx-2 flex items-center gap-1 overflow-x-auto px-4 pr-9 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-wrap [&::-webkit-scrollbar]:hidden">
         <Link href={hrefFor(null, mine)} aria-current={group === null ? "true" : undefined} className={`${CHIP} ${group === null ? CHIP_ON : CHIP_OFF}`}>
           All <span className="oa-mono text-[12.5px] tabular-nums text-oa-muted-fg">{total}</span>
         </Link>
@@ -154,12 +154,12 @@ async function FilingsStream({ search }: { search: Search }) {
       </nav>
 
       {page === null ? (
-        <div className="oa-surface border border-oa-border bg-oa-card px-4 py-10 text-center">
+        <div className="mx-2 border-y border-oa-border px-4 py-12 text-center sm:mx-0">
           <p className="text-[15px] font-medium text-oa-fg">Filings are not available right now.</p>
           <p className="mt-1 text-[14px] text-oa-muted-fg">Try again in a few minutes.</p>
         </div>
       ) : days.length === 0 ? (
-        <div className="oa-surface border border-oa-border bg-oa-card px-4 py-10 text-center">
+        <div className="mx-2 border-y border-oa-border px-4 py-12 text-center sm:mx-0">
           <p className="text-[15px] font-medium text-oa-fg">
             {mine && myTickers.size === 0
               ? "Your watchlist has no US stocks yet."
@@ -176,7 +176,7 @@ async function FilingsStream({ search }: { search: Search }) {
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-8">
           <FilingDays days={days} />
           {page.matched > page.filings.length ? (
             <div className="flex items-center justify-center gap-3 py-1">
@@ -187,7 +187,7 @@ async function FilingsStream({ search }: { search: Search }) {
                 <Link
                   href={hrefFor(group, mine, rows + PAGE_SIZE * 2)}
                   scroll={false}
-                  className="inline-flex h-9 items-center rounded-full border border-oa-border bg-oa-card px-4 text-[14px] font-medium text-oa-fg hover:border-oa-fg/30"
+                  className="inline-flex h-10 items-center rounded-lg border border-oa-border-strong px-4 text-[14px] font-medium text-oa-fg transition-colors hover:bg-oa-accent sm:h-9"
                 >
                   Show more
                 </Link>
@@ -216,7 +216,7 @@ export default async function FilingsPage({ searchParams }: { searchParams: Prom
   return (
     <main className={`oa-landing ${interTight.variable} min-w-0 flex-grow overflow-x-clip`}>
       <OaSiteHeader />
-      <div className="oa-page-frame mx-auto flex w-full max-w-[84rem] flex-col gap-3 px-2 pb-28 pt-3 sm:px-6 sm:pt-4 lg:pb-12 lg:pt-6">
+      <div className="oa-page-frame mx-auto flex w-full max-w-[84rem] flex-col gap-4 px-2 pb-28 pt-3 sm:px-6 sm:pt-4 lg:pb-12 lg:pt-6">
         <PageHead note={false} className="!mb-0 [&_.oa-head-lede]:hidden" title="Filings" lede={LEDE} />
         <Suspense fallback={<StreamSkeleton />}>
           <FilingsStream search={search} />

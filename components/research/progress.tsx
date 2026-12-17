@@ -23,13 +23,13 @@ export function ResearchProgress({ steps, startedAt }: { steps: ResearchStep[]; 
         <p className="text-[15px] font-medium leading-6 text-oa-fg" aria-live="polite">
           {current ? `${current.label}...` : busy ? "Starting..." : "Done"}
         </p>
-        <p className="oa-mono shrink-0 text-[12px] tabular-nums text-oa-muted-fg">
+        <p className="oa-mono shrink-0 text-[13px] tabular-nums text-oa-muted-fg">
           {done} of {steps.length}
           {seconds !== null ? ` · ${seconds}s` : ""}
         </p>
       </div>
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-oa-bg">
-        <div className="h-full rounded-full bg-oa-primary transition-[width] duration-500 ease-out" style={{ width: `${(done / Math.max(1, steps.length)) * 100}%` }} />
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-oa-secondary">
+        <div className="h-full rounded-full bg-oa-fg transition-[width] duration-500 ease-out" style={{ width: `${(done / Math.max(1, steps.length)) * 100}%` }} />
       </div>
       <ol className="mt-3 flex flex-col">
         {steps.map((step) => (
@@ -51,7 +51,7 @@ export function ResearchProgress({ steps, startedAt }: { steps: ResearchStep[]; 
             </span>
             <span className="min-w-0 flex-1">
               <span className={`block text-[14px] leading-5 ${step.status === "pending" ? "text-oa-muted-fg" : "text-oa-fg"}`}>{step.label}</span>
-              {step.detail ? <span className="block text-pretty text-[12.5px] leading-[18px] text-oa-muted-fg">{step.detail}</span> : null}
+              {step.detail ? <span className="block text-pretty text-[13px] leading-5 text-oa-muted-fg">{step.detail}</span> : null}
             </span>
           </li>
         ))}
