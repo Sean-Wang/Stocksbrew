@@ -195,8 +195,12 @@ def _brief_ready_sample(person) -> Email | None:
     s = next((x for x in person.stocks if x.price is not None and x.news), None) or next((x for x in person.stocks if x.price), None)
     if s is None:
         return None
+    history = list(zip(s.dates, s.closes))[-40:]
+    if s.price_at and history and s.price_at.date().isoformat() > history[-1][0]:
+        history.append((s.price_at.date().isoformat(), s.price))  # as the live document does: today's quote is its last point
     built = build_brief_ready_email(ticker=s.ticker, headline=s.news[0].title if s.news else None, company_name=s.name,
-                                    price=s.price, day_change_pct=s.change_pct)
+                                    price=s.price, day_change_pct=s.change_pct,
+                                    history=history)
     subject, page = built
     return Email(kind="brief_ready", category="alerts", subject=subject, preheader="", html=page, text="", meta={})
 
@@ -231,7 +235,7 @@ def write(out_dir: Path, rendered, info) -> Path:
     index = out_dir / "index.html"
     index.write_text(
         "<!doctype html><meta charset='utf-8'><title>Email previews</title>"
-        "<body style='font:15px -apple-system,sans-serif;background:#f0eadd;padding:32px;max-width:760px;margin:auto'>"
+        "<body style='font:15px -apple-system,sans-serif;background:#f4f6f5;padding:32px;max-width:760px;margin:auto'>"
         f"<h1>stocksbrew emails</h1><p>Rendered {html.escape(info['generated_at'][:16])} UTC from real data.</p>"
         f"<ol style='line-height:1.6'>{''.join(cards)}</ol></body>"
     )

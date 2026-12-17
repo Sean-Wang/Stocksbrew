@@ -11,8 +11,8 @@ from backend.mail.kit import _FIGURE
 
 
 class _Cards(HTMLParser):
-    """Collects the text of each stock card (the kit's grid cell, td.sbcol). Panels are left out: the day-by-day
-    chart lists one figure per day, and two days can move the same."""
+    """Collects the text of each stock: the lead card (td.sblead) and each flat row (tr.sbrow). The day-by-day chart
+    is left out: it lists one figure per day, and two days can move the same."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -22,7 +22,7 @@ class _Cards(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         cls = dict(attrs).get("class") or ""
-        block = tag == "td" and "sbcol" in cls.split()
+        block = {"td": "sblead", "tr": "sbrow"}.get(tag, "-") in cls.split()
         if tag in ("br", "img", "meta", "hr", "input"):
             return
         self.stack.append((tag, block))

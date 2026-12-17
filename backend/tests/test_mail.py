@@ -105,8 +105,8 @@ def test_a_changed_call_needs_its_named_reason():
               call_reason="Orders grew 30% and the backlog doubled.")
     t.calls = calls("hold", "hold", "hold", "accumulate")
     email = daily.build_daily(person([t]), now=NOW)
-    # the pill carries the change, the card's line the reason
-    assert "Keep → Buy more" in email.html
+    # the card leads with the new call and says what it was; its line is the reason
+    assert ">Buy more</div>" in email.html and "was Keep" in email.html
     assert "Orders grew 30% and the backlog doubled." in email.html
     # call words are only Buy more / Keep / Sell some
     assert not re.search(r"\b(Hold|Accumulate|Trim|Avoid)\b", email.text)
@@ -117,9 +117,9 @@ def test_the_headline_names_the_move_and_the_card_carries_its_figures():
     email = daily.build_daily(person([s]), now=NOW)
     h1 = re.search(r"<h1[^>]*>(.*?)</h1>", email.html, re.S).group(1)
     assert "%" not in h1 and "x a normal" not in h1
-    # just the fact: "more than usual" is already the section heading under it
+    # just the fact: the lead card right under it has the figure and how unusual it was
     assert h1 == "BIG jumped yesterday."
-    assert "oved more than usual" in email.html  # "Moved", or "Also moved" for a move with no named reason
+    assert "+9.0%" in email.html.split("</h1>")[1]
 
 
 def test_free_daily_only_covers_five_and_says_so():
@@ -263,17 +263,16 @@ def test_cards_repeat_no_link_text_and_odd_card_keeps_its_width():
                     news=[Headline(f"M{i} jumps after deal {i}", "Reuters", "", CLOSE - timedelta(hours=2))]) for i in range(3)]
     e = daily.build_daily(person(stocks), now=NOW)
     assert "Open research" not in e.html and "&rarr;" not in e.html
-    # the third card stays one column wide (owner, Nov 12: fixed width), beside an empty slot
-    # three cards: one per row, so no row has an empty slot and no card is stretched
-    assert e.html.count("class='sbcol sbc' width='100%'") == 3
-    one = kit.Doc().cards([kit.Card(ticker="ONE", line="Alone.")]).html_body()
-    assert "width='100%' valign='top'" in one  # a single card takes the row
+    # one lead card, then flat rows under it: never a grid with an empty slot (rule 6b)
+    assert e.html.count("class='sblead'") == 1 and e.html.count("<td class='sbe' width='50'") == 2
+    assert "width='50%'" not in e.html
 
 
 def test_an_unexplained_move_is_a_card_with_no_line():
     s = stock("BAR", price=110.0, prev_close=100.0, change_pct=10.0)
     e = daily.build_daily(person([s]), now=NOW)
-    assert "Also moved more than usual" in e.text and "Rose 10.0%" not in e.text.split("Also moved more than usual")[1]
+    body = e.html.split("</h1>")[1]
+    assert "+10.0%" in body and "Rose 10.0%" not in body and "usual daily move" not in body
 
 
 def test_big_list_stays_under_gmail_clip():
@@ -321,8 +320,8 @@ def test_daily_opens_on_the_stocks_without_a_summary():
     e = daily.build_daily(person(stocks), now=NOW)
     # no read paragraph or insight cards between the headline and the stocks (owner, Nov 12)
     assert "average move" not in e.text and "Morning" not in e.text and "Prices are to" not in e.text
-    first_section = e.text.split("\n\n")[2]
-    assert first_section.startswith(("Moved more than usual", "Also moved"))
+    assert e.text.split("\n\n")[2].startswith("S0 ")  # the stock the headline names, with no section title over it
+    assert "Also moved more than usual" in e.text
 
 
 def test_a_big_mover_keeps_its_earnings_date():
@@ -338,7 +337,7 @@ def test_free_note_uses_the_plan_number_and_inclusive_wording():
     stocks[0].change_pct = 9.0
     stocks[6].change_pct = 4.0
     e = daily.build_daily(person(stocks, pro=False), now=NOW)
-    assert "Cover all your stocks with Pro." in e.text and e.html.count(f"background:{kit.t.COPPER}'") == 1
+    assert "Cover all your stocks with Pro." in e.text and e.html.count(f"background:{kit.t.ACTION}'") == 1
 
 
 def test_weekly_with_one_stock_does_not_call_it_best_and_worst():
@@ -450,8 +449,9 @@ def test_zone_alert_says_the_move_the_close_and_the_buy_more_level():
     p = person([stock("SPCX", name="Space Exploration Technologies Corp.")])
     e = alerts.build_alerts(p, [_zone("SPCX", -4.21, 139.8, 142.07)], now=NOW)
     assert e.subject == "SPCX fell 4.2% to $139.80, below its $142.07 buy-more level"
-    # the card shows the close and the move as figures, so its line is only the level it reached
-    assert "Below its $142.07 buy-more level.</div>" in e.html and "Space Exploration" in e.html
+    # the card leads with the call and its level, the close and the move quiet beside it; no line says them again
+    assert ">Buy more</div>" in e.html and "under $142.07" in e.html and "Space Exploration" in e.html
+    assert "buy-more level.</div>" not in e.html
     assert "SPCX fell 4.2% to $139.80, below its $142.07 buy-more level." in e.preheader
     assert "add zone" not in e.text and "Names entering" not in e.text  # the old default name reads in the call's words
     # the close is said once, in words: Nov 9 is the day before this Tuesday's email
@@ -569,7 +569,7 @@ def test_a_card_shows_one_line_and_never_cuts_it():
 def test_every_stock_card_has_name_price_and_a_labelled_move():
     s = stock("PRC", name="Price Co Inc.", price=123.45, change_pct=9.0, earnings_date=date(2026, 11, 12), earnings_time="bmo")
     e = daily.build_daily(person([s, stock("OTH", name="Other Corp", price=50.0, change_pct=0.1, earnings_date=date(2026, 11, 13))]), now=NOW)
-    assert "$123.45" in e.html and "+9.0%" in e.html and "Price Co" in e.html and "&nbsp;yesterday" in e.html
+    assert "$123.45" in e.html and "+9.0%" in e.html and "Price Co" in e.html and ">yesterday" in e.html
     w = weekly.week_card(stock("WK", name="Week Corp", week_change_pct=3.0), NOW.date())
     assert w.period == "this week"
 
@@ -602,8 +602,8 @@ def test_sell_some_alert_names_the_company_and_our_price():
     p = person([stock("ORCL", name="Oracle Corporation")])
     e = alerts.build_alerts(p, [_sell("ORCL", 256.10, 255.76)], now=NOW)
     assert e.subject == "Oracle reached our sell-some price, $255.76"
-    # the card shows the close and the move as figures; its line is the level it passed
-    assert "Above its $255.76 sell-some level.</div>" in e.html and "$256.10" in e.html and "Oracle" in e.html
+    # the card leads with the call and its level, beside the close
+    assert ">Sell some</div>" in e.html and "over $255.76" in e.html and "$256.10" in e.html and "Oracle" in e.html
 
 
 def test_call_change_alert_says_the_new_call_in_plain_words():
@@ -611,7 +611,7 @@ def test_call_change_alert_says_the_new_call_in_plain_words():
     s.dates, s.closes = ["2026-11-06", "2026-11-09"], [255.0, 250.0]
     e = alerts.build_alerts(person([s]), [_turn("AMD", "Keep", "Sell some")], now=NOW)
     assert e.subject == "Our call on AMD changed to Sell some"
-    assert "Keep → Sell some" in e.html and "Margins are shrinking" in e.html
+    assert ">Sell some</div>" in e.html and "was Keep" in e.html and "Margins are shrinking" in e.html
     assert "$250.00" in e.html and "−2.0%" in e.html  # the price and the day's move on the row
     two = alerts.build_alerts(person([s, stock("MU")]), [_turn("AMD", "Keep", "Sell some"), _turn("MU", "Buy more", "Keep")], now=NOW)
     assert two.subject == "Our calls on AMD and MU changed"
@@ -636,7 +636,7 @@ def test_research_ready_email_is_on_the_kit():
                                             headline="Nvidia rises after a new chip order")
     assert subject == "Our research on NVDA is ready"
     assert "AI brief" not in page and "$180.50" in page and ("+1.2%" in page or "+1.3%" in page)
-    assert kit.esc(kit.logo_src("NVDA")) in page and page.count(f"background:{kit.t.COPPER}'") == 1
+    assert kit.esc(kit.logo_src("NVDA")) in page and page.count(f"background:{kit.t.ACTION}'") == 1
 
 
 def test_call_rows_drop_desk_words_and_shared_reasons():
@@ -663,11 +663,12 @@ def test_a_report_row_takes_the_quote_when_the_history_is_behind():
     assert "$42.00" in e.html and "+3.5%" in e.html
 
 
-def test_card_rows_are_always_full():
-    two = kit.Doc().cards([kit.Card(ticker=f"T{i}") for i in range(2)]).html_body()
-    three = kit.Doc().cards([kit.Card(ticker=f"T{i}") for i in range(3)]).html_body()
-    assert two.count("width='50%' valign") == 2 and "sbgap' width='50%'" not in two
-    assert three.count("width='100%' valign") == 3  # an odd count goes one per row instead of leaving a gap
+def test_every_stock_after_the_lead_is_a_full_width_row():
+    three = [kit.Card(ticker=f"T{i}") for i in range(3)]
+    flat, led = kit.Doc().cards(three).html_body(), kit.Doc().cards(three, lead=True).html_body()
+    assert flat.count("<td class='sbe' width='50'") == 3 and "sblead" not in flat
+    assert led.count("class='sblead'") == 1 and led.count("<td class='sbe' width='50'") == 2
+    assert "width='50%'" not in flat + led
 
 
 def test_every_alert_headline_stays_within_ten_words():
@@ -683,11 +684,12 @@ def test_every_alert_headline_stays_within_ten_words():
     assert e.subject == "AAPL reached our buy-more price, $142.07"
 
 
-def test_weekly_card_labels_the_week_and_the_day_apart():
+def test_weekly_card_shows_one_period():
     s = stock("AMD", name="Advanced Micro Devices", week_change_pct=-2.3)
     s.dates, s.closes = ["2026-11-06", "2026-11-09"], [140.0, 139.75]
     d = kit.Doc().cards([weekly.week_card(s, NOW.date())])
-    assert "$139.75 −2.3% this week; −0.2% yesterday" in d.text_body()
+    # the last day's move beside the week's read as two answers to one question (rule 6b)
+    assert "$139.75 −2.3% this week" in d.text_body() and "yesterday" not in d.text_body()
 
 
 def test_research_ready_stop_link_works_without_a_signed_token():
@@ -735,7 +737,7 @@ def test_price_alert_reads_as_one_card_and_one_button():
     e = alerts.build_price_alert(s, _alert(), now=NOW)
     assert e.subject == "SPCX is below your $142 alert"
     assert "Fell 2.3% to $139.75, below your $142 alert." in e.html and "Space Exploration" in e.html
-    assert "Open SPCX" in e.html and e.html.count(f"background:{kit.t.COPPER}'") == 1
+    assert "Open SPCX" in e.html and e.html.count(f"background:{kit.t.ACTION}'") == 1
     assert e.kind == "price_alert" and e.category == "alerts"
     assert alerts.build_price_alert(_closed("SPCX", 150.0, 149.0), _alert(), now=NOW) is None  # not reached
     up = alerts.build_price_alert(_closed("SPCX", 251.0, 248.5), _alert(condition="above", target_price=250.5), now=NOW)
@@ -799,7 +801,7 @@ def test_a_level_and_its_report_read_as_one_line():
     from dataclasses import replace
 
     text = alerts.build_alerts(person([]), [replace(f[0], job_name="Morning check"), f[1]], now=NOW).text
-    assert "level., " not in text and "Below its $10.00 buy-more level, reports tomorrow after the close." in text
+    assert "[Buy more under $10.00]" in text and "\nReports tomorrow after the close." in text
 
 
 def test_price_alerts_do_not_use_up_the_agent_alert_cap():
@@ -1049,7 +1051,7 @@ def test_daily_level_card_says_no_figure_twice():
     s.calls = calls("accumulate", "accumulate", trigger=("price_below", 50.79))
     s.calls[-1].day = "2026-11-08"
     e = daily.build_daily(person([s]), now=NOW)
-    assert e is not None and "At our buy-more price" in e.text
+    assert e is not None and "at our buy-more price" in e.text
     assert repeats_in(e.html) == []
     assert "Fell 1.8% to $50.77" not in e.html.split("</h1>", 1)[1]  # the headline may say it; the card does not
 
@@ -1070,7 +1072,7 @@ def test_zone_and_sell_alert_cards_say_no_figure_twice():
                           alerts.PRICE_SOURCE, "2026-11-09", "", kind="level", change_pct=32.9, close=35.87, zone="trim",
                           level=35.87, run_day="2026-11-09", run_close="2026-11-09")
     e = alerts.build_alerts(person([stock("SMCI")]), [sell], now=NOW)
-    assert repeats_in(e.html) == [] and "At its sell-some level." in e.text
+    assert repeats_in(e.html) == [] and "[Sell some]" in e.text  # the level is the close itself: said once
 
 
 def test_price_alert_card_does_not_repeat_its_headline_or_figures():
@@ -1133,3 +1135,144 @@ def test_rebalance_heading_counts_when_the_title_does_not():
            "added": [], "removed": [{"symbol": "CCC"}, {"symbol": "DDD"}]}
     e = rebalance.build_note([rec], now=NOW)
     assert "sold everything" in e.text and "Sold 2" in e.text
+
+
+# ------------------------------------------------------------- the Studio look (Dec 17)
+
+def _history(closes, last=date(2026, 11, 9)):
+    """Session dates ending on `last`, one per close, weekdays only."""
+    days, d = [], last
+    while len(days) < len(closes):
+        if d.weekday() < 5:
+            days.append(d.isoformat())
+        d -= timedelta(days=1)
+    return days[::-1], list(closes)
+
+
+def test_the_lead_card_is_the_stock_the_headline_names():
+    """An unexplained move can top the list; the stock with a reason must not take the lead card from it."""
+    big = stock("AAA", price=120.0, prev_close=100.0, change_pct=20.0)
+    why = stock("BBB", price=108.0, prev_close=100.0, change_pct=8.0,
+                news=[Headline("BBB jumps after a new deal", "Reuters", "", CLOSE - timedelta(hours=2))])
+    e = daily.build_daily(person([why, big]), now=NOW)
+    assert "<h1" in e.html and ">AAA jumped yesterday.</h1>" in e.html
+    lead = e.html.split("class='sblead'")[1].split("<h2")[0]
+    assert lead.index("AAA") < lead.index("BBB") and e.html.count("class='sblead'") == 1
+    assert e.subject.startswith("AAA")
+
+
+def test_trend_marks_the_stretch_the_figure_covers():
+    dates, closes = _history([100 + i for i in range(40)])
+    day = kit.trend_of(dates, closes, NOW.date(), period="yesterday")
+    assert day.mark == 1 and day.end == "Yesterday" and len(day.closes) == kit.TREND_SESSIONS
+    assert kit.trend_of(dates, closes, NOW.date(), period="today").mark == 0  # the last close is not today's: not coloured
+    assert kit.trend_of(dates, closes, NOW.date(), mark=5).mark == 5
+    assert len(kit.trend_of(dates, closes, NOW.date(), mark=35).closes) == 40  # a longer stretch shows what came before
+
+
+def test_trend_ends_on_todays_quote_when_the_figure_is_todays():
+    dates, closes = _history([100 + i for i in range(40)])
+    t = kit.trend_of(dates, closes, NOW.date(), period="today", price=150.0, price_day=NOW.date())
+    assert t.closes[-1] == 150.0 and t.end == "Today" and t.mark == 1
+    same = kit.trend_of(dates, closes, NOW.date(), period="yesterday", price=150.0, price_day=date(2026, 11, 9))
+    assert same.closes[-1] == closes[-1]  # a quote from the last close's own day adds no point
+
+
+def test_no_trend_for_a_short_flat_or_split_history():
+    for closes in ([100.0] * 10, [100.0] * 40, [400.0 + i for i in range(20)] + [100.0 + i for i in range(20)]):
+        assert kit.trend_of(*_history(closes), NOW.date()) is None
+    assert kit.trend_of([], [], NOW.date()) is None
+
+
+def test_a_level_far_from_the_price_is_left_off_the_call():
+    assert kit.call_pill_text(kit.SELL, 87.82, 23.02) == "Sell some"
+    assert kit.call_pill_text(kit.SELL, 25.0, 23.02) == "Sell some over $25.00"
+
+
+def test_a_move_is_not_explained_by_the_market_on_another_day():
+    spy = stock("SPY", change_pct=1.5)
+    s = stock("OLD", change_pct=6.0)
+    assert "whole market" in daily.why_line(s, spy)[0]
+    spy.price_at = s.price_at + timedelta(days=1)
+    assert daily.why_line(s, spy) == ("", "")
+
+
+def test_a_premarket_move_is_dropped_once_the_stock_has_traded_today():
+    s = stock("MU", change_pct=3.1, earnings_date=NOW.date(), earnings_time="amc")
+    s.premarket_pct = 2.2
+    assert "Up 2.2% so far this morning." in daily.build_daily(person([s]), now=NOW).text
+    s.price_at = NOW
+    assert "so far this morning" not in daily.build_daily(person([s]), now=NOW).text
+
+
+def test_a_shared_period_is_said_once():
+    cards = [kit.Card(ticker=f"T{i}", move=5.0 + i, price=10.0, period="since your last visit") for i in range(3)]
+    assert kit.Doc().cards(cards, lead=True).html_body().count("since your last visit") == 1
+    assert kit.Doc().h2("Moves").cards(cards).html_body().lower().count("since your last visit") == 1
+    # with no heading and no lead, each row still says its own day
+    assert kit.Doc().cards(cards).html_body().count("since your last visit") == 3
+
+
+def test_a_second_sentence_in_a_headline_keeps_its_capital():
+    from backend.mail.headline_case import headline_case
+
+    assert headline_case("ASTS Stock Has Fallen. The Bigger Story May Be Just Beginning", "AST SpaceMobile") == \
+        "ASTS stock has fallen. The bigger story may be just beginning"
+
+
+def test_calls_and_moves_are_green_or_red_everywhere():
+    """Owner, Dec 17: green and red say good and bad. A chip, a small move and the lead's "Our call" line too."""
+    row = kit._row_html(kit.Card(ticker="AAA", line="Reports", when=("Thursday", ""), call="Sell some", price=10.0, move=2.0), first=True)
+    assert re.search(r"class='sbpd sbod'[^>]*>Sell some<", row)
+    assert re.search(rf"class='sbu' style='color:{kit.t.UP}[^>]*>\+2\.0%<", row)
+    lead = kit._lead_html(kit.Card(ticker="AAA", line="x", call="Buy more under $9", price=10.0, move=-2.0, period="today"))
+    assert re.search(rf"class='sbu sbe'[^>]*color:{kit.t.UP}'>Buy more", lead)
+    assert kit._call_tone("Bought")[1] == "sbu" and kit._call_tone("Sold")[1] == "sbd"
+    keep = kit._chip("Keep")
+    assert kit.t.UP not in keep and kit.t.DOWN not in keep
+
+
+def test_a_row_still_escapes_what_it_prints():
+    row = kit._row_html(kit.Card(ticker="AAA", name="<b>Bad</b>", line="<i>x</i>", tag="<u>y</u>", call="Keep", price=1.0, move=1.0), first=True)
+    assert "<b>" not in row and "<i>" not in row and "<u>" not in row
+
+
+# ------------------------------------------------------------- green and red (owner, Dec 17)
+
+def test_a_move_said_in_words_takes_its_colour_and_a_distance_does_not():
+    down = kit.said_moves("Your stocks fell 1.6% this week.")
+    assert f"fell <span class='sbd' style='color:{kit.t.DOWN}'>1.6%</span> this week." in down
+    assert f"color:{kit.t.UP}'>22.5%</span>" in kit.said_moves("Up 22.5% over the last 20 sessions.")
+    for plain in ("Now 3.1% over our buy-more price.", "Your stocks were flat this week.", "Up 0.0% today."):
+        assert "<span" not in kit.said_moves(plain), plain
+    assert kit.said_moves("<b> fell 2%").startswith("&lt;b&gt;")
+
+
+def test_the_repeat_check_reads_the_lead_card_and_the_rows():
+    # drawn directly: Doc.cards() would leave the repeating line out
+    card = kit.Card(ticker="NVDA", price=100.0, move=2.5, period="today", line="It is at $100.00 now.")
+    for page in (kit._lead_html(card), f"<table>{kit._row_html(card, first=True)}</table>"):
+        assert [twice for twice, _ in repeats_in(page)] == [["$100"]]
+
+
+def test_a_flat_move_leaves_the_chart_grey():
+    closes = [100.0 + i for i in range(30)]
+    trend = kit.Trend(closes=closes, start="Nov 3", end="Yesterday", mark=1)
+    assert "sblu" in kit._trend_html(trend, 0.4) and "sbld" in kit._trend_html(trend, -0.4)
+    assert "sblu" not in kit._trend_html(trend, 0.04) and "sbld" not in kit._trend_html(trend, -0.04)
+
+
+def test_research_ready_draws_the_closes_it_is_given():
+    days = [(date(2026, 11, 1) + timedelta(days=i)).isoformat() for i in range(30)]
+    history = [(d, 20.0 + i / 10) for i, d in enumerate(days)]
+    e = lifecycle.build_brief_ready(ticker="ASTS", price=22.9, change_pct=8.8, history=history, today=date(2026, 12, 1))
+    assert "Price from Nov 1" in e.html and "sblu" in e.html.split("</style>")[-1]
+    assert "role='img'" not in lifecycle.build_brief_ready(ticker="ASTS", price=22.9, change_pct=8.8, history=history[:5]).html
+
+
+def test_a_day_in_the_heading_is_not_said_again_beside_the_lead_quote():
+    doc = kit.Doc().h2("When to sell some", aside="Yesterday\u2019s close")
+    doc.cards([kit.Card(ticker="SOXL", price=36.17, move=0.6, period="yesterday", call="Sell some", lead="call")], lead=True)
+    assert "+0.6%" in doc.html_body() and "yesterday" not in doc.html_body()
+    alone = kit.Doc().cards([kit.Card(ticker="SOXL", price=36.17, move=0.6, period="yesterday", call="Sell some", lead="call")], lead=True)
+    assert "yesterday" in alone.html_body()

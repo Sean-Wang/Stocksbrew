@@ -3,15 +3,15 @@ import { firstNameFromEmail } from "@/lib/brevo";
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "https://www.stocksbrew.online").replace(/\/$/, "");
 const SUPPORT_EMAIL = "tomartarun2001@gmail.com";
 
-// oa-design tokens, hardcoded — email clients can't read CSS custom properties.
-const BG = "#f6f6f6";
+// backend/mail/theme.py, hardcoded: email clients can't read CSS custom properties.
+const BG = "#ffffff";
 const CARD = "#ffffff";
-const INK = "#292929";
-const BODY = "#4a4a4a";
-const MUTED = "#6d6d6d";
-const BORDER = "#e7e7e7";
-const DIVIDER = "#efefef";
-const PRIMARY = "#305dde";
+const INK = "#171b20";
+const BODY = "#343a40";
+const MUTED = "#5f676d";
+const BORDER = "#e1e4e4";
+const DIVIDER = "#e6e8e8";
+const ACTION = "#1c2124";
 
 const TIPS: Array<{ title: string; body: string }> = [
   {
@@ -76,13 +76,12 @@ export function buildWelcomeProEmail(params: {
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:28px 12px"><tr><td align="center">
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
       <tr><td style="padding-bottom:18px">
-        <span style="font-size:20px;font-weight:700;color:${PRIMARY};letter-spacing:-0.02em">stocksbrew</span>
+        <span style="font-size:20px;font-weight:600;color:${INK};letter-spacing:-0.02em">stocksbrew</span>
       </td></tr>
     </table>
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${CARD};border:1px solid ${BORDER};border-radius:20px;overflow:hidden">
       <tr><td style="padding:32px 28px 8px 28px">
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;color:${PRIMARY};text-transform:uppercase">Welcome to Pro</div>
-        <p style="margin:14px 0 0;font-size:16px;line-height:1.6;color:${INK}">Hey ${escapeHtml(hi)},</p>
+        <p style="margin:0;font-size:16px;line-height:1.6;color:${INK}">Hey ${escapeHtml(hi)},</p>
         <p style="margin:14px 0 0;font-size:15px;line-height:1.65;color:${BODY}">
           Thanks for going Pro. I built stocksbrew because I wanted something that actually
           reads the market for me instead of dumping raw numbers and leaving me to figure it
@@ -111,13 +110,13 @@ export function buildWelcomeProEmail(params: {
       </td></tr>
       <tr><td style="padding:18px 28px 28px 28px">
         <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-          <a href="${APP_URL}/portfolio" style="display:inline-block;padding:12px 20px;border-radius:10px;background:${PRIMARY};color:#ffffff;font-size:14px;font-weight:600;text-decoration:none">
-            Open your Watchlist &#8594;
+          <a href="${APP_URL}/portfolio" style="display:inline-block;padding:12px 20px;border-radius:10px;background:${ACTION};color:#ffffff;font-size:14px;font-weight:600;text-decoration:none">
+            Open your Watchlist
           </a>
         </td></tr></table>
       </td></tr>
       <tr><td style="padding:18px 24px 24px 24px;border-top:1px solid ${DIVIDER}">
-        <p style="margin:0;font-size:11px;line-height:1.6;color:${MUTED}">You're receiving this because you subscribed to stocksbrew Pro. <a href="${APP_URL}/profile" style="color:${PRIMARY};text-decoration:none;font-weight:600">Manage your account</a> &middot; Not investment advice.</p>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:${MUTED}">You're receiving this because you subscribed to stocksbrew Pro. <a href="${APP_URL}/profile" style="color:${MUTED};text-decoration:underline">Manage your account</a> &middot; Not investment advice.</p>
       </td></tr>
     </table>
   </td></tr></table>

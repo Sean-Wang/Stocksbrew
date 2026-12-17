@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from typing import Any
 
 from backend.email_content import clean_optional_email_text
@@ -22,6 +23,7 @@ def build_brief_ready_email(
     price: float | None = None,
     day_change_pct: float | None = None,
     currency: str = "$",
+    history: Sequence[tuple[str, float]] = (),
 ) -> tuple[str, str]:
     """The research-ready email, drawn by the backend/mail kit (owner rules: logo, price and move, no label above
     the heading). Returns (subject, html) for backend/brief_ready_alerts.py."""
@@ -35,6 +37,7 @@ def build_brief_ready_email(
         price=_number(price) if currency == "$" else None,
         change_pct=_number(day_change_pct),
         headline=clean_optional_email_text(headline) or "",
+        history=history,
     )
     # backend/brief_ready_alerts.py sends this without a signed per-person link, so the footer's stop link points at
     # the email settings, where it works (send.unsubscribe_link does the same when there is no signing secret)

@@ -2,8 +2,8 @@
 
     python scripts/email-number-repeats.py <dir-of-rendered-emails>
 
-Reads the .html files `python -m backend.mail.preview` writes (or any folder of email HTML), finds each card
-(the kit's grid cells), and prints the figures ($ prices, % moves, multiples) that appear more than
+Reads the .html files `python -m backend.mail.preview` writes (or any folder of email HTML), finds each stock
+(the lead card and the rows), and prints the figures ($ prices, % moves, multiples) that appear more than
 once in it, with the card's text. Exits 1 when it finds any, so it can gate a render in CI or by hand.
 """
 from __future__ import annotations

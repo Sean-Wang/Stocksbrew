@@ -1,9 +1,8 @@
 """The Saturday memo: how your stocks did this week, what it means, and what's next.
 
 Opens on the headline and one verdict against the S&P 500, then straight into
-the content (no summary block, owner Nov 12): best and worst weeks as cards with
-price and move, the day-by-day chart, the calls we changed and next week's
-reports. No record of our past calls (owner, Nov 11).
+the content (no summary block, owner Nov 12): the week day by day, the best and
+worst weeks with price and move, the calls we changed and next week's reports. No record of our past calls (owner, Nov 11).
 """
 from __future__ import annotations
 
@@ -11,7 +10,7 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from backend.mail import kit
 from backend.subscription_entitlement import FREE_COVERED_WORD
-from backend.mail.data import ET, Person, Stock, direction, last_day_move
+from backend.mail.data import ET, Person, Stock, direction
 
 # a week of news plus the weekend before it, so the biggest day of the week has its headlines
 WEEK_NEWS_HOURS = 216
@@ -64,13 +63,10 @@ def calls_changed(stocks: list[Stock], since: str, *, settled: int = 3) -> list[
 
 
 def week_card(s: Stock, today: date, **kw) -> kit.Card:
-    """The memo's stock card: the price, the week's move labelled "this week", and the last day's move under it
-    labelled with its day, so the two periods never read as one."""
-    # the last day's move only when the close before it is the previous session's (no gap read as one day)
-    move = last_day_move(s)
-    day = (move[0], kit.day_word(move[1], today)) if move else None
+    """The memo's stock card: the price and the week's move labelled "this week". The week is the one period here: the
+    last day's move beside it read as two answers to one question (owner rule 6b)."""
     return kit.Card(ticker=s.ticker, name=s.name, price=s.closes[-1] if s.closes else s.price, move=s.week_change_pct,
-                    period="this week", second=day, **kw)
+                    period="this week", trend=kit.trend_of(s.dates, s.closes, today, mark=5), **kw)
 
 
 def _reason_for_week(s: Stock, days: list[str]) -> tuple[str, str]:
@@ -135,7 +131,7 @@ def build_weekly(person: Person, *, market: dict[str, Stock] | None = None, now:
         # the market figure gets a good-or-bad word, so the reader never has to work out which way is good
         word = ("In line with the S&P 500" if gap == 0 else
                 f"{kit.pct(abs(gap), signed=False).rstrip('%')} pts {'ahead of' if gap > 0 else 'behind'} the S&P 500")
-        doc.raw(f"<div style='margin:0 0 6px'>{kit.verdict(word, 'up' if gap > 0 else 'down' if gap < 0 else 'flat')}</div>",
+        doc.raw(f"<div>{kit.verdict(word, 'up' if gap > 0 else 'down' if gap < 0 else 'flat')}</div>",
                 f"{word} ({kit.pct(spy_week)} for the S&P 500).")
 
     week_ago = (end_day - timedelta(days=6)).isoformat()
@@ -144,8 +140,16 @@ def build_weekly(person: Person, *, market: dict[str, Stock] | None = None, now:
     week_end = week_start + timedelta(days=4)
     changed = calls_changed(stocks, week_ago)
 
-    # what moved the week: the two best and two worst, each with the news behind its biggest day
     days = week_days(stocks, last)
+    # the memo's lead: the week day by day, the equal-weight average of your stocks with the S&P 500 under it
+    if len(days) == 5:
+        per_day = [avg([_daily_changes(s, days).get(d) for s in stocks]) for d in days]
+        spy_days = [_daily_changes(spy, days).get(d) for d in days] if spy and spy.dates else []
+        if all(v is not None for v in per_day):
+            labels = [date.fromisoformat(d).strftime("%a") for d in days]
+            doc.days(labels, per_day, spy_days if spy_days and all(v is not None for v in spy_days) else None)
+
+    # what moved the week: the two best and two worst, each with the news behind its biggest day
     ups = [s for s in ranked if (s.week_change_pct or 0) > 0][:2]
     downs = [s for s in ranked[::-1] if (s.week_change_pct or 0) < 0 and s not in ups][:2]
     picks = ups + downs if len(stocks) > 1 else ranked[:1]
@@ -157,8 +161,6 @@ def build_weekly(person: Person, *, market: dict[str, Stock] | None = None, now:
         cards = []
         for s in picks:
             why, _ = _reason_for_week(s, days)
-            moves = _daily_changes(s, days)
-            big_day = max(moves, key=lambda d: abs(moves[d])) if moves else None
             # the reason leads when we have one; then where it now sits against our call's own price
             label = kit.call_label(s.stance, s.call_text)
             lvl = kit.call_level(label, s.add_below, s.trim_above)
@@ -167,31 +169,16 @@ def build_weekly(person: Person, *, market: dict[str, Stock] | None = None, now:
                 g = (s.closes[-1] - lvl) / lvl * 100
                 word = "buy-more" if label == kit.BUY else "sell-some"
                 # within 0.2% is usually a level set at that close, which says nothing yet
-                where = "" if abs(g) <= 0.2 else f"Now {kit.pct(abs(g), signed=False)} {'over' if g > 0 else 'under'} our {word} price."
-            day_line = (f"Its biggest day was {date.fromisoformat(big_day).strftime('%A')}, {kit.pct(moves[big_day])}."
-                        if big_day else "")
-            line, why = (why, where) if why else (where or day_line, day_line if where else "")
-            cards.append(week_card(s, today, call=turned.get(s.id) or kit.call_pill_text(label, kit.call_level(label, s.add_below, s.trim_above)),
-                               line=line, why=why, fallback=kit.recent_move(s.closes)))
-        # two cards saying the same thing ("Now right at our buy-more price") say the day that made their week instead
-        lines = [c.line for c in cards]
-        cards = [kit.Card(**{**c.__dict__, "line": c.why or c.line, "why": ""}) if lines.count(c.line) > 1 and c.why else c
-                 for c in cards]
+                # and a level a long way off is not news about this week
+                where = "" if abs(g) <= 0.2 or abs(g) > kit.FAR_LEVEL * 100 else f"Now {kit.pct(abs(g), signed=False)} {'over' if g > 0 else 'under'} our {word} price."
+            cards.append(week_card(s, today, call=turned.get(s.id) or kit.call_pill_text(label, lvl, s.closes[-1] if s.closes else s.price), lead="move",
+                               line=why or where, why=where if why else ""))
         # a pick that reports next week says when on its own card, not again as a second card under "Coming up next
         # week" with the same price and moves (owner rule 1, Nov 13); when the date won't fit beside its line, it
         # keeps that second card
         cards = [_with_report(c, s, today, week_end) for c, s in zip(cards, picks)]
         doc.h2("Best and worst weeks")
         doc.cards(cards)
-
-    # day by day: the equal-weight average of your stocks, with the S&P 500 under it
-    if len(days) == 5:
-        per_day = [avg([_daily_changes(s, days).get(d) for s in stocks]) for d in days]
-        spy_days = [_daily_changes(spy, days).get(d) for d in days] if spy and spy.dates else []
-        if all(v is not None for v in per_day):
-            doc.h2("Day by day")
-            labels = [date.fromisoformat(d).strftime("%a") for d in days]
-            doc.days(labels, per_day, spy_days if spy_days and all(v is not None for v in spy_days) else None)
 
     # No list of every other stock: it crowds the email and says nothing (owner, Nov 11).
 
@@ -210,8 +197,14 @@ def build_weekly(person: Person, *, market: dict[str, Stock] | None = None, now:
     coming = [s for s in reporting if s.ticker not in carded]
     if coming:
         doc.h2("Coming up next week")
-        doc.cards([week_card(s, today, call=kit.call_label(s.stance, s.call_text), line=_report_words(s, today), own=True)
-                   for s in coming[:4]])
+        # one already carded above gives only its date here, not the same price, move and call again (owner rule 1)
+        above = {s.ticker for s in picks} | {s.ticker for s, _, _ in changed[:4]}
+        rows = []
+        for s in coming[:4]:
+            at = (kit.cap(kit.day_word(s.earnings_date, today)), _SLOTS.get(s.earnings_time, "").strip())
+            rows.append(kit.Card(ticker=s.ticker, name=s.name, when=at) if s.ticker in above
+                        else week_card(s, today, call=kit.call_label(s.stance, s.call_text), when=at))
+        doc.cards(rows)
 
     doc.button("Read the full memo", kit.app_url("/portfolio/memo"))
 

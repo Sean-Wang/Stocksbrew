@@ -175,3 +175,12 @@ def test_placeholder_source_is_skipped(monkeypatch):
     doc = sl.resolve("HWKN")
     assert doc["status"] == "none"
     assert doc["tried"] == ["finnhub:placeholder", "fmp:placeholder"]
+
+
+def test_a_white_wordmark_flattened_onto_white_is_blank():
+    # SOXL's stored logo (Dec 17): white text on white, only a few grey specks left showing
+    image = Image.new("RGB", (200, 200), "white")
+    image.paste((120, 120, 120), (90, 90, 106, 106))
+    assert sl.make_tile(png(image)) is None
+    image.paste((120, 120, 120), (40, 90, 160, 110))
+    assert sl.make_tile(png(image)) is not None  # a thin but real mark stays

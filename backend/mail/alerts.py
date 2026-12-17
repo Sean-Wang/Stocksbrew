@@ -343,7 +343,10 @@ def _section_rows(items: list[Finding], today: date) -> list[Row]:
                                        r.at if r.kind == "report" else "", order[id(r)]))
 
 
-def _cards(rows: list[Row], names: dict[str, str], today: date) -> list[kit.Card]:
+_REPORT = re.compile(r"^Reports (?:on )?(\w+(?: \d+)?)(?: (before the open|after the close))?$")
+
+
+def _cards(rows: list[Row], names: dict[str, str], today: date, quotes: dict | None = None) -> list[kit.Card]:
     """One card per row: logo, ticker and company, the close, the move labelled with its day, and one line. The
     section header says the close once; a card from an earlier session names its own day in its label."""
     out = []
@@ -353,8 +356,23 @@ def _cards(rows: list[Row], names: dict[str, str], today: date) -> list[kit.Card
         call = ""
         if r.kind == "call":
             call = f"{r.call_from} → {r.call_to}" if r.call_from else r.call_to
+        line, why = r.line, r.base_line
+        if r.kind == "zone" and r.level is not None:
+            # a stock at a level of our call leads with the call and that level ("Sell some over $36.17"), so its line
+            # is only what they don't say: a report coming up
+            call = f"{kit.SELL} over" if r.zone == "trim" else f"{kit.BUY} under"
+            call += f" {kit.money_pair(r.close, r.level)[1] if r.close is not None else kit.money(r.level)}"
+            line, why = f"{r.report}." if r.report else "", ""
+        # a row that is only a report leads with its date
+        report = _REPORT.match(r.line.rstrip(".")) if r.kind == "report" else None
+        # among rows about something else, a bare "Tomorrow" does not say what happens then
+        mixed = report is not None and any(x.kind != "report" for x in rows)
+        s = (quotes or {}).get(r.ticker)
         out.append(kit.Card(ticker=r.ticker, name=names.get(r.ticker, ""), price=r.close, move=r.change, period=period,
-                            call=call, line=r.line, why=r.base_line, link=bool(r.ticker),
+                            call=call, lead="call" if call else "", line="" if report else line, why=why, link=bool(r.ticker),
+                            when=(f"Reports {report.group(1)}" if mixed else kit.cap(report.group(1)), report.group(2) or "") if report else None,
+                            trend=kit.trend_of(s.dates, s.closes, today, mark=5 if r.span else 0, period="" if r.span else period,
+                                                price=r.close, price_day=at) if s else None,
                             # a report date or a level is this stock's own fact, even when another card says the same words
                             own=r.kind in ("report", "zone") or bool(r.report)))
     return out
@@ -470,7 +488,7 @@ def build_alerts(person: Person, findings: list[Finding], *, unsubscribe_token: 
     # the headline, then straight into the sections: no "also in here" summary (owner, Nov 12)
     doc.h1(_tidy(h1))
 
-    for job, items, rows in kept:
+    for n_section, (job, items, rows) in enumerate(kept):
         # a reason shared by two calls says nothing about either (owner rule 1)
         reasons = [r.line for r in rows if r.kind == "call" and r.line]
         for r in rows:
@@ -483,7 +501,9 @@ def build_alerts(person: Person, findings: list[Finding], *, unsubscribe_token: 
             # the run's close, said once for the section, so no row needs a date
             aside = (f"Five sessions to {_day(newest, today)}" if span else kit.close_word(newest, today)) if newest else None
             doc.h2(job, aside=aside)
-            doc.cards(_cards(rows[:MAX_LISTED], names, today))
+            # the biggest move (or the stock at our level) leads; several changed calls are equals, so none does
+            lead = n_section == 0 and (rows[0].kind != "call" or len(rows) == 1)
+            doc.cards(_cards(rows[:MAX_LISTED], names, today, quotes), lead=lead)
             if len(rows) > MAX_LISTED:
                 doc.p(f"Plus {len(rows) - MAX_LISTED} more in the app.", muted=True, size=kit.t.TEXT_SM)
             continue
@@ -522,7 +542,8 @@ def _other_section(doc: kit.Doc, job: str, items: list[Finding], by_ticker: dict
             price=q.price if q else None,
             move=q.change_pct if q else None,
             period=_day(q.price_at.astimezone(ET).date().isoformat(), today) if q and q.price_at else "",
-            call=kit.call_pill_text(label, kit.call_level(label, s.add_below, s.trim_above)) if s else "",
+            call=kit.call_pill_text(label, kit.call_level(label, s.add_below, s.trim_above), q.price if q else None) if s else "",
+            lead="line",  # the finding is the news; the quote beside it is context
             line=_tidy(_short(f)),
             why=_tidy(f.detail),
         ))
@@ -629,7 +650,8 @@ def build_price_alert(stock, alert: dict, *, now: datetime | None = None,
     title = f"{stock.ticker} is {where} your {_whole_money(target)} alert"
     doc.h1(title + ".")
     # the headline says the alert and the card shows the price and the move: no line under them repeats either
-    doc.cards([kit.Card(ticker=stock.ticker, name=stock.name, price=price, move=change, period=period)])
+    doc.cards([kit.Card(ticker=stock.ticker, name=stock.name, price=price, move=change, period=period, lead="price",
+                        trend=kit.trend_of(stock.dates, stock.closes, today, period=period, price=price, price_day=day))], lead=True)
     doc.button(f"Open {stock.ticker}", kit.stock_url(stock.ticker))
     return kit.render(doc, kind="price_alert", category="alerts", subject=title, preheader=sentence,
                       unsubscribe_token=unsubscribe_token, meta={"ticker": stock.ticker, "alert": str(alert.get("id") or "")},
@@ -711,10 +733,11 @@ def build_earnings_reminder(stock, alert: dict, *, now: datetime | None = None,
     today = now.astimezone(ET).date()
     period = _day(stock.price_at.astimezone(ET).date().isoformat(), today) if stock.price_at else ""
     day = stock.earnings_date
-    line = f"Earnings {day.strftime('%A')}, {day.strftime('%b')} {day.day}{slot}."
+    line = f"Earnings {day.strftime('%A')}, {day.strftime('%b')} {day.day}{slot}."  # the inbox preview
     doc = kit.Doc()
     doc.h1(title + ".")
-    doc.cards([kit.Card(ticker=stock.ticker, name=stock.name, price=stock.price, move=stock.change_pct, period=period, line=line)])
+    doc.cards([kit.Card(ticker=stock.ticker, name=stock.name, price=stock.price, move=stock.change_pct, period=period,
+                        when=("Tomorrow", slot.strip()), trend=kit.trend_of(stock.dates, stock.closes, today))], lead=True)
     doc.button(f"Open {stock.ticker}", kit.stock_url(stock.ticker))
     return kit.render(doc, kind="earnings_reminder", category="alerts", subject=title, preheader=line,
                       unsubscribe_token=unsubscribe_token,

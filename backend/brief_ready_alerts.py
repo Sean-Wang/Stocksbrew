@@ -8,11 +8,23 @@ from backend.email import send_email
 from backend.email_runtime import log_email_send
 from backend.emails.brief_ready import build_brief_ready_email
 from backend.price_alerts import mark_alert_triggered, user_alerts_enabled
+from backend.price_history import history_day_key, latest_price_history
 from backend.storage import TraceMoneyStore
 
 logger = logging.getLogger(__name__)
 
 EMAIL_TYPE = "brief_ready"
+
+
+def _recent_closes(latest: dict) -> list[tuple[str, float]]:
+    """The latest-price document's own daily points as (day, close), oldest first, for the email's chart."""
+    out = []
+    for row in latest_price_history(latest, limit=40):
+        quote = row.get("quote") if isinstance(row.get("quote"), dict) else row
+        close, day = quote.get("current") or quote.get("close"), history_day_key(row.get("captured_at"))
+        if day and isinstance(close, (int, float)) and close > 0:
+            out.append((day, float(close)))
+    return out
 
 
 def notify_brief_ready(
@@ -63,6 +75,7 @@ def notify_brief_ready(
             price=quote.get("current"),
             day_change_pct=quote.get("day_change_pct"),
             currency="$" if market == "US" else "₹",
+            history=_recent_closes(latest),
         )
 
         if dry_run:

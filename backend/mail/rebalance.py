@@ -187,7 +187,8 @@ def _section(doc: kit.Doc, record: dict[str, Any], tracked: set[str], quotes: di
         why = _first_sentence(str(i.get("reason") or "")) if bought else ""
         return kit.Card(ticker=t, name=q.name if q else "", price=q.price if q else None, move=q.change_pct if q else None,
                         period=kit.day_word(q.price_at.astimezone(ET).date(), today) if q and q.price_at else "",
-                        call=pill, line=why if "Rank" not in why else "", link=link)
+                        # bought or sold is the row's point; under a "Bought" or "Sold" heading, nothing but the stock is
+                        call=pill, lead="call" if pill else "quote", line=why if "Rank" not in why else "", link=link)
 
     mine = [(i, True) for i in added if symbol(i) in tracked] + [(i, False) for i in removed if symbol(i) in tracked]
     if mine:
@@ -270,7 +271,7 @@ def build_note(records: list[dict[str, Any]], *, unsubscribe_token: str | None =
         if many:
             doc.divider()
             doc.raw(
-                f"<p class='sbi' style='margin:0 0 6px;font-size:18px;line-height:1.3;font-weight:700;color:{kit.t.INK}'>"
+                f"<p class='sbi' style='margin:0 0 6px;font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-0.025em;color:{kit.t.INK}'>"
                 f"<a href='{kit.esc(kit.app_url(f'/strategies/{record['slug']}') + '#rebalance')}' class='sbi' "
                 f"style='color:{kit.t.INK};text-decoration:none'>{kit.esc(title(record))}</a></p>",
                 title(record),

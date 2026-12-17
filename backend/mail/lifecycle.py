@@ -6,11 +6,12 @@ about us.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta, timezone
 
 from backend.mail import kit
 from backend.subscription_entitlement import FREE_COVERED_WORD
-from backend.mail.data import ET, FREE_COVERED_STOCKS, Person, Stock, direction, last_day_move
+from backend.mail.data import ET, FREE_COVERED_STOCKS, Person, Stock, direction
 from backend.mail import nyse
 
 SWAP_MIN_MOVE_PCT = 3.0  # the swap email only goes out when a stock outside the covered ones moved this much
@@ -43,6 +44,8 @@ def example_card(stock: Stock, now: datetime | None = None) -> kit.Card:
         call=label,
         tag=f"{times(abs(stock.change_pct or 0) / typical)} a normal day" if typical and stock.change_pct else "",
         line=why or moved,
+        trend=kit.trend_of(stock.dates, stock.closes, today, period=session_word(stock.price_at, today).removeprefix("on "),
+                           price=stock.price, price_day=stock.price_at.astimezone(ET).date() if stock.price_at else None),
         fallback=kit.recent_move(stock.closes),
     )
 
@@ -54,10 +57,10 @@ def build_welcome(person: Person, popular: list[Stock], *, unsubscribe_token: st
     lead = next((s for s in picks if s.change_pct is not None), None)
     first = f"Welcome, {person.first_name}." if person.first_name else "Welcome to stocksbrew."
     doc.h1(f"{first} Here's what your stocks will look like.")
-    doc.p("One short email before the US open, only on days your stocks change.", muted=True, size=kit.t.TEXT_SM)
+    doc.p("One short email before the US open, only on days your stocks change.", muted=True)
     # one real example and one action (council, Nov 12): no list of popular stocks
     if lead is not None:
-        doc.cards([example_card(lead, now)])
+        doc.cards([example_card(lead, now)], lead=True)
     doc.button("Add your first stock", kit.app_url("/watchlist"))
     return kit.render(doc, kind="welcome", category="product", subject="Welcome to stocksbrew: add one stock you own",
                       preheader="We'll tell you when it moves, why, and what our call is.",
@@ -79,8 +82,8 @@ def build_setup_nudge(person: Person, popular: list[Stock], *, day: int, unsubsc
         if lead:
             doc.h1(f"{lead.ticker} {kit.verb(lead.change_pct)} {kit.pct(lead.change_pct, signed=False)} {session_word(lead.price_at, today)}.")
             doc.p(f"{_hello(person)} add the stocks you own and we'll watch them like this.",
-                  muted=True, size=kit.t.TEXT_SM)
-            doc.cards([example_card(lead, now)])
+                  muted=True)
+            doc.cards([example_card(lead, now)], lead=True)
         else:
             doc.h1("Add the stocks you own and we'll start watching them.")
         doc.button("Add your first stock", kit.app_url("/watchlist"))
@@ -90,7 +93,7 @@ def build_setup_nudge(person: Person, popular: list[Stock], *, day: int, unsubsc
         lead = movers[0] if movers else None
         if lead:
             doc.h1("Here's what you missed.")
-            doc.cards([example_card(lead, now)])
+            doc.cards([example_card(lead, now)], lead=True)
         else:
             doc.h1("This is what a morning brief looks like.")
         doc.button("Track your own stocks", kit.app_url("/watchlist"))
@@ -132,7 +135,7 @@ def build_pro_welcome(person: Person, *, unsubscribe_token: str | None = None, n
         doc.cards([kit.Card(ticker=s.ticker, name=s.name, price=s.price, move=s.change_pct,
                             period=kit.day_word(s.price_at.astimezone(ET).date(),
                                                 (now or datetime.now(timezone.utc)).astimezone(ET).date()) if s.price_at else "",
-                            call=kit.call_pill_text(label, lvl),
+                            call=kit.call_pill_text(label, lvl, s.price), lead="call",
                             line=line or kit.recent_move(s.closes), why=kit.recent_move(s.closes) if line else "")
                    for s, label, lvl, line in rows])
     doc.button("Open today's briefing", kit.app_url("/briefing"))
@@ -163,7 +166,7 @@ def build_swap_open(person: Person, *, unsubscribe_token: str | None = None, now
     from backend.mail.weekly import week_card
 
     doc.cards([week_card(pick, (now or datetime.now(timezone.utc)).astimezone(ET).date(),
-                         call=kit.call_label(pick.stance, pick.call_text))])
+                         call=kit.call_label(pick.stance, pick.call_text))], lead=True)
     doc.button("Choose this week's swap", kit.app_url("/watchlist"))
     return kit.render(doc, kind="swap_open", category="product",
                       subject=f"{pick.ticker} {kit.pct(pick.week_change_pct)} this week, outside your {FREE_COVERED_WORD}",
@@ -196,7 +199,7 @@ def build_limit_reached(person: Person, *, title: str, body: str, used: int, cap
 def build_winback(person: Person, *, now: datetime | None = None, unsubscribe_token: str | None = None) -> kit.Email | None:
     """Since the last visit: the biggest moves in the person's stocks from the first close on or after the visit
     (what they had already seen is not counted), or over the last three weeks when we don't know the visit or it is
-    older than the stored prices. A few cards, with the last day's move under each."""
+    older than the stored prices. The biggest as the lead card, up to three more as rows."""
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(ET).date()
     seen = person.last_seen
@@ -237,11 +240,11 @@ def build_winback(person: Person, *, now: datetime | None = None, unsubscribe_to
     doc = kit.Doc()
     doc.h1(f"{lead.ticker} {kit.verb(change(lead))} {kit.pct(change(lead), signed=False)} "
            + ("while you were away." if seen else "over the past three weeks."))
-    doc.h2("Biggest moves")
     picks = ranked[:4]
     doc.cards([kit.Card(ticker=s.ticker, name=s.name, price=s.closes[-1], move=change(s), period=period,
-                        second=(m[0], kit.day_word(m[1], today)) if (m := last_day_move(s)) else None,
-                        call=kit.call_label(s.stance, s.call_text)) for s in picks])
+                        call=kit.call_label(s.stance, s.call_text),
+                        # the chart colours exactly the stretch the figure covers
+                        trend=kit.trend_of(s.dates, s.closes, today, mark=len(s.closes) - 1 - starts[s.id])) for s in picks], lead=True)
     doc.button("Catch up on your watchlist", kit.app_url("/watchlist"))
     doc.rich(
         f"This is our only reminder. Too much email? "
@@ -259,9 +262,11 @@ def build_winback(person: Person, *, now: datetime | None = None, unsubscribe_to
 # ------------------------------------------------------------ research ready
 
 def build_brief_ready(*, ticker: str, name: str = "", price: float | None = None, change_pct: float | None = None,
-                      headline: str = "", unsubscribe_token: str | None = None) -> kit.Email:
+                      headline: str = "", history: Sequence[tuple[str, float]] = (), today: date | None = None,
+                      unsubscribe_token: str | None = None) -> kit.Email:
     """The stock someone asked about has its first research (backend/brief_ready_alerts.py sends it). ``price`` is in
-    dollars; pass None for any other currency rather than print it with a $."""
+    dollars; pass None for any other currency rather than print it with a $. ``history`` is its recent (day, close) pairs, drawn as
+    the card's chart when there are enough of them."""
     ticker = str(ticker or "").strip().upper()
     short = kit._short_name(name) if name and name.upper() != ticker else ""
     doc = kit.Doc()
@@ -270,8 +275,10 @@ def build_brief_ready(*, ticker: str, name: str = "", price: float | None = None
 
     line = headline_case(headline, name) if headline else ""
     line = "" if kit.is_title_case(line) else line  # a scraped Title Case headline is not shown (owner rule 8)
+    trend = kit.trend_of([d for d, _ in history], [c for _, c in history], today or datetime.now(ET).date(), mark=1) if history else None
     # the latest quote's move; it may be from the last session rather than today, so it says so
-    doc.cards([kit.Card(ticker=ticker, name=name, price=price, move=change_pct, period="last session", line=line)])
+    doc.cards([kit.Card(ticker=ticker, name=name, price=price, move=change_pct, period="last session", line=line,
+                        lead="price", trend=trend)], lead=True)
     doc.button(f"Open {ticker}", kit.stock_url(ticker))
     return kit.render(doc, kind="brief_ready", category="alerts", subject=f"Our research on {ticker} is ready",
                       preheader=line or f"Financials, news and our call on {short or ticker}.",

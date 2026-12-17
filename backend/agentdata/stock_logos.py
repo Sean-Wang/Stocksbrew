@@ -265,6 +265,10 @@ def make_tile(raw: bytes) -> tuple[bytes, str, str] | None:
         # An opaque image. A single flat colour is a placeholder, not a logo.
         if spread < 0.015:
             return None
+        # A white wordmark flattened onto white leaves a few stray specks (SOXL's Direxion logo, Dec 17): still blank.
+        corner_luma = _luma(pixels[0][:3])
+        if sum(1 for v in lumas if abs(v - corner_luma) > 0.08) < total * 0.015:
+            return None
         rgb = rgba.convert("RGB")
         tile_kind = "source"
         if rgb.width != rgb.height:

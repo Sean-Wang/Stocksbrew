@@ -3,17 +3,22 @@
 Every template builds a `Doc`, which keeps an HTML body and a plain-text
 body in step, then wraps it with `render()`. Layout is table-based with
 inline styles so Gmail, Apple Mail and Outlook all agree; a small <style>
-block only stacks side-by-side cards on phones and swaps colours in dark
-mode, so an email still reads right where it is stripped.
+block only tightens phones and swaps colours in dark mode, so an email
+still reads right where it is stripped. The font rule has a block to itself:
+some clients drop the whole block one sits in.
+
+One thing leads (owner rule 6b, Dec 17). An email has one lead stock, drawn large with the stretch of its price
+chart that its figure describes (`Doc.cards(..., lead=True)`), and the rest are flat rows on hairlines. Inside a
+card or row one figure or word has the size (`Card.lead`) and the rest is small. Every move and call is green or red
+wherever it stands (`tone_color`, `_call_tone`, `said_moves`); a price, a date and the S&P 500's figure are not.
 
 Rules the kit enforces so templates do not have to remember them:
 - nothing under 13px
-- one filled copper button per email (a second `button()` call raises)
-- every number that is a move gets its sign and colour from `change()`
-- stock cards carry no per-card link text or icons: the card itself links
+- one filled ink button per email (a second `button()` call raises)
+- stock rows carry no per-row link text or icons: the ticker itself links
 - calls are only ever Buy more, Keep or Sell some (`call_label()`)
-- every stock is a card (`Card`): logo, ticker and company, price, a labelled move, one line
-- a card says at most one line, of 15 words or fewer (`fits()`); a longer one is left out, never cut
+- a row says at most one line, of 15 words or fewer (`fits()`); a longer one is left out, never cut
+- a day every row shares is said once, beside the section's heading
 - recent days are words ("yesterday", "Tuesday"), a date only beyond a week (`day_word()`)
 """
 from __future__ import annotations
@@ -111,10 +116,26 @@ def _tone_class(value: float | None) -> str:
     return "sbu" if value > 0 else "sbd"
 
 
-def change(value: float | None, *, digits: int = 1, size: int = t.TEXT_SM, weight: int = 600) -> str:
+_SAID_MOVE = re.compile(r"\b(up|rose|gained|climbed|jumped|down|fell|lost|dropped|slid)((?: by)? )(\d[\d,]*(?:\.\d+)?%)", re.I)
+_SAID_UP = {"up", "rose", "gained", "climbed", "jumped"}
+
+
+def said_moves(text: str) -> str:
+    """Escaped text with each move it says in words in green or red: the figure in "fell 1.6%", "Up 22.5% over the last
+    20 sessions". A distance ("3.1% over our buy-more price") or a share has no good side and stays in ink."""
+    def paint(m: re.Match) -> str:
+        if not re.search(r"[1-9]", m.group(3)):
+            return m.group(0)
+        tone = 1.0 if m.group(1).lower() in _SAID_UP else -1.0
+        return f"{m.group(1)}{m.group(2)}<span class='{_tone_class(tone)}' style='color:{tone_color(tone)}'>{m.group(3)}</span>"
+    return _SAID_MOVE.sub(paint, esc(text))
+
+
+def figure(value: str, tone: float | None, *, size: int, cls: str = "") -> str:
+    """A move in its colour, tabular: the figure a row or a chart column is about."""
     return (
-        f"<span class='{_tone_class(value)}' style='color:{tone_color(value)};font-weight:{weight};font-size:{size}px;"
-        f"font-variant-numeric:tabular-nums;white-space:nowrap'>{esc(pct(value, digits=digits))}</span>"
+        f"<span class='{_tone_class(tone)}{' ' + cls if cls else ''}' style='color:{tone_color(tone)};font-weight:600;font-size:{size}px;"
+        f"letter-spacing:-0.01em;font-variant-numeric:tabular-nums;white-space:nowrap'>{esc(value)}</span>"
     )
 
 
@@ -295,13 +316,12 @@ def new_facts(text: str, shown: set[tuple[str, float]]) -> str:
 
 
 def card_figures(c: "Card") -> set[tuple[str, float]]:
-    """The figures a card already shows above its line: price, labelled moves, the call's level, the tag."""
+    """The figures a card already shows above its line: price, labelled move, the call's level, the tag."""
     shown = figures(" ".join(x for x in (c.call, c.tag) if x))
     if c.price is not None:
         shown |= figures(money(c.price)) | figures(money(c.price, digits=2))
-    for v in (c.move, c.second[0] if c.second else None):
-        if v is not None:
-            shown |= figures(pct(v))
+    if c.move is not None:
+        shown |= figures(pct(c.move))
     return shown
 
 
@@ -311,8 +331,8 @@ def verdict(word: str, tone: str) -> str:
     bg, fg, cls = {"up": (t.UP_WASH, t.UP, "sbpu"), "down": (t.DOWN_WASH, t.DOWN, "sbpd")}.get(tone, (t.WELL, t.BODY, "sbpk"))
     mark = {"up": "&#9650;", "down": "&#9660;"}.get(tone, "&#9675;")
     return (
-        f"<span class='{cls}' style='display:inline-block;padding:3px 9px;border-radius:999px;background:{bg};color:{fg};"
-        f"font-size:{t.TEXT_XS}px;font-weight:600;line-height:1.35;white-space:nowrap'>"
+        f"<span class='{cls}' style='display:inline-block;padding:4px 10px;border-radius:7px;background:{bg};color:{fg};"
+        f"font-size:{t.TEXT_SM}px;font-weight:600;line-height:1.35'>"
         f"{mark}&nbsp;{esc(word)}</span>"
     )
 
@@ -365,9 +385,16 @@ def call_level(label: str, add: float | None, trim: float | None) -> float | Non
     return add if label == BUY else trim if label == SELL else None
 
 
-def call_pill_text(label: str, level: float | None) -> str:
+# A level this far from the price (25%) is not something to act on today, so an email says only the call.
+FAR_LEVEL = 0.25
+
+
+def call_pill_text(label: str, level: float | None, price: float | None = None) -> str:
+    """"Buy more under $142.07". With a price, a level more than 25% away from it is left out."""
     if not label:
         return ""
+    if level and price and abs(price - level) / level > FAR_LEVEL:
+        return label
     if level and label == BUY:
         return f"{label} under {money(level)}"
     if level and label == SELL:
@@ -480,10 +507,12 @@ def sentence_case(title: str, hint: str = "") -> str:
         low = core.lower()
         return low if low in _COMMON or low in lower_in_hint else core
 
-    out = []
-    for i, word in enumerate(title.split(" ")):
+    out: list[str] = []
+    for word in title.split(" "):
         core = re.sub(r"^[^A-Za-z]+|[^A-Za-z]+$", "", word)
-        if i and core:
+        # the first word of a second sentence keeps its capital ("...has fallen. The bigger story"), not one after "Inc."
+        opens = not out or (re.search(r"[a-z]{4,}[.!?]$", out[-1]) is not None and out[-1] != "Corp.")
+        if core and not opens:
             word = word.replace(core, fix(core), 1)
         out.append(word)
     return " ".join(out)
@@ -503,21 +532,60 @@ class Email:
 
 
 @dataclass
+class Trend:
+    """The closes behind the lead stock's figure: about six weeks, or longer when the figure covers more, with the last
+    `mark` sessions (the stretch the figure covers: one for a day's move, five for a week's) in the move's colour."""
+    closes: list[float]
+    start: str  # the first close's day, under the chart's left end
+    end: str  # the last close's day, under its right end
+    mark: int = 0
+
+
+TREND_SESSIONS = 30  # about six weeks: long enough for a shape, short enough that one day's jump shows
+TREND_MIN = 20
+
+
+def trend_of(dates: Sequence[str], closes: Sequence[float], today: date, *, mark: int = 0, period: str = "",
+             price: float | None = None, price_day: date | str | None = None) -> Trend | None:
+    """The recent closes as a Trend, or None when there are too few, or when one close is a jump no
+    real session makes (a split the history has not been adjusted for). `period` is the figure's own label: a day's
+    move ("yesterday") is marked only when the last close is that day's. A `price` from a later day than the last close
+    (a quote from today's session) is drawn as the last point, so the chart ends where the figure beside it does."""
+    at = _as_date(price_day) if price_day else None
+    newest = _as_date(dates[-1]) if dates else None
+    if price and at and newest and at > newest and len(dates) == len(closes):
+        dates, closes = [*dates, at.isoformat()], [*closes, price]
+    if len(dates) != len(closes) or len(closes) < TREND_MIN:
+        return None
+    span = max(TREND_SESSIONS, mark + 10)  # some of what came before, so the stretch has something to stand against
+    days, vals = list(dates[-span:]), [float(c) for c in closes[-span:]]
+    if any(v <= 0 for v in vals) or any(not 0.55 < b / a < 1.8 for a, b in zip(vals, vals[1:])) or max(vals) == min(vals):
+        return None
+    first = _as_date(days[0])
+    if first is None:
+        return None
+    last = day_word(days[-1], today)
+    if period:
+        mark = 1 if period == last else 0
+    return Trend(closes=vals, start=first.strftime("%b %-d"), end=cap(last), mark=min(mark, len(vals) - 1))
+
+
+@dataclass
 class Card:
     """One stock: logo, ticker and company name, its price, its move with the period it covers, our call, one line.
 
-    The council's shared card (Nov 12): the move is always labelled ("−1.7% yesterday", "+31.9% this week"), and a
-    second labelled move can sit under it. The card says ONE line (owner rule 8): the first of `line`, `why`,
-    `fallback` and `meta` that is set, not shared with another card in the grid, and 15 words or fewer.
+    It says ONE line (owner rule 8): the first of `line`, `why`, `fallback` and `meta` that is set, not shared with
+    another card in the list, and 15 words or fewer. `lead` is the one thing the card is about (owner rule 6b), which
+    gets its size; everything else is small.
     """
     ticker: str
     name: str = ""  # the company, said once under the ticker
     price: float | None = None
     move: float | None = None  # percent
     period: str = ""  # what the move covers: "today", "yesterday", "Tuesday", "this week", "since your last visit"
-    second: tuple[float, str] | None = None  # another labelled move, e.g. (−0.2, "yesterday") under a week's move
     call: str = ""  # Buy more / Keep / Sell some with its own level, or "Buy more → Keep" for a change
-    tag: str = ""  # a short verdict beside the call, e.g. "3.4x a normal day", toned by the move's direction
+    when: tuple[str, str] | None = None  # a report: ("Tomorrow", "after the close")
+    tag: str = ""  # how unusual the move was, e.g. "3.4x a normal day"
     line: str = ""  # what happened, or why
     why: str = ""  # the next choice for the one line
     meta: str = ""  # the last choice for the one line
@@ -525,6 +593,18 @@ class Card:
     own: bool = False  # the line is this stock's own fact (a report date) and stays even when another card says the same
     link: bool = True
     digits: int | None = None  # the price's decimals: 2 when a level beside it would otherwise read as the same price
+    lead: str = ""  # "move", "call", "when", "price", "line" or "quote" (nothing leads); see `role()`
+    trend: Trend | None = None  # drawn only on the email's lead stock
+
+    def role(self) -> str:
+        """What leads when the template does not say: a report date, then a changed call, then the move."""
+        if self.lead:
+            return self.lead
+        if self.when:
+            return "when"
+        if "→" in self.call:
+            return "call"
+        return "move" if self.move is not None else "call" if self.call else "quote"
 
 
 @dataclass
@@ -532,28 +612,21 @@ class Doc:
     parts: list[str] = field(default_factory=list)
     text: list[str] = field(default_factory=list)
     _buttons: int = 0
+    _heading: tuple[int, str, str | None] | None = None  # the last h2: its part, its words, what sits beside it
 
     # -- type
     def h1(self, value: str) -> "Doc":
         self.parts.append(
-            f"<h1 class='sbi' style='margin:0 0 10px;font-size:24px;line-height:1.28;font-weight:700;"
-            f"letter-spacing:-0.015em;color:{t.INK}'>{esc(value)}</h1>"
+            f"<h1 class='sbi sbh1' style='margin:0 0 14px;font-size:30px;line-height:1.14;font-weight:600;"
+            f"letter-spacing:-0.035em;color:{t.INK}'>{said_moves(value)}</h1>"
         )
         self.text.append(value)
         self.text.append("=" * min(len(value), 60))
         return self
 
     def h2(self, value: str, *, aside: str | None = None) -> "Doc":
-        aside_html = (
-            f"<td class='sbm sbaside' align='right' valign='bottom' style='padding-left:12px;font-size:{t.TEXT_XS}px;color:{t.MUTED}'>{esc(aside)}</td>"
-            if aside
-            else ""
-        )
-        self.parts.append(
-            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:26px 0 10px'><tr>"
-            f"<td class='sbi sbh2' valign='bottom' style='font-size:{t.TEXT_MD}px;line-height:1.3;font-weight:700;color:{t.INK}'>{esc(value)}</td>"
-            f"{aside_html}</tr></table>"
-        )
+        self._heading = (len(self.parts), value, aside)
+        self.parts.append(_heading_html(value, aside))
         self.text.append("")
         self.text.append(f"{value}{'  (' + aside + ')' if aside else ''}")
         self.text.append("-" * min(len(value), 60))
@@ -581,10 +654,10 @@ class Doc:
         if self._buttons > 1:
             raise ValueError("one filled button per email; use link() for the rest")
         self.parts.append(
-            "<table role='presentation' cellpadding='0' cellspacing='0' style='margin:24px 0 4px'><tr>"
-            f"<td bgcolor='{t.COPPER}' style='border-radius:{t.RADIUS_SM}px;background:{t.COPPER}'>"
-            f"<a href='{esc(url)}' style='display:inline-block;padding:13px 22px;font-size:{t.TEXT_MD}px;font-weight:700;"
-            f"color:{t.COPPER_FG};text-decoration:none;border-radius:{t.RADIUS_SM}px'>{esc(label)}</a>"
+            "<table role='presentation' class='sbbtn' cellpadding='0' cellspacing='0' style='margin:28px 0 14px'><tr>"
+            f"<td class='sba' align='center' bgcolor='{t.ACTION}' style='border-radius:{t.RADIUS_SM}px;background:{t.ACTION}'>"
+            f"<a class='sbaf' href='{esc(url)}' style='display:block;padding:14px 24px;font-size:{t.TEXT_MD}px;line-height:1.25;font-weight:600;"
+            f"color:{t.ACTION_FG};text-decoration:none;border-radius:{t.RADIUS_SM}px'>{esc(label)}</a>"
             "</td></tr></table>"
         )
         self.text.append("")
@@ -604,7 +677,7 @@ class Doc:
         """A quiet panel. ``link`` (label, url) sits inside it as a plain underlined link."""
         bg, cls = {"copper": (t.COPPER_WASH, "sbw"), "caution": (t.CAUTION_WASH, "sbw")}.get(tone, (t.WELL, "sbw"))
         head = (
-            f"<div class='sbi' style='margin:0 0 4px;font-size:{t.TEXT_SM}px;font-weight:700;color:{t.INK}'>{esc(title)}</div>"
+            f"<div class='sbi' style='margin:0 0 4px;font-size:{t.TEXT_SM}px;font-weight:600;color:{t.INK}'>{esc(title)}</div>"
             if title
             else ""
         )
@@ -614,7 +687,7 @@ class Doc:
             else ""
         )
         self.parts.append(
-            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:16px 0'><tr>"
+            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:20px 0'><tr>"
             f"<td class='{cls}' bgcolor='{bg}' style='padding:14px 16px;background:{bg};border-radius:{t.RADIUS_SM}px'>{head}"
             f"<div class='sbt' style='font-size:{t.TEXT_SM}px;line-height:1.55;color:{t.BODY}'>{esc(value)}{link_html}</div></td></tr></table>"
         )
@@ -638,14 +711,14 @@ class Doc:
         return self
 
     # -- stocks
-    def cards(self, cards: list[Card]) -> "Doc":
-        """Stock cards, equal height, every row full: two side by side for an even count, one per row for an odd
-        count (no card stretched over a row, no empty slot beside it), and one per row on a phone."""
+    def cards(self, cards: list[Card], *, lead: bool = False) -> "Doc":
+        """Stocks as flat rows on hairlines. With ``lead`` the first one is the email's lead: an outlined card with its
+        figure large and its chart, and the rest are rows under it."""
         # no number twice in one card (owner rule 1, Nov 13): a call level that is the price itself (a level set at
-        # that close) leaves the pill as the bare call, and each line keeps only what the figures above it don't say
+        # that close) leaves the bare call, and each line keeps only what the figures above it don't say
         cards = [_without_repeats(c) for c in cards]
         # a sentence shared by several cards says nothing about any one of them (owner rule 1): drop it from all,
-        # whether it sits in the bold line or under it, and let the card's own fallback fill in
+        # whether it is the first choice or a fallback, and let the card's own next choice fill in
         said = [x for c in cards for x in dict.fromkeys((c.line, c.why, c.fallback, c.meta)) if x]
         shared = {x for x in said if said.count(x) > 1}
         # one line per card: the first choice that is its own and fits in 15 words
@@ -653,21 +726,47 @@ class Doc:
                          "line": next((x for x in (c.line, c.why, c.fallback, c.meta)
                                        if x and (c.own and x == c.line or x not in shared) and fits(x)), "")})
                  for c in cards]
-        cells = []
         for c in cards:
-            cells.append(_card_html(c))
-            self.text.append("")
-            moves = "; ".join(f"{pct(v)} {p}".strip() for v, p in ((c.move, c.period), c.second or (None, "")) if v is not None)
-            head = " ".join(x for x in (c.ticker, short_name(c.name, c.ticker), money(c.price, digits=c.digits) if c.price is not None else "",
-                                         moves) if x)
-            self.text.append(head + (f"  [{c.call}]" if c.call else "") + (f"  ({c.tag})" if c.tag else ""))
-            if c.line:
-                self.text.append(c.line)
-            if c.link:
-                self.text.append(stock_url(c.ticker))
-        if cells:
-            self.parts.append(_grid(cells, cols=2 if len(cells) % 2 == 0 else 1, margin="0 0 4px"))
+            self._card_text(c)
+        if not cards:
+            return self
+        hero, rows = (cards[0], cards[1:]) if lead else (None, cards)
+        # a day every row shares is said once, beside the heading (rule 6b), and not on each row
+        periods = {c.period for c in cards if c.move is not None}
+        day = ""
+        if len(cards) > 1 and len(periods) == 1 and all(c.move is not None for c in cards):
+            day = periods.pop()
+        said_by_lead = hero is not None and hero.role() == "move"  # the lead says it under its own figure
+        under_heading = self._heading is not None and self._heading[0] == len(self.parts) - 1
+        if day and under_heading:
+            at, title, aside = self._heading
+            if day.lower() not in (aside or "").lower():
+                self.parts[at] = _heading_html(title, f"{aside} · {day}" if aside else cap(day))
+        elif not said_by_lead:
+            day = ""
+        # a lead whose move is only context does not date it again under a heading that has ("Yesterday's close")
+        if hero is not None and not said_by_lead and under_heading and hero.period and hero.period.lower() in (self._heading[2] or "").lower():
+            hero = Card(**{**hero.__dict__, "period": ""})
+        if hero is not None:
+            self.parts.append(_lead_html(hero))
+        if rows:
+            body = "".join(_row_html(c, first=i == 0, day=day) for i, c in enumerate(rows))
+            self.parts.append(
+                f"<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:{'6px' if hero else '0'} 0 0'>{body}</table>"
+            )
         return self
+
+    def _card_text(self, c: Card) -> None:
+        self.text.append("")
+        move = f"{pct(c.move)} {c.period}".strip() if c.move is not None else ""
+        head = " ".join(x for x in (c.ticker, short_name(c.name, c.ticker), money(c.price, digits=c.digits) if c.price is not None else "",
+                                     move) if x)
+        self.text.append(head + (f"  [{c.call}]" if c.call else "") + (f"  ({c.tag})" if c.tag else ""))
+        report = f"Reports {' '.join(x for x in (c.when[0][:1].lower() + c.when[0][1:] if c.when[0] in _SOON else c.when[0], c.when[1]) if x)}." if c.when else ""
+        if report or c.line:
+            self.text.append(" ".join(x for x in (report, c.line) if x))
+        if c.link:
+            self.text.append(stock_url(c.ticker))
 
     def days(self, labels: list[str], yours: list[float], market: list[float] | None = None) -> "Doc":
         """Day-by-day columns either side of zero, with the numbers written under each."""
@@ -675,43 +774,43 @@ class Doc:
             return self
         vals = yours + [v for v in (market or []) if v is not None]
         top = max((abs(v) for v in vals), default=1.0) or 1.0
-        h = 34
+        h = 52
         cols = []
-        for label, v in zip(labels, yours):
+        for v in yours:
             px = max(2, round(abs(v) / top * h))
-            color = t.UP if v > 0 else t.DOWN if v < 0 else t.BAR_FLAT
-            bar = f"<div style='width:26px;height:{px}px;background:{color};border-radius:2px;margin:0 auto;font-size:0;line-height:0'>&nbsp;</div>"
+            color, cls = (t.LINE_UP, "sblu") if v > 0 else (t.LINE_DOWN, "sbld") if v < 0 else (t.BAR_FLAT, "sbln")
+            bar = (f"<div class='{cls}' style='width:38px;height:{px}px;background:{color};border-radius:3px;margin:0 auto;font-size:0;"
+                   f"line-height:{px}px;mso-line-height-rule:exactly'>&nbsp;</div>")
             cols.append(
-                "<td align='center' valign='bottom' style='padding:0 2px'>"
+                "<td align='center' valign='bottom'>"
                 "<table role='presentation' width='100%' cellpadding='0' cellspacing='0'>"
                 f"<tr><td height='{h}' valign='bottom' align='center' style='height:{h}px;font-size:0'>{bar if v > 0 else '&nbsp;'}</td></tr>"
-                f"<tr><td height='1' bgcolor='{t.BORDER}' style='height:1px;background:{t.BORDER};font-size:0;line-height:0'>&nbsp;</td></tr>"
+                f"<tr><td class='sbl' height='1' bgcolor='{t.BORDER}' style='height:1px;background:{t.BORDER};font-size:0;line-height:0'>&nbsp;</td></tr>"
                 f"<tr><td height='{h}' valign='top' align='center' style='height:{h}px;font-size:0'>{bar if v <= 0 else '&nbsp;'}</td></tr>"
                 "</table></td>"
             )
-        head = "".join(
-            f"<td align='center' class='sbm' style='padding:0 2px 4px;font-size:{t.TEXT_XS}px;color:{t.MUTED};font-weight:600'>{esc(l)}</td>"
-            for l in labels
-        )
-        you_row = "".join(f"<td align='center' style='padding:6px 2px 0'>{change(v, size=t.TEXT_XS)}</td>" for v in yours)
+        quiet = f"font-size:{t.TEXT_XS}px;color:{t.MUTED}"
+        head = "".join(f"<td align='center' class='sbm' style='padding:0 0 4px;{quiet}'>{esc(l)}</td>" for l in labels)
+        # your own days in green or red like their bars; the market's under those in grey, since it is only the yardstick
+        you_row = "".join(f"<td align='center' class='{_tone_class(v)} sbday' style='padding:8px 0 0;font-size:15px;font-weight:600;color:{tone_color(v)};"
+                          f"font-variant-numeric:tabular-nums;white-space:nowrap'>{esc(pct(v))}</td>" for v in yours)
         mkt_row = ""
         if market and len(market) == len(labels):
             mkt_row = (
-                f"<tr><td class='sbm' style='padding:4px 6px 0 0;font-size:{t.TEXT_XS}px;color:{t.MUTED};white-space:nowrap'>S&amp;P 500</td>"
+                f"<tr><td class='sbm' style='padding:5px 0 0;{quiet};white-space:nowrap'>S&amp;P 500</td>"
                 + "".join(
-                    f"<td align='center' class='sbm' style='padding:4px 2px 0;font-size:{t.TEXT_XS}px;color:{t.MUTED};font-variant-numeric:tabular-nums'>{esc(pct(v))}</td>"
+                    f"<td align='center' class='sbm' style='padding:5px 0 0;{quiet};font-variant-numeric:tabular-nums;white-space:nowrap'>{esc(pct(v))}</td>"
                     for v in market
                 )
                 + "</tr>"
             )
-        body = (
-            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0'>"
-            f"<tr><td width='64'>&nbsp;</td>{head}</tr>"
+        self.parts.append(
+            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:18px 0 0'>"
+            f"<tr><td width='60' style='width:60px'>&nbsp;</td>{head}</tr>"
             f"<tr><td>&nbsp;</td>{''.join(cols)}</tr>"
-            f"<tr><td class='sbi' style='padding:6px 6px 0 0;font-size:{t.TEXT_XS}px;font-weight:700;color:{t.INK};white-space:nowrap'>Yours</td>{you_row}</tr>"
+            f"<tr><td class='sbi' style='padding:8px 0 0;font-size:{t.TEXT_SM}px;font-weight:600;color:{t.INK};white-space:nowrap'>Yours</td>{you_row}</tr>"
             f"{mkt_row}</table>"
         )
-        self.parts.append(_panel(body, pad="14px 16px"))
         self.text.append("  " + "  ".join(f"{l} {pct(v)}" for l, v in zip(labels, yours)))
         if market and len(market) == len(labels):
             self.text.append("  S&P 500: " + "  ".join(f"{l} {pct(v)}" for l, v in zip(labels, market)))
@@ -739,99 +838,237 @@ def _without_repeats(c: Card) -> Card:
     return Card(**{**c.__dict__, "call": call, "digits": digits, **lines})
 
 
-def _panel(inner: str, *, pad: str) -> str:
+# "Reports today after the close", but "Reports Monday, Jan 4 before the open"
+_SOON = {"Today", "Tomorrow"}
+
+
+def _heading_html(value: str, aside: str | None) -> str:
+    aside_html = (
+        f"<td class='sbm' align='right' valign='bottom' style='padding-left:12px;font-size:{t.TEXT_XS}px;line-height:1.5;"
+        f"color:{t.MUTED};white-space:nowrap'>{esc(aside)}</td>"
+        if aside
+        else ""
+    )
+    return (
+        "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:34px 0 8px'><tr>"
+        f"<td class='sbi sbh2' valign='bottom' style='font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-0.02em;color:{t.INK}'>{esc(value)}</td>"
+        f"{aside_html}</tr></table>"
+    )
+
+
+def _split_call(call: str) -> tuple[str, str]:
+    """A call as its word and what qualifies it: "Keep → Sell some" is ("Sell some", "was Keep"), and
+    "Buy more under $142.07" is ("Buy more", "under $142.07")."""
+    if "→" in call:
+        before, after = (x.strip() for x in call.split("→", 1))
+        return after, f"was {before}"
+    m = re.match(r"(.+?) ((?:under|over) \$.+)$", call)
+    return (m.group(1), m.group(2)) if m else (call, "")
+
+
+def _call_tone(word: str) -> tuple[str, str]:
+    """(colour, class) of a call word: green to buy more, red to sell some, ink for anything else. A strategy's Bought
+    and Sold read the same way."""
+    return {BUY: (t.UP, "sbu"), "Bought": (t.UP, "sbu"), SELL: (t.DOWN, "sbd"), "Sold": (t.DOWN, "sbd")}.get(word, (t.INK, "sbi"))
+
+
+def _chip(call: str) -> str:
+    """Our call as the app's chip (callFill in components/oa/kit/cells.tsx): green to buy more, red to sell some, a plain
+    hairline box for Keep. The border is always there, so the three are one height."""
+    word = _split_call(call)[0]
+    fill, edge, color, cls = {
+        BUY: (t.UP_WASH, t.UP_WASH, t.UP, "sbpu sbou"),
+        SELL: (t.DOWN_WASH, t.DOWN_WASH, t.DOWN, "sbpd sbod"),
+    }.get(word, ("transparent", t.BORDER, t.BODY, "sbt sbo"))
+    return (
+        f"<span class='{cls}' style='display:inline-block;padding:1px 7px;border:1px solid {edge};border-radius:6px;background:{fill};color:{color};"
+        f"font-size:{t.TEXT_XS}px;font-weight:500;line-height:1.4;white-space:nowrap'>{esc(call)}</span>"
+    )
+
+
+def _move(c: Card, day: str = "") -> str:
+    """The move where it is context: small, in green or red, with its period unless the heading already said it."""
+    if c.move is None:
+        return ""
+    period = "" if c.period == day else c.period
+    return (f"<span class='{_tone_class(c.move)}' style='color:{tone_color(c.move)};white-space:nowrap'>{esc(pct(c.move))}</span>"
+            + (f" {esc(period)}" if period else ""))
+
+
+def _logo(ticker: str, size: int) -> str:
+    return (
+        f"<img src='{esc(logo_src(ticker))}' width='{size}' height='{size}' alt='{esc(ticker)}' style='display:block;width:{size}px;"
+        f"height:{size}px;border-radius:{size // 2}px;background:#ffffff;box-shadow:0 0 0 1px {t.DIVIDER};font-size:{t.TEXT_XS}px' />"
+    )
+
+
+def _ticker(c: Card, size: int) -> str:
+    style = f"font-size:{size}px;line-height:1.3;font-weight:600;letter-spacing:-0.01em;color:{t.INK}"
+    if not c.link:
+        return f"<span class='sbi' style='{style}'>{esc(c.ticker)}</span>"
+    return f"<a href='{esc(stock_url(c.ticker))}' class='sbi' style='{style};text-decoration:none'>{esc(c.ticker)}</a>"
+
+
+def _quiet(text: str) -> str:
+    return _quiet_html(esc(text))
+
+
+def _quiet_html(inner: str) -> str:
+    return (f"<div class='sbm' style='font-size:{t.TEXT_XS}px;line-height:1.45;font-weight:400;color:{t.MUTED};"
+            f"font-variant-numeric:tabular-nums;white-space:nowrap'>{inner}</div>") if inner else ""
+
+
+def _lead_words(c: Card) -> tuple[str, str, str, str]:
+    """The one thing the card is about: (words, colour, class, what qualifies it)."""
+    role = c.role()
+    if role == "when" and c.when:
+        return c.when[0], t.INK, "sbi", c.when[1]
+    if role == "call" and c.call:
+        word, rest = _split_call(c.call)
+        color, cls = _call_tone(word)
+        return word, color, cls, rest
+    if role == "price" and c.price is not None:
+        return money(c.price, digits=c.digits), t.INK, "sbi", ""
+    if role == "move" and c.move is not None:
+        return pct(c.move), tone_color(c.move), _tone_class(c.move), c.period
+    return "", t.INK, "sbi", ""
+
+
+def _quote(c: Card, day: str = "") -> str:
+    """The price with its smaller move under it, for a card whose point is something else."""
+    price = (f"<div class='sbi' style='font-size:15px;line-height:1.4;font-weight:500;color:{t.INK};font-variant-numeric:tabular-nums;"
+             f"white-space:nowrap'>{esc(money(c.price, digits=c.digits))}</div>") if c.price is not None else ""
+    return price + _quiet_html(_move(c, day))
+
+
+def _row_html(c: Card, *, first: bool, day: str = "") -> str:
+    """A flat row: logo, then the ticker with the company and the one line under it, then the figure or word the row is
+    about on the right with the price quiet under it."""
+    role = c.role()
+    words, color, cls, rest = _lead_words(c)
+    edge = "" if first else f"border-top:1px solid {t.DIVIDER};"
+    pad = "14px"
+    if words:
+        size = 18 if role in ("move", "price") else 16
+        right = (f"<div class='{cls}' style='font-size:{size}px;line-height:1.35;font-weight:600;letter-spacing:-0.01em;color:{color};"
+                 f"font-variant-numeric:tabular-nums;white-space:nowrap'>{esc(words)}</div>")
+        if role == "move":
+            right += _quiet(money(c.price, digits=c.digits) if c.price is not None else "") + _quiet("" if rest == day else rest)
+        else:
+            right += _quiet(rest)
+    else:
+        right = _quote(c, day)
+    # the call sits beside the ticker as a chip unless it is what the row is about
+    chip = f"&nbsp; {_chip(c.call)}" if c.call and role != "call" else ""
+    under = [esc(short_name(c.name, c.ticker))]
+    if role in ("call", "when", "price"):
+        # the price and its move are context here: one quiet line with the company
+        under += [esc(money(c.price, digits=c.digits)) if c.price is not None and role != "price" else "", _move(c, day)]
+    under.append(esc(c.tag))
+    company, facts = under[0], [x for x in under[1:] if x]
+    under_html = " &middot; ".join(f"<span style='white-space:nowrap'>{x}</span>" for x in facts)
+    if company:
+        # on a phone the company takes its own line, so a wrapped line never ends on a dot
+        dot = "<span class='sbdot'> &middot; </span>" if facts else ""
+        under_html = f"<span class='sbco' style='white-space:nowrap'>{company}</span>{dot}{under_html}"
+    under_html = (f"<div class='sbm' style='font-size:{t.TEXT_XS}px;line-height:1.5;color:{t.MUTED};font-variant-numeric:tabular-nums'>{under_html}</div>"
+                  if under_html else "")
+    strong = role == "line"
+    line = (f"<div class='{'sbi' if strong else 'sbt'}' style='margin-top:3px;font-size:{15 if strong else t.TEXT_SM}px;line-height:1.45;"
+            f"font-weight:{500 if strong else 400};color:{t.INK if strong else t.BODY}'>{said_moves(c.line)}</div>") if c.line else ""
+    return (
+        f"<tr class='sbrow'><td class='sbe' width='50' valign='top' style='{edge}width:50px;padding:{pad} 0'>{_logo(c.ticker, 36)}</td>"
+        f"<td class='sbe' valign='top' style='{edge}padding:{pad} 0'>{_ticker(c, t.TEXT_MD)}{chip}{under_html}{line}</td>"
+        f"<td class='sbe' align='right' valign='top' style='{edge}padding:{pad} 0 {pad} 14px'>{right}</td></tr>"
+    )
+
+
+def _lead_html(c: Card) -> str:
+    """The email's lead stock: who it is and its quiet price, its figure at full size, the chart of the stretch the
+    figure describes, the one line, and our call."""
+    role = c.role()
+    words, color, cls, rest = _lead_words(c)
+    name = short_name(c.name, c.ticker, limit=30)
+    title = (
+        f"<div>{_ticker(c, 17)}</div>"
+        + (f"<div class='sbm' style='font-size:{t.TEXT_SM}px;line-height:1.4;color:{t.MUTED}'>{esc(name)}</div>" if name else "")
+    )
+    if role == "move":
+        quote = (f"<div class='sbi' style='font-size:17px;line-height:1.3;font-weight:500;color:{t.INK};font-variant-numeric:tabular-nums;"
+                 f"white-space:nowrap'>{esc(money(c.price, digits=c.digits))}</div>") if c.price is not None else ""
+    elif role == "price":
+        quote = ""
+    else:
+        quote = _quote(c)
+    parts = [
+        "<table role='presentation' width='100%' cellpadding='0' cellspacing='0'><tr>"
+        f"<td width='54' valign='middle' style='width:54px'>{_logo(c.ticker, 42)}</td><td valign='middle'>{title}</td>"
+        f"<td align='right' valign='middle' style='padding-left:12px'>{quote}</td></tr></table>"
+    ]
+    if words:
+        size = 46 if role in ("move", "price") else 34
+        # under the figure: what it covers and how unusual it is, or the move beside a price
+        if role == "price" and c.move is not None:
+            sub = f"{figure(pct(c.move), c.move, size=15)} {esc(c.period)}"
+        else:
+            sub = esc(", ".join(x for x in (rest, c.tag) if x))
+        parts.append(
+            f"<div class='{cls} sbfig' style='margin:18px 0 0;font-size:{size}px;line-height:1.05;font-weight:600;letter-spacing:-0.045em;"
+            f"color:{color};font-variant-numeric:tabular-nums'>{esc(words)}</div>"
+            + (f"<div class='sbm' style='margin:6px 0 0;font-size:15px;line-height:1.4;color:{t.MUTED}'>{sub}</div>" if sub else "")
+        )
+    if c.trend is not None:
+        parts.append(_trend_html(c.trend, c.move))
+    if c.line:
+        size = 20 if role == "line" else 17
+        parts.append(f"<div class='sbi' style='margin:16px 0 0;font-size:{size}px;line-height:1.4;font-weight:500;letter-spacing:-0.01em;color:{t.INK}'>{said_moves(c.line)}</div>")
+    if c.call and role != "call":
+        word, level = _split_call(c.call)
+        call_color, call_cls = _call_tone(word)
+        parts.append(
+            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:18px 0 0'><tr>"
+            f"<td class='sbm sbe' style='border-top:1px solid {t.DIVIDER};padding:14px 0 0;font-size:15px;line-height:1.4;color:{t.MUTED}'>Our call</td>"
+            f"<td class='{call_cls} sbe' align='right' style='border-top:1px solid {t.DIVIDER};padding:14px 0 0;font-size:15px;line-height:1.4;font-weight:600;color:{call_color}'>"
+            f"{esc(word)}" + (f"<span class='sbm' style='font-weight:400;color:{t.MUTED}'> {esc(level)}</span>" if level else "") + "</td></tr></table>"
+        )
     return (
         "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' class='sbc' "
-        f"style='margin:0 0 8px;border:1px solid {t.BORDER};border-radius:{t.RADIUS}px;background:{t.CARD}'>"
-        f"<tr><td style='padding:{pad}'>{inner}</td></tr></table>"
+        f"style='margin:6px 0 0;border:1px solid {t.BORDER};border-radius:{t.RADIUS}px;border-collapse:separate;background:{t.CARD}'>"
+        f"<tr><td class='sblead' style='padding:20px 22px 20px'>{''.join(parts)}</td></tr></table>"
     )
 
 
-def _grid(cells: list[str], *, cols: int, margin: str = "0", pad: str = "12px 14px") -> str:
-    """Cells side by side in rows of ``cols``. Each cell is itself the card (border and background on the
-    td), so cards in a row always share one height. A short last row keeps its cell widths: no card is
-    stretched over a row. On phones cards stack one per row (`.sbcol`) and the gutters (`.sbgap`) go away.
-    """
-    cols = max(1, cols)
-    bg, cls = t.CARD, "sbc"
-    border = f"border:1px solid {t.BORDER};"
-    gap = t.COL_GAP
-    span_total = cols * 2 - 1  # cards plus the gutters between them
-    gap_td = f"<td class='sbgap' width='{gap}' style='width:{gap}px;font-size:0;line-height:0'>&nbsp;</td>"
-    rows = []
-    for start in range(0, len(cells), cols):
-        chunk = cells[start:start + cols]
-        tds = []
-        for j, cell in enumerate(chunk):
-            tds.append(
-                f"<td class='sbcol {cls}' width='{round(100 / cols)}%' valign='top' bgcolor='{bg}' "
-                f"style='{border}border-radius:{t.RADIUS}px;background:{bg};padding:{pad}'>{cell}</td>"
-            )
-            if j < cols - 1:
-                tds.append(gap_td)
-        for k in range(len(chunk), cols):
-            tds.append(f"<td class='sbgap' width='{round(100 / cols)}%' style='font-size:0'>&nbsp;</td>")
-            if k < cols - 1:
-                tds.append(gap_td)
-        if rows:
-            rows.append(f"<tr class='sbgap'><td colspan='{span_total}' height='{gap}' style='height:{gap}px;font-size:0;line-height:0'>&nbsp;</td></tr>")
-        rows.append(f"<tr>{''.join(tds)}</tr>")
+TREND_HEIGHT = 72
+
+
+def _trend_html(tr: Trend, move: float | None) -> str:
+    """The closes as a stepped line over a soft fill, one table cell per session, so it draws in every client with no
+    image to load. Each step's riser joins it to the close before. The stretch the figure covers is in its colour."""
+    low, high = min(tr.closes), max(tr.closes)
+    heights = [6 + round((c - low) / (high - low) * (TREND_HEIGHT - 8)) for c in tr.closes]
+    marked = len(heights) - tr.mark
+    shown = round(move or 0, 1)  # a move that prints as 0.0% is neither
+    cells = []
+    for i in range(1, len(heights)):
+        a, b = heights[i - 1], heights[i]
+        top = max(a, b, min(a, b) + 2)
+        stroke = max(2, abs(a - b))
+        fill = top - stroke
+        if i >= marked and shown:
+            line, wash, lc, wc = (t.LINE_UP, t.UP_WASH, "sblu", "sbpu") if shown > 0 else (t.LINE_DOWN, t.DOWN_WASH, "sbld", "sbpd")
+        else:
+            line, wash, lc, wc = t.LINE, t.WELL, "sbln", "sbw"
+        cells.append(
+            f"<td valign='bottom'><div class='{lc}' style='height:{stroke}px;line-height:{stroke}px;background:{line};font-size:0;mso-line-height-rule:exactly'>&nbsp;</div>"
+            f"<div class='{wc}' style='height:{fill}px;line-height:{fill}px;background:{wash};font-size:0;mso-line-height-rule:exactly'>&nbsp;</div></td>"
+        )
+    label = f"font-size:{t.TEXT_XS}px;line-height:1.4;color:{t.MUTED}"
     return (
-        f"<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:{margin};table-layout:fixed;"
-        f"border-collapse:separate'>{''.join(rows)}</table>"
+        f"<table role='img' aria-label='Price from {esc(tr.start)} to {esc(tr.end.lower() if tr.end in ('Today', 'Yesterday') else tr.end)}' width='100%' cellpadding='0' cellspacing='0' "
+        f"style='margin:16px 0 0;table-layout:fixed;font-size:0;line-height:0;mso-line-height-rule:exactly'><tr>{''.join(cells)}</tr></table>"
+        "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:6px 0 0'><tr>"
+        f"<td class='sbm' style='{label}'>{esc(tr.start)}</td><td class='sbm' align='right' style='{label}'>{esc(tr.end)}</td></tr></table>"
     )
-
-
-def _pill(label: str) -> str:
-    base = label.split("→")[-1].strip().split(" under ")[0].split(" over ")[0]
-    bg, fg, cls = {
-        BUY: (t.UP_WASH, t.UP, "sbpu"),
-        SELL: (t.CAUTION_WASH, t.CAUTION, "sbpc"),
-    }.get(base, (t.WELL, t.BODY, "sbpk"))
-    return (
-        f"<span class='{cls}' style='display:inline-block;padding:3px 9px;border-radius:999px;background:{bg};color:{fg};"
-        f"font-size:{t.TEXT_XS}px;font-weight:700;line-height:1.35;white-space:nowrap'>{esc(label)}</span>"
-    )
-
-
-def _move_html(value: float | None, period: str) -> str:
-    """"−2.3% yesterday": the move and the period it covers, kept together on one line."""
-    if value is None:
-        return ""
-    label = f"<span class='sbm' style='font-weight:400;color:{t.MUTED}'>&nbsp;{esc(period)}</span>" if period else ""
-    return (f"<span class='{_tone_class(value)}' style='display:inline-block;margin-right:10px;font-size:{t.TEXT_XS}px;font-weight:600;"
-            f"color:{tone_color(value)};font-variant-numeric:tabular-nums;white-space:nowrap'>{esc(pct(value))}{label}</span>")
-
-
-def _card_html(c: Card) -> str:
-    """Ticker and company on top, then the price with its labelled moves on the line under it, so a card two to a
-    row (about 240px inside) wraps instead of running into its neighbour."""
-    url = stock_url(c.ticker)
-    tick = (
-        f"<a href='{esc(url)}' class='sbi' style='font-size:{t.TEXT_MD}px;font-weight:700;color:{t.INK};text-decoration:none'>{esc(c.ticker)}</a>"
-        if c.link else f"<span class='sbi' style='font-size:{t.TEXT_MD}px;font-weight:700;color:{t.INK}'>{esc(c.ticker)}</span>"
-    )
-    name = short_name(c.name, c.ticker)
-    name_html = (f"<div class='sbm' style='margin-top:1px;font-size:{t.TEXT_XS}px;line-height:1.3;color:{t.MUTED}'>{esc(name)}</div>"
-                 if name else "")
-    price = (f"<span class='sbi' style='display:inline-block;margin-right:10px;font-size:18px;line-height:1.3;font-weight:700;color:{t.INK};"
-             f"font-variant-numeric:tabular-nums;white-space:nowrap'>{esc(money(c.price, digits=c.digits))}</span>") if c.price is not None else ""
-    moves = _move_html(c.move, c.period) + (_move_html(c.second[0], c.second[1]) if c.second else "")
-    head = (
-        "<table role='presentation' width='100%' cellpadding='0' cellspacing='0'><tr>"
-        f"<td width='36' valign='top' style='width:36px;min-width:36px;padding-top:2px'><img src='{esc(logo_src(c.ticker))}' width='28' "
-        f"height='28' alt='{esc(c.ticker)}' style='display:block;width:28px;height:28px;border-radius:14px;background:#ffffff;"
-        f"font-size:{t.TEXT_XS}px' /></td>"
-        f"<td valign='top'>{tick}{name_html}</td></tr></table>"
-    )
-    body = f"<div style='margin-top:6px;line-height:1.5'>{price}{moves}</div>" if price or moves else ""
-    tone = "up" if (c.move or 0) > 0 else "down" if (c.move or 0) < 0 else "flat"
-    chips = " ".join(x for x in (_pill(c.call) if c.call else "", verdict(c.tag, tone) if c.tag else "") if x)
-    if chips:
-        body += f"<div style='margin-top:6px;line-height:1.9'>{chips}</div>"
-    if c.line:
-        body += f"<div class='sbi' style='margin-top:6px;font-size:{t.TEXT_SM}px;line-height:1.45;font-weight:600;color:{t.INK}'>{esc(c.line)}</div>"
-    return head + body
 
 
 def short_name(name: str, ticker: str = "", limit: int = 24) -> str:
@@ -884,8 +1121,8 @@ _DARK_CSS = f"""
   @media (prefers-color-scheme: dark) {{
     .sbp, .sbp-bg {{ background:{t.D_PAGE} !important; }}
     .sbc {{ background:{t.D_CARD} !important; border-color:{t.D_BORDER} !important; }}
-    .sbc td {{ border-color:{t.D_BORDER} !important; }}
-    .sbmark {{ background:{t.PAGE} !important; }}
+    .sbe, .sbo {{ border-color:{t.D_BORDER} !important; }}
+    .sbmark {{ background:{t.D_INK} !important; }}
     .sbw {{ background:{t.D_WELL} !important; }}
     .sbi {{ color:{t.D_INK} !important; }}
     .sbt {{ color:{t.D_BODY} !important; }}
@@ -894,9 +1131,15 @@ _DARK_CSS = f"""
     .sbu {{ color:{t.D_UP} !important; }}
     .sbd {{ color:{t.D_DOWN} !important; }}
     .sbl {{ background:{t.D_BORDER} !important; }}
+    .sba {{ background:{t.D_ACTION} !important; }}
+    .sbaf {{ color:{t.D_ACTION_FG} !important; }}
+    .sbln {{ background:{t.D_LINE} !important; }}
+    .sblu {{ background:{t.D_LINE_UP} !important; }}
+    .sbld {{ background:{t.D_LINE_DOWN} !important; }}
     .sbpu {{ background:{t.D_UP_WASH} !important; color:{t.D_UP} !important; }}
-    .sbpc {{ background:{t.D_CAUTION_WASH} !important; color:{t.D_CAUTION} !important; }}
     .sbpd {{ background:{t.D_DOWN_WASH} !important; color:{t.D_DOWN} !important; }}
+    .sbou {{ border-color:{t.D_UP_WASH} !important; }}
+    .sbod {{ border-color:{t.D_DOWN_WASH} !important; }}
     .sbpk {{ background:{t.D_WELL} !important; color:{t.D_BODY} !important; }}
   }}"""
 
@@ -938,14 +1181,14 @@ def render(
     footer_html = (
         f"<p class='sbm' style='{small}'>{esc(reason)} "
         f"{settings_html}<a class='sbm' href='{esc(unsub)}' style='color:{t.MUTED};text-decoration:underline'>Stop {esc(label)}</a></p>"
-        f"<p class='sbm' style='{small}'>Research to help you decide, not investment advice. stocksbrew &middot; "
+        f"<p class='sbm' style='{small}'>Research to help you decide, not investment advice.<br />stocksbrew &middot; "
         f"<a class='sbm' href='mailto:{esc(CONTACT_EMAIL)}' style='color:{t.MUTED};text-decoration:underline'>{esc(CONTACT_EMAIL)}</a>"
         + (f" &middot; {esc(POSTAL_ADDRESS)}" if POSTAL_ADDRESS else "")
         + "</p>"
     )
     mark = f"{APP_URL}/email/mark.png"
     date_html = (
-        f"<td align='right' valign='middle' class='sbm' style='font-family:{t.FONT};font-size:{t.TEXT_XS}px;color:{t.MUTED};white-space:nowrap'>{esc(dateline)}</td>"
+        f"<td align='right' valign='middle' class='sbm sbe' style='padding:0 0 18px;border-bottom:1px solid {t.DIVIDER};font-family:{t.FONT};font-size:{t.TEXT_XS}px;color:{t.MUTED};white-space:nowrap'>{esc(dateline)}</td>"
         if dateline else ""
     )
     page = f"""<!doctype html>
@@ -956,42 +1199,44 @@ def render(
 <meta name="color-scheme" content="light dark" />
 <meta name="supported-color-schemes" content="light dark" />
 <title>{esc(subject)}</title>
+<!--[if mso]><style>* {{ font-family:Arial,sans-serif !important; }}</style><![endif]-->
+<style>
+  @font-face {{ font-family:Geist; src:url({APP_URL}{t.FONT_FILE}) format('woff2'); font-weight:100 900; font-style:normal; }}
+</style>
 <style>
   body {{ margin:0; padding:0; -webkit-text-size-adjust:100%; }}
   a {{ color:{t.COPPER}; }}
   @media only screen and (max-width:620px) {{
-    .sb-outer {{ padding:0 !important; }}
-    .sb-card {{ border-radius:0 !important; border-left:0 !important; border-right:0 !important; }}
-    .sb-pad {{ padding:22px 16px !important; }}
-    .sb-head, .sb-foot {{ padding-left:16px !important; padding-right:16px !important; }}
-    .sbcol {{ display:block !important; width:100% !important; box-sizing:border-box; margin:0 0 10px !important; }}
-    .sbgap {{ display:none !important; }}
-    .sbh2, .sbaside {{ display:block !important; width:100% !important; text-align:left !important; }}
-    .sbaside {{ padding:2px 0 0 !important; }}
+    .sb-pad {{ padding-left:20px !important; padding-right:20px !important; }}
+    .sbh1 {{ font-size:27px !important; }}
+    .sblead {{ padding:18px 18px !important; }}
+    .sbbtn {{ width:100% !important; }}
+    .sbh2 {{ font-size:17px !important; }}
+    .sbco {{ display:block !important; }}
+    .sbdot {{ display:none !important; }}
+    .sbday {{ font-size:14px !important; }}
   }}{_DARK_CSS}
 </style>
 </head>
 <body class="sbp" style="margin:0;padding:0;background:{t.PAGE};font-family:{t.FONT};color:{t.BODY}">
 <div style="display:none;font-size:0;line-height:0;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;color:{t.PAGE}">{esc(preheader)}{PREHEADER_PAD}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="sbp-bg" bgcolor="{t.PAGE}" style="background:{t.PAGE}">
-<tr><td class="sb-outer" align="center" style="padding:24px 12px">
+<tr><td align="center" style="padding:0">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:{t.WIDTH}px">
-    <tr><td class="sb-head" style="padding:0 4px 14px">
+    <tr><td class="sb-pad" style="padding:22px 24px 0">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-        <td valign="middle"><a href="{esc(app_url('/'))}" style="text-decoration:none">
+        <td class="sbe" valign="middle" style="padding:0 0 18px;border-bottom:1px solid {t.DIVIDER}"><a href="{esc(app_url('/'))}" style="text-decoration:none">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
           <td width="32" valign="middle"><img class="sbmark" src="{esc(mark)}" width="22" height="22" alt="" style="display:block;width:22px;height:22px;padding:2px;border-radius:7px" /></td>
-          <td valign="middle" class="sbi" style="font-family:{t.FONT};font-size:18px;font-weight:700;letter-spacing:-0.02em;color:{t.INK}">stocksbrew</td>
+          <td valign="middle" class="sbi" style="font-family:{t.FONT};font-size:18px;font-weight:600;letter-spacing:-0.03em;color:{t.INK}">stocksbrew</td>
         </tr></table></a></td>
         {date_html}
       </tr></table>
     </td></tr>
-    <tr><td class="sb-card sbc" bgcolor="{t.CARD}" style="background:{t.CARD};border:1px solid {t.BORDER};border-radius:{t.RADIUS + 4}px">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-        <td class="sb-pad" style="padding:28px 28px 28px;font-family:{t.FONT}">{doc.html_body()}</td>
-      </tr></table>
+    <tr><td class="sb-pad" style="padding:28px 24px 34px;font-family:{t.FONT}">{doc.html_body()}</td></tr>
+    <tr><td class="sb-pad" style="padding:0 24px 28px;font-family:{t.FONT}">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="sbe" style="border-top:1px solid {t.DIVIDER};padding:18px 0 0">{footer_html}</td></tr></table>
     </td></tr>
-    <tr><td class="sb-foot" style="padding:18px 4px 8px;font-family:{t.FONT}">{footer_html}</td></tr>
   </table>
 </td></tr>
 </table>

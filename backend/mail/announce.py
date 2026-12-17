@@ -64,8 +64,8 @@ def _hours_table() -> tuple[str, str]:
         weight = 700 if index == 0 else 600
         rows.append(
             "<tr>"
-            f"<td class='sbi' valign='top' style='{top}padding:9px 12px 9px 0;font-size:{t.TEXT_SM}px;font-weight:{weight};color:{t.INK};white-space:nowrap'>{kit.esc(name)}</td>"
-            f"<td class='sbt' valign='top' style='{top}padding:9px 0;font-size:{t.TEXT_SM}px;line-height:1.45;color:{t.BODY}'>{kit.esc(when)}</td>"
+            f"<td class='sbi sbe' valign='top' style='{top}padding:9px 12px 9px 0;font-size:{t.TEXT_SM}px;font-weight:{weight};color:{t.INK};white-space:nowrap'>{kit.esc(name)}</td>"
+            f"<td class='sbt sbe' valign='top' style='{top}padding:9px 0;font-size:{t.TEXT_SM}px;line-height:1.45;color:{t.BODY}'>{kit.esc(when)}</td>"
             "</tr>"
         )
     html_value = f"<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin:0 0 10px'>{''.join(rows)}</table>"

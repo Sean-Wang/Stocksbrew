@@ -26,7 +26,7 @@ _OWN_SMALL = {"a", "an", "and", "of", "the", "for", "in", "on", "inc", "corp", "
               "group", "holdings"}
 # Words the email has met that the web lists don't have yet (Nov 12: "outpaces World's Capacity"). Treated like the
 # web's MIXED_COMMON: lowered unless an unknown capitalised word stands beside them ("World Wrestling Entertainment").
-EMAIL_MIXED_COMMON = {"world"}
+EMAIL_MIXED_COMMON = {"world", "fallen"}
 _TOKEN = re.compile(r"[A-Za-z](?:[A-Za-z]|['’](?=[A-Za-z]))*")
 _TITLED = re.compile(r"^[A-Z][a-z]+(?:['’]s)?$")
 

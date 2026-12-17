@@ -7,8 +7,8 @@ reports earnings today or tomorrow. Headlines ride along as the "why" but
 never trigger a send on their own.
 
 The email opens on its headline and goes straight to the stocks (no summary
-block): a card per stock with its logo, company, price and labelled move, our
-call and one line, then the most meaningful of the rest and the reports coming up.
+block): the lead one large, with its chart, then a row per stock with its figure,
+quiet price, call and one line, the most meaningful of the rest and the reports coming up.
 """
 from __future__ import annotations
 
@@ -60,6 +60,25 @@ def earnings_day(d: date, today: date) -> str:
 def earnings_when(d: date, time: str, today: date) -> str:
     slot = {"bmo": "before the open", "amc": "after the close", "during": "during market hours"}.get(time, "")
     return f"{earnings_day(d, today)} {slot}".strip()
+
+
+def report_when(d: date, time: str, today: date) -> tuple[str, str]:
+    """A report date for a card it leads: ("Tomorrow", "after the close"), ("Thursday", ""), ("Jan 4", "")."""
+    slot = {"bmo": "before the open", "amc": "after the close", "during": "during market hours"}.get(time, "")
+    return kit.cap(kit.day_word(d, today)), slot
+
+
+def same_session(a: Stock, b: Stock) -> bool:
+    """Both moves are from the same day: a move yesterday is not explained by the market this morning."""
+    return bool(a.price_at and b.price_at and a.price_at.astimezone(ET).date() == b.price_at.astimezone(ET).date())
+
+
+def premarket_move(s: Stock, today: date) -> float | None:
+    """This morning's move before the open, or None once the stock has traded today: its own move today is the newer
+    figure then, and the two side by side read as two answers."""
+    if s.price_at is not None and s.price_at.astimezone(ET).date() >= today:
+        return None
+    return s.premarket_pct
 
 
 def session_word(at: datetime | None, today: date) -> str:
@@ -187,7 +206,7 @@ def why_line(stock: Stock, spy: Stock | None = None) -> tuple[str, str]:
         found = first_reason(stock, stock.price_at - timedelta(hours=30), stock.price_at + timedelta(minutes=30), stock.change_pct)
         if found[0]:
             return found
-    if spy and spy.change_pct is not None and abs(spy.change_pct) >= 1 and stock.change_pct is not None \
+    if spy and spy.change_pct is not None and abs(spy.change_pct) >= 1 and stock.change_pct is not None and same_session(stock, spy) \
             and (spy.change_pct > 0) == (stock.change_pct > 0):
         verb = "rose" if spy.change_pct > 0 else "fell"
         return f"The whole market moved: the S&P 500 {verb} {kit.pct(spy.change_pct, signed=False)} the same day.", ""
@@ -276,7 +295,7 @@ def items_for(person: Person, now: datetime, spy: Stock | None = None) -> list[I
             it.meta = f"{times(abs(s.change_pct) / typical)} a normal day for {s.ticker}" if typical else ""
             items.append(it)
             continue
-        pre = s.premarket_pct
+        pre = premarket_move(s, today)
         typical = s.typical_move_pct
         if pre is not None and abs(pre) >= max(PREMARKET_MOVE_PCT, (typical or 0) * BIG_MOVE_TYPICAL_MULT):
             up = pre > 0
@@ -386,17 +405,22 @@ def card_for(i: Item, today: date) -> kit.Card:
         # says it reached that level: its line is what those don't say (owner rule 1, Nov 13), never "Fell 1.8% to
         # $50.77, below its $50.79 buy-more level."
         line, why = i.detail, ""
-    if i.kind == "big_move":
-        # the figure already says how much; the card leads with why, when we know it
-        line, why = (i.detail, "") if i.detail else (i.headline, "")
+    if i.kind in ("big_move", "premarket"):
+        # the figure says how much and the tag how unusual: the line is only ever the reason, when we know it
+        line, why = i.detail, ""
     if i.kind == "call_change":
         # the pill says the change ("Buy more → Keep"), so the card's one line is the named reason
         line, why = i.detail, ""
-    if i.kind in ("level_add", "level_trim", "earnings") and s.premarket_pct is not None and abs(s.premarket_pct) >= 1:
+    when = None
+    if i.kind == "earnings" and s.earnings_date:
+        # the report date leads the card, so its line is only what the date doesn't say
+        when, line = report_when(s.earnings_date, s.earnings_time, today), ""
+    pre = premarket_move(s, today)
+    if i.kind in ("level_add", "level_trim", "earnings") and pre is not None and abs(pre) >= 1:
         # this morning's move is the freshest fact: it takes the card's one line, and the rest waits behind it
-        move = f"{'Up' if s.premarket_pct > 0 else 'Down'} {kit.pct(s.premarket_pct, signed=False)}"
+        move = f"{'Up' if pre > 0 else 'Down'} {kit.pct(pre, signed=False)}"
         line, why = ((f"{move} before the open this morning.", line) if i.kind != "earnings"
-                     else (f"{line} {move} so far this morning.", why))
+                     else (f"{move} so far this morning.", why))
     return kit.Card(
         ticker=s.ticker,
         name=s.name,
@@ -405,11 +429,15 @@ def card_for(i: Item, today: date) -> kit.Card:
         # a pre-market move sits under no price: the last close is yesterday's, and the two would read as one quote
         price=None if i.kind == "premarket" else s.price,
         call=(f"{kit.call_label(s.previous_stance)} → {label}" if i.kind == "call_change" and s.previous_stance
-              else kit.call_pill_text(label, level)),
+              else kit.call_pill_text(label, level, s.price)),
+        when=when,
+        lead="call" if i.kind in ("level_add", "level_trim", "call_change") else "",
+        trend=kit.trend_of(s.dates, s.closes, today, period=period, price=s.price,
+                           price_day=s.price_at.astimezone(ET).date() if s.price_at else None),
         line=line,
         why=why,
         meta=i.meta if i.kind == "earnings" else "",
-        # how unusual the move was, as a verdict beside the call
+        # how unusual the move was
         tag=i.meta.split(" for ")[0] if i.kind in ("big_move", "premarket") and i.meta else "",
         fallback=i.fallback or kit.recent_move(s.closes),
     )
@@ -472,8 +500,12 @@ def build_daily(person: Person, *, now: datetime | None = None, market: dict[str
         dated.add(s.id)
         return kit.Card(**{**c.__dict__, "line": line, "own": True})
 
+    # the stock the headline names is the email's lead, right under it with no section title; the rest are rows (rule 6b)
+    lead = items[0]
+    doc.cards([with_date(card_for(lead, today), lead.stock)], lead=True)
+    unexplained = [i for i in unexplained if i is not lead]
     for kind, title in SECTIONS:
-        group = [i for i in shown if i.kind == kind and i not in unexplained]
+        group = [i for i in shown if i.kind == kind and i is not lead and i not in unexplained]
         if not group:
             continue
         # no source line: each card says how unusual its own move was
@@ -505,8 +537,8 @@ def build_daily(person: Person, *, now: datetime | None = None, market: dict[str
         doc.h2("Earnings coming up")
         doc.cards([kit.Card(ticker=s.ticker, name=s.name, price=s.price, move=s.change_pct,
                             period=session_word(s.price_at, today).removeprefix("on "),
-                            call=kit.call_pill_text(_call(s), kit.call_level(_call(s), s.add_below, s.trim_above)),
-                            line=f"Reports {earnings_when(s.earnings_date, s.earnings_time, today)}.", own=True)
+                            call=kit.call_pill_text(_call(s), kit.call_level(_call(s), s.add_below, s.trim_above), s.price),
+                            when=report_when(s.earnings_date, s.earnings_time, today))
                    for s in coming[:4]])
 
     if no_account:
