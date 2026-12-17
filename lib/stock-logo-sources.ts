@@ -263,7 +263,7 @@ export function resolveLogoUrl(
 /** Part of every logo URL. The tiles are cached as immutable for a year, so a
  * logo the job replaces reaches browsers that already have the old one only
  * when this changes: bump it after a re-run that changed logos on purpose. */
-export const LOGO_VERSION = "2";
+export const LOGO_VERSION = "3";
 
 /** A store key we will ask for: letters and digits, single dots between them
  * (BRK.B), `&` for NSE names like M&M, `^` for index symbols. Same rule as

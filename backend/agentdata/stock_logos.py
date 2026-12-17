@@ -211,6 +211,20 @@ def _luma(rgb: tuple[int, int, int]) -> float:
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
 
 
+# Below this share of visible pixels a tile reads as empty. The thinnest real marks sit around 2%.
+MIN_INK = 0.015
+# Below this, a mark on white is compared with the same mark on dark.
+SPARSE_INK = 0.03
+
+
+def _ink(tile: Any) -> float:
+    """Share of a finished tile's pixels that stand out from its corner colour."""
+    flat = getattr(tile, "get_flattened_data", None)
+    pixels = list(flat() if flat else tile.getdata())
+    corner = pixels[0]
+    return sum(1 for p in pixels if max(abs(a - b) for a, b in zip(p, corner)) > 38) / len(pixels)
+
+
 def make_tile(raw: bytes) -> tuple[bytes, str, str] | None:
     """A 128px square tile from a source image, or None when it is blank or broken.
 
@@ -258,14 +272,25 @@ def make_tile(raw: bytes) -> tuple[bytes, str, str] | None:
         mark = rgba.crop(box)
         inner = int(TILE * 0.76)
         mark.thumbnail((inner, inner), Image.LANCZOS)
-        canvas = Image.new("RGBA", (TILE, TILE), background + (255,))
-        canvas.alpha_composite(mark, ((TILE - mark.width) // 2, (TILE - mark.height) // 2))
-        out = canvas.convert("RGB")
+
+        def place(colour: tuple[int, int, int]) -> Any:
+            canvas = Image.new("RGBA", (TILE, TILE), colour + (255,))
+            canvas.alpha_composite(mark, ((TILE - mark.width) // 2, (TILE - mark.height) // 2))
+            return canvas.convert("RGB")
+
+        out = place(background)
+        # White letters with a few grey or coloured bits (SOXL, PRAX) pass the test above but vanish on white.
+        if not on_dark and _ink(out) < SPARSE_INK:
+            darker = place(DARK_TILE)
+            if _ink(darker) > 2 * _ink(out):
+                tile_kind, out = "dark", darker
+        if _ink(out) < MIN_INK:
+            return None
     else:
         # An opaque image. A single flat colour is a placeholder, not a logo.
         if spread < 0.015:
             return None
-        # A white wordmark flattened onto white leaves a few stray specks (SOXL's Direxion logo, Dec 17): still blank.
+        # A white wordmark flattened onto white leaves a few stray specks: still blank.
         corner_luma = _luma(pixels[0][:3])
         if sum(1 for v in lumas if abs(v - corner_luma) > 0.08) < total * 0.015:
             return None

@@ -184,3 +184,28 @@ def test_a_white_wordmark_flattened_onto_white_is_blank():
     assert sl.make_tile(png(image)) is None
     image.paste((120, 120, 120), (40, 90, 160, 110))
     assert sl.make_tile(png(image)) is not None  # a thin but real mark stays
+
+
+def test_a_white_wordmark_with_grey_specks_on_clear_goes_on_dark():
+    # SOXL's source (Dec 17): white letters and a couple of grey dots on a clear canvas, put on white by the dots
+    image = Image.new("RGBA", (250, 250), (0, 0, 0, 0))
+    image.paste((255, 255, 255, 255), (30, 115, 220, 135))
+    image.paste((120, 120, 120, 255), (120, 118, 132, 130))
+    data, _mime, tile = sl.make_tile(png(image))
+    assert tile == "dark"
+    out = Image.open(io.BytesIO(data)).convert("RGB")
+    assert min(out.getpixel((30, 64))) > 200  # the white letters show
+
+
+def test_a_sparse_dark_mark_stays_on_white():
+    image = Image.new("RGBA", (250, 250), (0, 0, 0, 0))
+    image.paste((20, 30, 90, 255), (20, 121, 230, 129))
+    _data, _mime, tile = sl.make_tile(png(image))
+    assert tile == "white"
+
+
+def test_a_clear_mark_that_shows_on_neither_tile_is_blank():
+    # a hairline bar: solid in the source, two rows of pixels once it fits the tile
+    image = Image.new("RGBA", (440, 10), (0, 0, 0, 0))
+    image.paste((120, 120, 120, 255), (20, 0, 420, 10))
+    assert sl.make_tile(png(image)) is None
