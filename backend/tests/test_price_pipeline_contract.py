@@ -6,6 +6,7 @@ from backend.price_pipeline_contract import (
     PriceFreshnessPolicy,
     is_current_market_timestamp,
     partition_fresh_price_documents,
+    price_moment,
     require_price_batch_coverage,
 )
 
@@ -176,3 +177,16 @@ def test_price_batch_coverage_passes_a_batch_with_nothing_that_could_price() -> 
         minimum_coverage=0.96,
         context="US open price batch",
     ) == 1.0
+
+
+def test_price_moment_is_the_close_of_a_day_only_stamp() -> None:
+    later = datetime(2026, 12, 17, 8, 0, tzinfo=timezone.utc)
+    # A daily bar is labelled midnight UTC, a mutual fund's price with the open: both are that day's 4 PM New York.
+    assert price_moment("2026-12-15T00:00:00+00:00", market="US", now=later) == "2026-12-15T21:00:00+00:00"
+    assert price_moment("2026-12-16T14:30:00+00:00", market="US", mutual_fund=True, now=later) == "2026-12-16T21:00:00+00:00"
+    assert price_moment("2026-07-15T00:00:00+00:00", market="US", now=later) == "2026-07-15T20:00:00+00:00"
+    # A real trade time, a close still ahead and an unreadable stamp stay as they are.
+    assert price_moment("2026-12-16T20:59:00+00:00", market="US", now=later) == "2026-12-16T20:59:00+00:00"
+    midday = datetime(2026, 12, 16, 17, 0, tzinfo=timezone.utc)
+    assert price_moment("2026-12-16T00:00:00+00:00", market="US", now=midday) == "2026-12-16T00:00:00+00:00"
+    assert price_moment("", market="US", now=later) == ""

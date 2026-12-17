@@ -90,6 +90,8 @@ GROUPS: dict[str, list[tuple[str, list[str]]]] = {
         # The strategies run on the series the step above just cached on disk, so a slow price
         # write can time out without costing the strategies their nightly update.
         ("strategies", ["backend.agentdata.backtest_strategies", "--no-price-write"]),
+        # The page price of every stock and fund the price lanes no longer cover, and of the mutual funds.
+        ("left-behind prices", ["backend.scripts.refresh_left_behind_prices"]),
         ("earnings calendar", ["backend.agentdata.earnings_calendar"]),
         # Three years of 8-K earnings release dates and times from EDGAR (about 800 requests, ~2 minutes),
         # read by the reactions step below and the earnings season planner.
@@ -179,6 +181,7 @@ STEP_TIMEOUT_SECONDS: dict[tuple[str, str], int] = {
     # the rest.
     ("after_close", "prices"): 30 * 60,
     ("after_close", "strategies"): 15 * 60,  # [~1 min on cached prices]
+    ("after_close", "left-behind prices"): 10 * 60,  # [~150 symbols in one Yahoo batch]
     ("after_close", "earnings calendar"): 15 * 60,  # [3-4 min]
     ("after_close", "earnings history"): 15 * 60,  # [~2 min]
     ("after_close", "earnings dates"): 10 * 60,  # [~1 min from a laptop, Nov 24: ~950 history reads, 19 Yahoo requests]

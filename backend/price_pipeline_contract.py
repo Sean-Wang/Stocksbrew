@@ -62,6 +62,24 @@ def _parse_utc(value: object) -> datetime | None:
     return parsed.astimezone(timezone.utc)
 
 
+def price_moment(captured_at: object, *, market: str, mutual_fund: bool = False, now: datetime | None = None) -> str:
+    """The moment a price belongs to, for a stamp that only carries its day.
+
+    Yahoo labels a daily bar with midnight UTC, which a page in New York time shows as 7 PM the evening before, and a
+    mutual fund's price with the open. Both are that day's close. Anything else, or a close still ahead, is unchanged.
+    """
+    raw = str(captured_at or "")
+    stamp = _parse_utc(raw)
+    zone = MARKET_TIMEZONES.get(market.upper())
+    if stamp is None or zone is None:
+        return raw
+    if not mutual_fund and (stamp.hour, stamp.minute, stamp.second) != (0, 0, 0):
+        return raw
+    hour, minute = (16, 0) if market.upper() == "US" else (15, 30)
+    close = datetime(stamp.year, stamp.month, stamp.day, hour, minute, tzinfo=zone).astimezone(timezone.utc)
+    return raw if close > (now or datetime.now(timezone.utc)) else close.isoformat()
+
+
 def is_current_market_timestamp(
     value: object,
     *,

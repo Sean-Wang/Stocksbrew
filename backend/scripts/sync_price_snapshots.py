@@ -6,7 +6,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from backend.instrument_universe import list_instruments
-from backend.price_pipeline_contract import LIVE_SESSION_PHASES, _parse_utc, is_current_market_timestamp
+from backend.price_pipeline_contract import LIVE_SESSION_PHASES, _parse_utc, is_current_market_timestamp, price_moment
 from backend.price_utils import has_valid_quote_change, normalize_quote_change
 from backend.providers.yfinance_provider import YFinanceClient
 from backend.storage import TraceMoneyStore
@@ -114,7 +114,10 @@ def sync_price_snapshots(
     merge_market_snapshot: bool = False,
     store: TraceMoneyStore | None = None,
     now: datetime | None = None,
+    not_before: dict[str, str] | None = None,
 ) -> dict:
+    """Fetch, store and publish quotes. ``not_before`` (instrument id -> stored captured_at) is for a catch-up run: it
+    skips a quote that is not from a later day than the stored one, or that has no session before it."""
     store = store or TraceMoneyStore()
     if instrument_ids is not None:
         allowed = {instrument_id.strip().upper() for instrument_id in instrument_ids if instrument_id.strip()}
@@ -179,7 +182,25 @@ def sync_price_snapshots(
                 f"captured_at={quote_payload.get('captured_at') or 'missing'}"
             )
             continue
+        captured_at = quote_payload["captured_at"]
+        if not require_current_session:
+            captured_at = price_moment(
+                captured_at,
+                market=market,
+                mutual_fund=str(instrument.get("fund_kind") or "").lower() == "mutual_fund",
+                now=reference_now,
+            )
+        if not_before is not None:
+            if str(captured_at)[:10] <= str(not_before.get(instrument_id) or "")[:10]:
+                continue
+            # With one daily bar the provider takes that day's open for the previous close (ARKB, Dec 15 2026: +3.7%
+            # on a day it fell 2.3%). The live phases refuse such a row as not today's; the next night has two bars.
+            if len(quote_payload.get("recent_sessions") or []) < 2:
+                print(f"Skipping one-session quote for {instrument_id}: no previous close")
+                continue
         quote = normalize_quote_change(quote_payload["quote"])
+        if quote.get("captured_at"):
+            quote["captured_at"] = captured_at  # the emails read this copy first
         if not has_valid_quote_change(quote):
             invalid_instrument_ids.append(instrument_id)
             print(f"Skipping invalid non-finite quote for {instrument_id}")
@@ -188,7 +209,7 @@ def sync_price_snapshots(
             "instrument_id": instrument_id,
             "market": instrument["market"],
             "ticker": instrument["ticker"],
-            "captured_at": quote_payload["captured_at"],
+            "captured_at": captured_at,
             "session_phase": session_phase,
             "source": "yfinance",
             "currency": quote_payload.get("currency") or instrument.get("currency", "USD"),
@@ -212,7 +233,7 @@ def sync_price_snapshots(
                 "instrument_id": instrument_id,
                 "market": instrument["market"],
                 "ticker": instrument["ticker"],
-                "captured_at": quote_payload["captured_at"],
+                "captured_at": captured_at,
                 "source": "yfinance",
                 "currency": snapshot["currency"],
                 "fundamentals": snapshot["fundamentals"],

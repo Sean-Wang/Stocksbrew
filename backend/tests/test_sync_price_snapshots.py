@@ -118,6 +118,66 @@ class SyncPriceSnapshotsTests(unittest.TestCase):
         self.assertEqual(len(store.saved_rows[0]["recent_sessions"]), 2)
         self.assertEqual(store.fundamental_rows, [])
 
+    def test_a_catch_up_run_takes_only_later_days_and_stamps_the_close(self) -> None:
+        def instrument(ticker: str, **extra) -> dict:
+            return {"instrument_id": f"US_{ticker}", "market": "US", "ticker": ticker, "currency": "USD", **extra}
+
+        def quote(captured_at: str, sessions: int = 2) -> dict:
+            return {
+                "captured_at": captured_at,
+                "currency": "USD",
+                "recent_sessions": [{"date": "2026-12-15"}, {"date": "2026-12-16"}][-sessions:],
+                "quote": {"captured_at": captured_at, "current": 106.0, "previous_close": 100.0, "day_change_abs": 6.0, "day_change_pct": 6.0},
+            }
+
+        instruments = [instrument("TEAM"), instrument("THIN"), instrument("FUND", fund_kind="mutual_fund"), instrument("DEAD"), instrument("NEW"), instrument("ONEBAR")]
+        quotes = {
+            "US_TEAM": quote("2026-12-16T20:59:00+00:00"),
+            "US_THIN": quote("2026-12-16T00:00:00+00:00"),
+            "US_FUND": quote("2026-12-16T14:30:00+00:00"),
+            "US_DEAD": quote("2026-12-04T00:00:00+00:00"),
+            "US_NEW": quote("2026-12-16T20:59:00+00:00"),
+            "US_ONEBAR": quote("2026-12-16T00:00:00+00:00", sessions=1),
+        }
+
+        class FakeClient:
+            def __init__(self, **_kwargs) -> None:
+                pass
+
+            def fetch_quotes(self, _instruments, *, include_fundamentals: bool = True):
+                return quotes
+
+        store = FakeStore()
+        with (
+            patch("backend.scripts.sync_price_snapshots.list_instruments", return_value=instruments),
+            patch("backend.scripts.sync_price_snapshots.YFinanceClient", FakeClient),
+        ):
+            result = sync_price_snapshots(
+                market="US",
+                universe_id="test",
+                session_phase="manual",
+                store=store,
+                now=datetime(2026, 12, 16, 22, 30, tzinfo=timezone.utc),
+                not_before={
+                    "US_TEAM": "2026-11-13T20:59:00+00:00",
+                    "US_THIN": "2026-12-15T20:59:00+00:00",
+                    "US_FUND": "2026-11-14T07:38:00+00:00",
+                    "US_DEAD": "2026-12-04T14:33:00+00:00",
+                },
+            )
+        self.assertEqual(
+            {row["instrument_id"]: row["captured_at"] for row in store.saved_rows},
+            {
+                "US_TEAM": "2026-12-16T20:59:00+00:00",
+                "US_THIN": "2026-12-16T21:00:00+00:00",
+                "US_FUND": "2026-12-16T21:00:00+00:00",
+                "US_NEW": "2026-12-16T20:59:00+00:00",
+            },
+        )
+        self.assertNotIn("US_DEAD", result["instrument_ids"])
+        for row in store.saved_rows:
+            self.assertEqual(row["quote"]["captured_at"], row["captured_at"])
+
     def test_snapshot_recomputes_change_from_current_and_previous_close(self) -> None:
         store = FakeStore()
         instrument = {
