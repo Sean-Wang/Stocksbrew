@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
+from html import unescape
 from typing import Any
 from urllib.request import Request, urlopen
 
@@ -164,20 +165,17 @@ class FinvizQuote:
 def parse_finviz_quote(html: str, ticker: str) -> FinvizQuote:
     quote = FinvizQuote(ticker=ticker)
 
-    table_m = re.search(
-        r'<table[^>]*snapshot-table2[^>]*>(.*?)</table>', html, re.DOTALL
-    )
-    if table_m:
-        cells = re.findall(r"<td[^>]*>(.*?)</td>", table_m.group(1), re.DOTALL)
-        stripped = [re.sub(r"<[^>]+>", "", c).strip() for c in cells]
+    # One table until June 2026, several side by side since: read every one.
+    tables = re.findall(r'<table[^>]*snapshot-table2[^>]*>(.*?)</table>', html, re.DOTALL)
+    for table in tables:
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", table, re.DOTALL)
+        stripped = [unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in cells]
         for i in range(0, len(stripped) - 1, 2):
-            label = stripped[i]
-            raw_value = cells[i + 1]
-            mapping = _FIELD_MAP.get(label)
+            mapping = _FIELD_MAP.get(stripped[i])
             if not mapping:
                 continue
             field_name, kind = mapping
-            parsed = _parse_cell(raw_value, kind)
+            parsed = _parse_cell(cells[i + 1], kind)
             if parsed is not None:
                 quote.metrics[field_name] = parsed
 
