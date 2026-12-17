@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Any
 
 
@@ -10,6 +11,15 @@ VERSION = "v2-shadow-2"
 # entries age better. Deterministic and closes-based; no model input needed.
 EXTENSION_FROM_LOW_PCT = 12.0
 EXTENSION_RUNUP_PCT = 6.0
+
+# The average analyst target is the sell level only while it is within reach. Further than
+# this above the price, the level is one normal three-month move of the stock instead.
+TARGET_REACH = 0.50
+# Once capped, the target has to come back this close before it is used again, so a stock
+# sitting at the limit does not swap levels from one day to the next.
+TARGET_REACH_AGAIN = 0.40
+DEFAULT_TRIM_MOVE = 0.18
+SWING_SESSIONS = 63
 
 
 def _num(value: Any) -> float | None:
@@ -22,6 +32,27 @@ def _num(value: Any) -> float | None:
 
 def _text(value: Any) -> str:
     return " ".join(str(value or "").split()).strip()
+
+
+def quarter_swing(closes: list[float]) -> float | None:
+    """One normal three-month move as a share of price (0.3 = 30%), from daily closes."""
+    recent = [value for value in closes if value and value > 0][-(SWING_SESSIONS + 1):]
+    if len(recent) < 22:
+        return None
+    moves = [math.log(after / before) for before, after in zip(recent, recent[1:])]
+    mean = sum(moves) / len(moves)
+    return math.sqrt(sum((move - mean) ** 2 for move in moves) / (len(moves) - 1)) * math.sqrt(SWING_SESSIONS)
+
+
+def _trim_level(doc: dict[str, Any], current: float, target: float | None, was_capped: bool) -> tuple[float, str]:
+    """The sell level and what it rests on: the analyst target while it is within reach,
+    else one normal three-month move above the price."""
+    if target and target > current * 1.12:
+        if target <= current * (1 + (TARGET_REACH_AGAIN if was_capped else TARGET_REACH)):
+            return target, "target"
+        swing = _num(doc.get("quarter_swing")) or DEFAULT_TRIM_MOVE
+        return current * (1 + max(DEFAULT_TRIM_MOVE, min(TARGET_REACH, swing))), "swing"
+    return current * (1 + DEFAULT_TRIM_MOVE), "default"
 
 
 def _cards(doc: dict[str, Any]) -> dict[str, Any]:
@@ -280,7 +311,10 @@ def _above_current(value: Any, current: float) -> float | None:
     return num if num and num > current else None
 
 
-def _zones(doc: dict[str, Any], current: float, stance: str, execution: str) -> dict[str, float]:
+def _zones(
+    doc: dict[str, Any], current: float, stance: str, execution: str, was_capped: bool = False
+) -> tuple[dict[str, float], str]:
+    """The price levels, and what the sell level rests on ("" when there has been none)."""
     target = _analyst_target(doc)
     support = _support_from_recent_sessions(doc, current)
     options = _options_digest(doc)
@@ -289,6 +323,8 @@ def _zones(doc: dict[str, Any], current: float, stance: str, execution: str) -> 
     call_wall = _above_current(options.get("call_wall_above"), current)
     upper_move = _above_current(options.get("upper_expected_move"), current)
     zones: dict[str, float] = {}
+    # A day without a sell level (avoid, trim) does not forget that the last one was capped.
+    trim_basis = "swing" if was_capped else ""
 
     add_candidates = [value for value in (support, put_wall, lower_move) if value and value < current]
     if add_candidates:
@@ -302,18 +338,17 @@ def _zones(doc: dict[str, Any], current: float, stance: str, execution: str) -> 
 
     # Prefer structured analyst and options levels over invented LLM price zones.
     if stance == "avoid":
-        return zones
+        return zones, trim_basis
 
-    if stance in {"accumulate", "hold"} and target and target > current * 1.12:
-        zones["trim_above"] = round(target, 2)
-        if call_wall and call_wall < target and call_wall >= current * 1.08:
+    if stance in {"accumulate", "hold"}:
+        level, trim_basis = _trim_level(doc, current, target, was_capped)
+        zones["trim_above"] = round(level, 2)
+        if target and target > current * 1.12 and call_wall and current * 1.08 <= call_wall < level:
             zones["near_term_resistance"] = round(call_wall, 2)
-    elif stance in {"accumulate", "hold"}:
-        zones["trim_above"] = round(current * 1.18, 2)
     if upper_move and "near_term_resistance" not in zones and upper_move >= current * 1.05:
         zones["near_term_resistance"] = round(upper_move, 2)
 
-    return zones
+    return zones, trim_basis
 
 
 def _watch_out(stance: str, execution: str) -> str:
@@ -438,7 +473,7 @@ def build_directive_v2(doc: dict[str, Any], previous_v2: dict[str, Any] | None =
         label = "Hold here"
         summary = "Upside and downside look balanced; keep the position but do not force a new add."
 
-    zones = _zones(doc, current, stance, execution)
+    zones, trim_basis = _zones(doc, current, stance, execution, (previous_v2 or {}).get("trim_basis") == "swing")
     risk_reward = "favorable" if score >= 18 else "unfavorable" if score <= -18 else "balanced"
     watch_out = _watch_out(stance, execution)
     prev_label = _text((previous_v2 or {}).get("action", {}).get("label") if isinstance((previous_v2 or {}).get("action"), dict) else "")
@@ -452,6 +487,7 @@ def build_directive_v2(doc: dict[str, Any], previous_v2: dict[str, Any] | None =
         "confidence": confidence,
         "action": {"label": label, "summary": summary},
         "zones": zones,
+        "trim_basis": trim_basis,
         "setup": {
             "valuation": "unclear",
             "quality": "mixed",

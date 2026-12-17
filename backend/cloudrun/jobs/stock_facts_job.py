@@ -158,9 +158,16 @@ def main() -> None:
             "--skip-sector-scrape",
         ],
     ]
+    metrics_failed = False
     for command in commands:
         print({"lane": args.lane, "cmd": " ".join(command)})
-        subprocess.run(command, check=True)
+        if "backend.scripts.sync_stock_metrics" in command:
+            # The other steps still have this week's facts to work with; the job fails at the end.
+            metrics_failed = subprocess.run(command, check=False).returncode != 0
+        else:
+            subprocess.run(command, check=True)
+    if metrics_failed:
+        raise RuntimeError("sync_stock_metrics failed: fundamentals were not refreshed this week")
 
 
 if __name__ == "__main__":

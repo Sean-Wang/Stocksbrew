@@ -134,7 +134,7 @@ export const METHODOLOGY_GUIDES: Guide[] = [
         [
           ["Add below", "The highest of: support from the last few sessions, a put wall below the price, the lower edge of the options-implied move. If none exists and the call is add, 3% below the price."],
           ["Add above", "For a breakout call: a call wall above the price, or 3% above the price."],
-          ["Trim above", "The analyst consensus target when it is more than 12% above the price. Otherwise 18% above the price."],
+          ["Trim above", "The analyst consensus target when it is 12% to 50% above the price. When it is further away, one normal three-month move of that stock above the price, between 18% and 50%. Otherwise 18% above the price."],
           ["Near-term resistance", "A call wall or the upper edge of the options-implied move, when it is meaningfully above the price."],
         ],
       ),

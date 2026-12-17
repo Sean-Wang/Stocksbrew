@@ -215,6 +215,24 @@ def _open_session_item(
     }
 
 
+def _fundamentals_item(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Share of stocks whose fundamentals were really read in the last two weekly runs.
+
+    `captured_at` is the day the job ran, `metrics_as_of` the day the numbers were read.
+    From June to December 2026 the first looked fresh while the second stood still."""
+    ages = [_age_hours(row.get("metrics_as_of")) for row in rows]
+    recent = sum(1 for age in ages if age is not None and age < 24 * 16)
+    share = recent / len(rows) if rows else 0.0
+    return {
+        "name": "stock_fundamentals",
+        "path": "tm_stock_metrics_latest share with a metrics_as_of under 16 days old",
+        "exists": bool(rows),
+        "status": "stale" if share < 0.5 else "aging" if share < 0.75 else "fresh",
+        "recent_count": recent,
+        "collection_count": len(rows),
+    }
+
+
 def build_health(store: TraceMoneyStore, market: str) -> dict[str, Any]:
     market = market.upper()
     active = _get_doc(store, "tm_config/active_universes") or {}
@@ -383,6 +401,12 @@ def build_health(store: TraceMoneyStore, market: str) -> dict[str, Any]:
         stale_hours=24 * 14,
     )
     items["stock_facts"]["collection_count"] = _count_collection(store, "tm_stock_facts")
+
+    if market == "US":
+        items["stock_fundamentals"] = _fundamentals_item(
+            [_serialize(doc.to_dict()) or {} for doc in
+             store.db.collection("tm_stock_metrics_latest").where(filter=FieldFilter("market", "==", market)).stream()]
+        )
 
     latest_watchlist = _first_ordered_doc(store, "tm_watchlist_views", "built_at")
     items["watchlist_views"] = _freshness_item(

@@ -11,7 +11,7 @@ import argparse
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from backend.fundamentals_scraper import fetch_finviz_quotes, fetch_zacks_quote
@@ -68,8 +68,40 @@ def _metric_count(payload: dict[str, Any] | None) -> int:
     return sum(1 for value in metrics.values() if value not in (None, "", "null"))
 
 
+# A full Finviz page gives about 40 numbers. Under this many, the page was not really read.
+RICH_METRIC_COUNT = 12
+# A thin read may borrow from an earlier full one for two missed weekly runs, never longer:
+# in June-December 2026 June's numbers were carried forward every week under the new date.
+MAX_BORROWED_AGE_DAYS = 21
+# With this many tickers or more, half of them thin means the page layout changed.
+MIN_TICKERS_FOR_HEALTH_CHECK = 20
+
+
+def _metrics_as_of(payload: dict[str, Any] | None) -> str:
+    """The day the numbers were really read (YYYY-MM-DD), or "" when a copy does not say."""
+    payload = payload or {}
+    for key in ("metrics_as_of", "restored_from_snapshot_date"):
+        if payload.get(key):
+            return str(payload[key])[:10]
+    if payload.get("sparse_source_metric_count") is not None:
+        return ""
+    return str(payload.get("snapshot_date") or payload.get("captured_at") or "")[:10]
+
+
+def _age_days(day: str, today: str) -> int | None:
+    try:
+        return (date.fromisoformat(today[:10]) - date.fromisoformat(day[:10])).days
+    except ValueError:
+        return None
+
+
 def _merge_sparse_us_snapshot(payload: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
-    if _metric_count(payload) >= 12 or _metric_count(previous) < 12:
+    """Fill a thin read from the last full one while that is recent; the copy keeps its real date."""
+    if _metric_count(payload) >= RICH_METRIC_COUNT:
+        return {**payload, "metrics_as_of": payload.get("snapshot_date")}
+    as_of = _metrics_as_of(previous)
+    age = _age_days(as_of, str(payload.get("snapshot_date") or ""))
+    if _metric_count(previous) < RICH_METRIC_COUNT or age is None or age > MAX_BORROWED_AGE_DAYS:
         return payload
     merged = dict(previous or {})
     merged.update({
@@ -81,20 +113,27 @@ def _merge_sparse_us_snapshot(payload: dict[str, Any], previous: dict[str, Any] 
     merged["zacks_meta"] = {**((previous or {}).get("zacks_meta") or {}), **(payload.get("zacks_meta") or {})}
     merged["source"] = "finviz+zacks+previous-rich-merge"
     merged["sparse_source_metric_count"] = _metric_count(payload)
+    merged["metrics_as_of"] = as_of
     return merged
+
+
+def _check_finviz_read(quotes: dict[str, Any], ticker_count: int) -> None:
+    """Stop before anything is saved when the source's page is no longer being read."""
+    if ticker_count < MIN_TICKERS_FOR_HEALTH_CHECK:
+        return
+    full = sum(1 for quote in quotes.values() if len(quote.metrics) >= RICH_METRIC_COUNT)
+    print(f"Finviz pages read in full: {full}/{ticker_count}")
+    if full < ticker_count / 2:
+        raise RuntimeError(
+            f"Only {full} of {ticker_count} Finviz pages gave {RICH_METRIC_COUNT}+ numbers. The page layout probably "
+            "changed (see parse_finviz_quote). Nothing was saved; the last good numbers stay."
+        )
 
 
 def _latest_rich_stock_metrics_snapshot(store: TraceMoneyStore, instrument_id: str) -> dict[str, Any] | None:
     docs = store.db.collection("tm_stock_metrics_history").document(instrument_id).collection("snapshots").stream()
-    rich: list[tuple[str, dict[str, Any]]] = []
-    for doc in docs:
-        payload = doc.to_dict() or {}
-        if _metric_count(payload) >= 12:
-            rich.append((doc.id, payload))
-    if not rich:
-        return None
-    rich.sort(key=lambda item: item[0], reverse=True)
-    return rich[0][1]
+    rich = [payload for doc in docs if _metric_count(payload := doc.to_dict() or {}) >= RICH_METRIC_COUNT]
+    return max(rich, key=_metrics_as_of, default=None)
 
 
 def _sync_us(args: argparse.Namespace) -> None:
@@ -129,6 +168,7 @@ def _sync_us(args: argparse.Namespace) -> None:
         f"Finviz fetch complete: {len(quotes)}/{len(tickers)} tickers "
         f"in {time.time() - finviz_started:.1f}s"
     )
+    _check_finviz_read(quotes, len(tickers))
 
     def build_payload(ticker: str, quote: Any) -> dict[str, Any] | None:
         instrument = ticker_to_instrument.get(ticker)
@@ -216,7 +256,8 @@ def _sync_us(args: argparse.Namespace) -> None:
     for payload in payloads:
         if not payload:
             continue
-        previous = _latest_rich_stock_metrics_snapshot(store, payload["instrument_id"])
+        thin = _metric_count(payload) < RICH_METRIC_COUNT
+        previous = _latest_rich_stock_metrics_snapshot(store, payload["instrument_id"]) if thin else None
         payload = _merge_sparse_us_snapshot(payload, previous)
         store.save_stock_metrics_snapshot(payload["instrument_id"], snapshot_date, payload)
         saved += 1

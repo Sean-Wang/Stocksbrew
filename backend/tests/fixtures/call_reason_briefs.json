@@ -516,7 +516,7 @@
    "stance": "hold",
    "zones": {
     "accumulate_below": 33.66,
-    "trim_above": 87.82
+    "trim_above": 39.72
    }
   },
   "name": "AST SpaceMobile, Inc.",
@@ -2118,7 +2118,7 @@
    "stance": "hold",
    "zones": {
     "accumulate_below": 690.0,
-    "trim_above": 1489.02
+    "trim_above": 855.33
    }
   },
   "name": "Micron Technology, Inc.",
@@ -2381,7 +2381,7 @@
    "execution": "now",
    "stance": "hold",
    "zones": {
-    "trim_above": 310.62
+    "trim_above": 199.17
    }
   },
   "name": "NVIDIA Corporation",

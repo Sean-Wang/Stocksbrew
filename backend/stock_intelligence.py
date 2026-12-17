@@ -21,7 +21,7 @@ from backend import call_stability
 from backend.agentdata.analyst_firms import firm_is_subject
 from backend.brief_lead import BODY_LEAD_PROMPT_RULES, fix_coverage_lead
 from backend.call_reason import attach_call_reason, coerce_model_reasons, validated_model_reasons
-from backend.directive_v2 import build_directive_v2
+from backend.directive_v2 import build_directive_v2, quarter_swing
 from backend.evidence_history import (
     build_daily_evidence_snapshots,
     merge_evidence_history_for_storage,
@@ -1513,6 +1513,7 @@ def build_no_news_intelligence_doc(
         "current_price": current_price,
         "fundamentals": _summarize_intel_pro(intel_pro_doc),
         "price_context": _summarize_price_context(latest_price_doc, technical_doc, history_points),
+        "quarter_swing": quarter_swing(call_stability.price_series(history_points, now_utc.date().isoformat())[1]),
         "news_digest": {},
         "anomaly_digest": _build_anomaly_digest(anomaly_doc),
         "overall_label": "neutral",
@@ -4383,6 +4384,7 @@ def build_stock_intelligence_docs(
             "visual_cards": visual_cards,
             "current_price": current_price,
             "analyst_target": analyst_target,
+            "quarter_swing": quarter_swing(call_stability.price_series(history_points, now_utc.date().isoformat())[1]),
             "fundamentals": fundamentals_block,
             "price_context": price_context,
             "news_digest": _build_news_digest(

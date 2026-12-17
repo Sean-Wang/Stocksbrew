@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from backend.directive_v2 import build_directive_v2
+from backend.directive_v2 import build_directive_v2, quarter_swing
 
 
 class DirectiveV2Test(unittest.TestCase):
@@ -57,7 +57,7 @@ class DirectiveV2Test(unittest.TestCase):
     def test_analyst_target_sets_the_trim_zone(self) -> None:
         doc = {
             "current_price": 352.83,
-            "analyst_target": 559.02,
+            "analyst_target": 509.02,
             "overall_label": "mixed",
             "overall_score": 59,
             "setup_state": "accumulation",
@@ -83,7 +83,36 @@ class DirectiveV2Test(unittest.TestCase):
 
         out = build_directive_v2(doc)
 
-        self.assertEqual(out["zones"]["trim_above"], 559.02)
+        self.assertEqual(out["zones"]["trim_above"], 509.02)
+
+    def _hold(self, target: float, *, swing: float | None = 0.3, previous: dict | None = None) -> dict:
+        doc = {"current_price": 100, "overall_label": "neutral", "overall_score": 50, "analyst_target": target}
+        if swing is not None:
+            doc["quarter_swing"] = swing
+        return build_directive_v2(doc, previous_v2=previous)
+
+    def test_a_far_away_target_is_not_the_sell_level(self) -> None:
+        # ASTS, Dec 2026: "Sell some over $87.82" with the stock at $25.69
+        self.assertEqual(self._hold(150)["zones"]["trim_above"], 150)
+        self.assertEqual(self._hold(151)["zones"]["trim_above"], 130)  # one normal three-month move
+        self.assertEqual(self._hold(300, swing=0.9)["zones"]["trim_above"], 150)  # never past the reach itself
+        self.assertEqual(self._hold(300, swing=0.05)["zones"]["trim_above"], 118)
+        self.assertEqual(self._hold(300, swing=None)["zones"]["trim_above"], 118)
+
+    def test_a_capped_level_does_not_flip_back_at_the_limit(self) -> None:
+        capped = self._hold(151)
+        self.assertEqual(self._hold(149, previous=capped)["zones"]["trim_above"], 130)
+        self.assertEqual(self._hold(139, previous=capped)["zones"]["trim_above"], 139)
+        # a day with no sell level in between does not forget it
+        avoid = build_directive_v2({"current_price": 100, "overall_label": "bearish", "overall_score": 20}, previous_v2=capped)
+        self.assertNotIn("trim_above", avoid["zones"])
+        self.assertEqual(self._hold(149, previous=avoid)["zones"]["trim_above"], 130)
+
+    def test_quarter_swing_needs_a_month_of_prices(self) -> None:
+        self.assertIsNone(quarter_swing([100.0] * 10))
+        self.assertEqual(quarter_swing([100.0] * 64), 0)
+        steps = [100.0 * (1.02 if i % 2 else 1.0) for i in range(64)]
+        self.assertAlmostEqual(quarter_swing(steps) or 0, 0.0198 * 63 ** 0.5, places=2)
 
     def test_negative_anomaly_and_hard_news_lower_the_call(self) -> None:
         base = {
