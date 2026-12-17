@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type * as React from "react";
 
-import { Delta, Empty, FOCUS, NUM, Ticker, fmtMoney } from "@/components/oa/kit";
+import { Empty, FOCUS, Ticker } from "@/components/oa/kit";
 import { SECTION_TITLE } from "@/components/markets/open-panel";
 import { HeadlineLine, RowTone } from "@/components/wire/news-read";
+import { NEWS_TICKER, StockNews, sharedPriceDay } from "@/components/wire/stock-news";
 import { ToneColumns } from "@/components/wire/tone-columns";
 import { COMPANY_PAGE, type CompanyGroup } from "@/lib/wire-companies";
 import { cardHeadline, splitByTone, totalOf } from "@/lib/wire-read";
@@ -18,50 +19,24 @@ import { WIRE_PAGE_SIZE, wireHref, type WireFilters } from "@/lib/wire-shared";
  * scrolling inside (owner, Nov 12). Past what is loaded, the same button becomes "More companies".
  */
 
-function CompanyCard({ group, filters }: { group: CompanyGroup; filters: WireFilters }) {
+/** `day`: the quote's day, unless the group heading already says it. */
+function CompanyCard({ group, day, filters }: { group: CompanyGroup; day?: string | null; filters: WireFilters }) {
   // One headline per card, at most 15 words (owner rule 8); the card itself opens the rest.
   const lead = cardHeadline(group.items, group.name ?? "");
   return (
     // The whole card opens the company's stories; the stock and each headline keep their own links above it.
     // No "see more" arrow repeated on every card (owner, Nov 11).
     <article className="relative -mx-2 flex min-w-0 flex-col rounded-lg px-2 py-3 transition-colors hover:bg-oa-accent">
-      {/* The move and, only when the news clearly leans, its tone, both on the title row: a separate tone strip on some
-          cards and not others left their neighbours with an empty band at the bottom (owner rule 4). Each piece has its
-          own place (judge90, 390px: ticker, tone and price ran into each other): a narrow card puts the tone under the
-          company and the price's day under the price; from 26rem it is one line. The header is its own size container. */}
-      <header className="[container-type:inline-size]">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 [grid-template-areas:'stock_price'_'tone_day'] [@container(min-width:26rem)]:grid-cols-[minmax(0,1fr)_auto_auto] [@container(min-width:26rem)]:[grid-template-areas:'stock_tone_price']">
-          <Ticker symbol={group.ticker} name={group.name} size={22} atOnce className="relative z-10 min-w-0 [grid-area:stock]" />
-          {/* The company's tone, the same words as its row in Most talked about (rowTone), on every toned card. A card
-              with no tone read sits in "No read yet", where its group header says so once. Under the logo's width on a
-              narrow card, so it reads as the company's. */}
-          {totalOf(group.tones) > 0 ? (
-            <span className="min-w-0 pl-[30px] [grid-area:tone] [@container(min-width:26rem)]:pl-0">
-              <RowTone counts={group.tones} stories={group.count} />
-            </span>
-          ) : null}
-          <span className="flex items-baseline justify-end gap-3 whitespace-nowrap [grid-area:price]">
-            {/* Today's price beside its move (owner rule 4), from the stock's latest quote. */}
-            {group.price != null ? (
-              <span className={`${NUM} text-[14px] text-oa-fg`}>
-                {fmtMoney(group.price)}
-              </span>
-            ) : null}
-            {group.pct !== null ? <Delta value={group.pct} digits={1} className="text-[14px] font-medium" /> : null}
-            {/* An earlier session's price and move say their day after them: "$37.53 −7.7% yesterday" (lib/wire-prices.ts). */}
-            {group.priceDay ? <span className="-ml-1.5 hidden text-[12.5px] text-oa-muted-fg [@container(min-width:26rem)]:inline">{group.priceDay}</span> : null}
-          </span>
-          {group.priceDay ? (
-            <span className="whitespace-nowrap text-right text-[12.5px] leading-[18px] text-oa-muted-fg [grid-area:day] [@container(min-width:26rem)]:hidden">{group.priceDay}</span>
-          ) : null}
-        </div>
-      </header>
-      {/* No footer count: the tone above is the card's one figure (owner rule 5), and the card itself opens the rest. */}
-      {lead ? (
-        <div className="mt-1 flex-1 pl-[30px]">
-          <HeadlineLine item={lead} companyName={group.name ?? ""} className="relative z-10" />
-        </div>
-      ) : null}
+      {/* The same layout as its row in Most talked about. A card with no tone read sits in "No read yet", where its group
+          header says so once, so it gets no tone line. No footer count: the card itself opens the rest. */}
+      <StockNews
+        className="flex-1"
+        stock={<Ticker symbol={group.ticker} name={group.name} size={22} atOnce className={`relative z-10 ${NEWS_TICKER}`} />}
+        tone={totalOf(group.tones) > 0 ? <RowTone counts={group.tones} stories={group.count} /> : null}
+        quote={{ price: group.price, pct: group.pct, day }}
+      >
+        {lead ? <HeadlineLine item={lead} companyName={group.name ?? ""} className="relative z-10" /> : null}
+      </StockNews>
       <Link
         href={wireHref({ ...filters, limit: WIRE_PAGE_SIZE }, { ticker: group.ticker, theme: null })}
         prefetch={false}
@@ -93,9 +68,10 @@ function CompanyColumns({
 }) {
   // Good, mixed or bad, and not read yet; a section where no card has any tone read is one list (ToneColumns).
   const { good, bad, unread } = splitByTone(groups);
+  const priceDay = sharedPriceDay({ good, bad, unread });
   const card = (group: CompanyGroup) => (
     <li key={group.ticker}>
-      <CompanyCard group={group} filters={filters} />
+      <CompanyCard group={group} day={priceDay ? null : group.priceDay} filters={filters} />
     </li>
   );
   return (
@@ -108,6 +84,7 @@ function CompanyColumns({
       cut={4}
       variant="cards"
       label={label}
+      priceDay={priceDay}
       startOpen={startOpen}
       more={more}
     />

@@ -80,6 +80,7 @@ function Head({
   id,
   hidden = false,
   place,
+  priceDay = null,
 }: {
   /** The tone mark; none for the "No read yet" group. */
   side: SideKey | null;
@@ -93,6 +94,8 @@ function Head({
   hidden?: boolean;
   /** Grid placement in the paired rows (`cell`). */
   place?: Cell;
+  /** The day of the group's prices, quiet at the heading's right end over the quotes it dates. */
+  priceDay?: string | null;
 }) {
   // Not the `hidden` attribute: the `flex` class would still show it. A folded group's header is simply left out.
   if (hidden) return null;
@@ -106,10 +109,14 @@ function Head({
         : "pb-2"
       : `mb-2 mt-5 ${place ? "md:my-0" : ""}`;
   return (
-    <h3 id={id} style={place?.style} className={`flex items-center gap-1.5 !text-[15px] font-semibold leading-6 text-oa-muted-fg ${style} ${place?.className ?? ""}`}>
+    <h3 id={id} style={place?.style} className={`flex flex-wrap items-center gap-x-1.5 !text-[15px] font-semibold leading-6 text-oa-muted-fg ${style} ${place?.className ?? ""}`}>
       {side ? <ToneGlyph tone={SIDE[side].tone} decorative /> : null}
       <span className={side ? "text-oa-fg" : ""}>{text}</span>
       {count === null ? <span className="ml-1 font-normal">None today</span> : <span className={`${NUM} text-[13px] font-normal`}>{count}</span>}
+      {/* Side by side, the right column's label is enough to see; the left one stays for screen readers. */}
+      {priceDay && count !== null ? (
+        <span className={`ml-auto whitespace-nowrap text-[12.5px] font-normal ${place && side === "good" ? "md:sr-only" : ""}`}>Prices · {priceDay}</span>
+      ) : null}
     </h3>
   );
 }
@@ -121,6 +128,7 @@ export function ToneColumns({
   cut,
   variant,
   label,
+  priceDay = null,
   ordered = false,
   startOpen = false,
   more = null,
@@ -137,6 +145,8 @@ export function ToneColumns({
   variant: "cards" | "rows";
   /** The section's name, for the single list's accessible name. */
   label: string;
+  /** The one day every price here is from (stock-news.tsx `sharedPriceDay`), said on each group's heading instead of on each item. */
+  priceDay?: string | null;
   /** Ranked lists keep their order semantics (each `<li>` carries its rank as `value`). */
   ordered?: boolean;
   /** Start unfolded (a later page of the same feed, where the reader already asked for more). */
@@ -180,7 +190,7 @@ export function ToneColumns({
   /** A column or group's header: the side's name and its count, or "None today". */
   const sideHead = (side: SideKey, headId: string) => {
     const n = count[side];
-    return <Head id={headId} side={side} text={SIDE[side].label} count={n ? n : null} rows={rows} kind="side" />;
+    return <Head id={headId} side={side} text={SIDE[side].label} count={n ? n : null} rows={rows} kind="side" priceDay={priceDay} />;
   };
 
   let body: React.ReactNode;
@@ -233,7 +243,7 @@ export function ToneColumns({
             const col = index === 0 ? 1 : 2;
             return (
               <section key={side} aria-labelledby={headId} className={`min-w-0 md:contents ${rows && index === 1 ? "border-oa-border max-md:border-t" : ""}`}>
-                <Head id={headId} side={side} text={SIDE[side].label} count={count[side]} rows={rows} kind="side" place={cell(col, 1, rows)} />
+                <Head id={headId} side={side} text={SIDE[side].label} count={count[side]} rows={rows} kind="side" place={cell(col, 1, rows)} priceDay={priceDay} />
                 <List className={`${listClass(rows, "col")} md:contents`}>
                   {seq[side].slice(0, column).map((item, offset) => placed(item, cell(col, offset + 2, rows), !open && offset >= even))}
                 </List>
@@ -243,7 +253,7 @@ export function ToneColumns({
         </div>
         {tail > 0 ? (
           <section aria-labelledby={tailId} hidden={!open}>
-            <Head id={tailId} side={long} text={SIDE[long].more} count={tail} rows={rows} kind="sub" />
+            <Head id={tailId} side={long} text={SIDE[long].more} count={tail} rows={rows} kind="sub" priceDay={priceDay} />
             {run(long, column, count[long], column, "wide")}
           </section>
         ) : null}
@@ -260,7 +270,7 @@ export function ToneColumns({
       <>
         {body}
         <section aria-labelledby={unreadId} hidden={!open}>
-          <Head id={unreadId} side={null} text="No read yet" count={unread.length} rows={rows} kind="sub" />
+          <Head id={unreadId} side={null} text="No read yet" count={unread.length} rows={rows} kind="sub" priceDay={priceDay} />
           <List className={listClass(rows, "wide")}>{unread}</List>
         </section>
       </>

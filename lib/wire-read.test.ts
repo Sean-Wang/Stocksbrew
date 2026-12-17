@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { countTones, leanOf, marketRead, newsThemes, readTheWire, rowTone, splitByTone, stockBuzz, storiesBetween, toneWord, type NewsLabels } from "@/lib/wire-read";
+import { countTones, leanOf, marketRead, newsThemes, readTheWire, rowTone, splitByTone, stockBuzz, storiesBetween, storiesNaming, toneWord, type NewsLabels } from "@/lib/wire-read";
+import { labelFor } from "@/lib/wire-companies";
 import { parseWireFilters, type WireItem } from "@/lib/wire-shared";
 
 const NOW = Date.parse("2026-11-10T16:00:00Z");
@@ -60,6 +61,41 @@ describe("stories", () => {
     expect(leanOf({ positive: 6, negative: 2, neutral: 2 })).toBe("positive");
     expect(leanOf({ positive: 3, negative: 3, neutral: 4 })).toBe("mixed");
     expect(leanOf({ positive: 0, negative: 0, neutral: 0 })).toBeNull();
+  });
+});
+
+describe("storiesNaming", () => {
+  it("gives one stock the same stories and tone as its row in the ranked list", () => {
+    const since = NOW - 24 * H;
+    const wire = [
+      item({ title: "Nvidia falls on probe", tickers: ["NVDA"] }),
+      // The same story from a feed that tagged another stock, and the only copy with a label.
+      item({ title: "Nvidia falls on probe - Reuters", tickers: ["AMD"], hoursAgo: 2 }),
+      item({ title: "Nvidia and AMD gain on orders", tickers: ["NVDA", "AMD"] }),
+      item({ title: "Nvidia opens an office", tickers: ["NVDA"] }),
+      item({ title: "Nvidia fan wins a raffle", tickers: ["NVDA"] }),
+      item({ title: "Nvidia sinks last week", tickers: ["NVDA"], hoursAgo: 30 }),
+      item({ title: "Tesla recalls cars", tickers: ["TSLA"] }),
+    ];
+    const labels: NewsLabels = {
+      [wire[1]!.id]: { tone: "negative", scope: "stock", theme: null },
+      [wire[2]!.id]: { tone: "positive", scope: "stock", theme: null, by: "words", ticker: "AMD" },
+      [wire[4]!.id]: { tone: "positive", scope: "other", theme: null },
+      [wire[5]!.id]: { tone: "negative", scope: "stock", theme: null },
+      [wire[6]!.id]: { tone: "negative", scope: "stock", theme: null },
+    };
+    const narrowed = storiesNaming(wire, "NVDA", since, NOW + 1);
+    expect(narrowed.map((story) => story.id)).toEqual(wire.slice(0, 5).map((story) => story.id));
+
+    const stories = storiesBetween(narrowed, labels, since, NOW + 1).filter((story) => story.tickers.includes("NVDA"));
+    const row = stockBuzz(storiesBetween(wire, labels, since, NOW + 1), { labels, quotes: {}, nowMs: NOW }).find((entry) => entry.ticker === "NVDA")!;
+    expect(countTones(stories, labels, (story) => Boolean(labelFor(labels, story, "NVDA")))).toEqual(row.tones);
+    expect(stories.filter((story) => labels[story.id]?.scope !== "other")).toHaveLength(row.count);
+    expect(row).toMatchObject({ count: 3, tones: { positive: 0, negative: 1, neutral: 0 } });
+  });
+
+  it("is empty when the window has no story about the stock", () => {
+    expect(storiesNaming([item({ tickers: ["TSLA"] }), item({ tickers: ["NVDA"], hoursAgo: 30 })], "NVDA", NOW - 24 * H, NOW + 1)).toEqual([]);
   });
 });
 

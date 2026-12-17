@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-import { Delta, FOCUS, NUM, fmtMoney } from "@/components/oa/kit";
+import { FOCUS, NUM } from "@/components/oa/kit";
 import { Panel } from "@/components/markets/open-panel";
 import { StockLogo } from "@/components/stock-logo";
+import { StockNews, sharedPriceDay } from "@/components/wire/stock-news";
 import { ToneColumns } from "@/components/wire/tone-columns";
 import { newsHeadline } from "@/lib/headline-short";
-import { rowTone, splitByTone, toneLean, toneWord, type StockBuzz, type ToneCounts } from "@/lib/wire-read";
+import { rowTone, splitByTone, toneWord, type StockBuzz, type ToneCounts } from "@/lib/wire-read";
 import { WIRE_PAGE_SIZE, etDay, etTime, wireHref, type WireFilters, type WireItem } from "@/lib/wire-shared";
 
 const ET_WEEKDAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
@@ -14,38 +15,6 @@ const ET_WEEKDAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_Yor
 export function when(iso: string): string {
   const time = etTime(iso);
   return etDay(iso) === etDay(Date.now()) ? time : `${ET_WEEKDAY.format(new Date(iso))} ${time}`;
-}
-
-/**
- * "75% negative" (or "Leans negative" when the side is a clear lean of fewer than half the stories), only when the
- * news clearly leans one way (`toneLean`). Nothing at all otherwise (owner rule 1): "No clear lean" on every card said
- * nothing, many times. `stories` is every story counted, so a share is never of a handful of labelled ones.
- */
-export function leanWords(counts: ToneCounts, stories?: number): string {
-  return toneLean(counts, stories)?.text ?? "";
-}
-
-function leanText(counts: ToneCounts, stories?: number): string {
-  const lean = toneLean(counts, stories);
-  return lean?.side === "positive" ? "text-signal-bullish" : lean?.side === "negative" ? "text-signal-bearish" : "";
-}
-
-/**
- * How the news on something leans, in one figure ("75% negative") or words ("Leans negative"), coloured, with the
- * counts for screen readers. Nothing at all when it does not clearly lean.
- */
-export function ToneBar({ counts, stories, className = "" }: { counts: ToneCounts; stories?: number; className?: string }) {
-  const words = leanWords(counts, stories);
-  if (!words) return null;
-  const label = `${counts.positive} positive, ${counts.negative} negative${stories ? ` of ${stories} ${stories === 1 ? "story" : "stories"}` : `, ${counts.neutral} neutral`}`;
-  return (
-    <span className={`${NUM} inline-flex items-center whitespace-nowrap text-[12.5px] leading-[18px] ${className}`} title={label}>
-      <span className="sr-only">{label}</span>
-      <span aria-hidden="true" className={leanText(counts, stories)}>
-        {words}
-      </span>
-    </span>
-  );
 }
 
 /**
@@ -85,8 +54,10 @@ export function RowTone({ counts, stories }: { counts: ToneCounts; stories: numb
   const word = rowTone(counts, stories);
   const label = `${counts.positive} positive, ${counts.negative} negative, ${counts.neutral} neutral of ${stories} ${stories === 1 ? "story" : "stories"}`;
   const colour = word.side === "positive" ? "text-signal-bullish" : word.side === "negative" ? "text-signal-bearish" : "text-oa-muted-fg";
+  // A called tone carries weight as well as colour; "No clear lean" stays quiet.
+  const weight = word.side === "positive" || word.side === "negative" ? "font-medium" : "";
   return (
-    <span className={`${NUM} inline-flex items-center text-right text-[12.5px] leading-[18px]`} title={label}>
+    <span className={`${NUM} inline-flex items-center text-[12.5px] leading-[18px] ${weight}`} title={label}>
       <span className="sr-only">{label}</span>
       <span aria-hidden="true" className={`whitespace-nowrap ${colour}`}>
         {word.text}
@@ -97,8 +68,8 @@ export function RowTone({ counts, stories }: { counts: ToneCounts; stories: numb
 
 /**
  * The stocks with the most coverage right now, most first (owner, Nov 11: "where info about positive or negative talk
- * and highlight?"). Each row: rank, logo and ticker, the tone of its news (rowTone: "75% negative", "62% neutral", or
- * plainly "No clear lean"), the day's move, and its top story written out underneath. No coverage bars (owner rule 5): the order already
+ * and highlight?"). Each row: rank, logo and ticker, the tone of its news under it (rowTone: "75% negative", "62% neutral", or
+ * plainly "No clear lean"), the quote apart on the right, and its top story written out underneath (StockNews). No coverage bars (owner rule 5): the order already
  * says who is talked about most. Good news sits in the left column and mixed or bad in the right (owner, Nov 12),
  * each keeping its rank number, five a column in view and the rest behind one "Show N more".
  */
@@ -108,56 +79,50 @@ export function TalkedAbout({ rows, filters, className = "" }: { rows: StockBuzz
   // labeller behind), the same "No clear lean" on every row would say nothing many times (owner rule 1).
   const toned = rows.some((row) => toneWord(row.tones, row.count) !== null);
   const rank = new Map(rows.map((row, index) => [row.ticker, index + 1]));
+  const split = splitByTone(rows);
+  const priceDay = sharedPriceDay(split);
   const item = (row: StockBuzz, index: number) => {
     const place = rank.get(row.ticker) ?? 0;
-    const day = row.priceDay ? <span className="text-[12.5px] text-oa-muted-fg">{row.priceDay}</span> : null;
+    const highlight = buzzHighlight(row);
     return (
-      // Each column is its own list, so the item carries its overall rank for screen readers too. The row is its own
-      // size container: its layout follows the column's width, not the window's.
-      <li key={row.ticker} value={place} className="hover:bg-oa-accent [container-type:inline-size]">
-        <Link href={wireHref({ ...filters, limit: WIRE_PAGE_SIZE }, { ticker: row.ticker, theme: null })} prefetch={false} className={`block px-4 py-2 ${FOCUS}`}>
-          {/* Every piece has its own place, so a long ticker, a "68% negative" and a "−16.8%" never run into each
-              other (judge90, 390px): in a narrow column the tone and the price's day go on a second line under the
-              ticker and the price; from 28rem the row is one line, the price and its move lined up in the last column. */}
-          <span
-            className={`grid min-h-6 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 [grid-template-areas:'rank_stock_price'_'._tone_day'] ${
-              toned
-                ? "[@container(min-width:28rem)]:grid-cols-[1.25rem_minmax(0,1fr)_auto_minmax(8.5rem,auto)] [@container(min-width:28rem)]:[grid-template-areas:'rank_stock_tone_price']"
-                : "[@container(min-width:28rem)]:grid-cols-[1.25rem_minmax(0,1fr)_minmax(8.5rem,auto)] [@container(min-width:28rem)]:[grid-template-areas:'rank_stock_price']"
-            }`}
-          >
-            <span className={`${NUM} text-[12.5px] text-oa-muted-fg [grid-area:rank]`}>{place}</span>
-            <span className="flex min-w-0 items-center gap-2 [grid-area:stock]">
-              <StockLogo ticker={row.ticker} size={18} eager={index < 5} atOnce />
-              <span className={`${NUM} text-[14px] font-semibold text-oa-fg`}>{row.ticker}</span>
-            </span>
-            {toned ? (
-              <span className="min-w-0 [grid-area:tone] [@container(min-width:28rem)]:text-right">
-                <RowTone counts={row.tones} stories={row.count} />
+      // Each column is its own list, so the item carries its overall rank for screen readers too.
+      <li key={row.ticker} value={place} className="hover:bg-oa-accent">
+        <Link
+          href={wireHref({ ...filters, limit: WIRE_PAGE_SIZE }, { ticker: row.ticker, theme: null })}
+          prefetch={false}
+          className={`flex items-start gap-x-3 px-4 py-2.5 ${FOCUS}`}
+        >
+          <span className={`${NUM} w-5 shrink-0 text-[12.5px] leading-6 text-oa-muted-fg`}>{place}</span>
+          <StockNews
+            className="flex-1"
+            stock={
+              <span className="flex min-w-0 items-center gap-2">
+                <StockLogo ticker={row.ticker} size={22} eager={index < 5} atOnce />
+                <span className={`${NUM} text-[16px] font-semibold text-oa-fg`}>{row.ticker}</span>
               </span>
-            ) : null}
-            {/* Today's price beside its move (owner rule 4), from the stock's latest quote. */}
-            <span className="flex items-baseline justify-end gap-2 whitespace-nowrap [grid-area:price]">
-              {row.price != null ? (
-                <span className={`${NUM} text-[14px] text-oa-fg`}>
-                  {fmtMoney(row.price)}
-                </span>
-              ) : null}
-              {row.pct !== null ? <Delta value={row.pct} digits={1} className="text-[14px] font-medium" /> : null}
-              {day ? <span className="-ml-1 hidden [@container(min-width:28rem)]:inline">{day}</span> : null}
-            </span>
-            {day ? <span className="whitespace-nowrap text-right leading-[18px] [grid-area:day] [@container(min-width:28rem)]:hidden">{day}</span> : null}
-          </span>
-          {/* The top story, whole and in sentence case, so the row says what the talk is about. */}
-          {row.lead ? <span className="mt-0.5 block text-pretty pl-[2rem] text-[14px] leading-5 text-oa-fg">{buzzHighlight(row)}</span> : null}
+            }
+            tone={toned ? <RowTone counts={row.tones} stories={row.count} /> : null}
+            quote={{ price: row.price, pct: row.pct, day: priceDay ? null : row.priceDay }}
+          >
+            {/* The top story, whole and in sentence case, so the row says what the talk is about. */}
+            {highlight ? <span className="block text-pretty text-[15px] leading-[21px] text-oa-fg">{highlight}</span> : null}
+          </StockNews>
         </Link>
       </li>
     );
   };
-  const { good, bad, unread } = splitByTone(rows);
   return (
     <Panel flush label="Most talked about" className={className}>
-      <ToneColumns good={good.map(item)} bad={bad.map(item)} unread={unread.map(item)} cut={5} variant="rows" label="Most talked about" ordered />
+      <ToneColumns
+        good={split.good.map(item)}
+        bad={split.bad.map(item)}
+        unread={split.unread.map(item)}
+        cut={5}
+        variant="rows"
+        label="Most talked about"
+        priceDay={priceDay}
+        ordered
+      />
     </Panel>
   );
 }

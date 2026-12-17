@@ -1,11 +1,13 @@
 import Link from "next/link";
 
-import { Delta, Empty, FOCUS, NUM, Ticker } from "@/components/oa/kit";
+import { Empty, FOCUS, NUM, Ticker } from "@/components/oa/kit";
 import { Panel } from "@/components/markets/open-panel";
 import { KindIcon, type KindIconName } from "@/components/oa/nav-icon";
 import { StockLogo } from "@/components/stock-logo";
-import { ToneBar, headlineWords, leanWords } from "@/components/wire/news-read";
+import { RowTone, headlineWords } from "@/components/wire/news-read";
+import { NEWS_TICKER, StockNews } from "@/components/wire/stock-news";
 import { WholeRows } from "@/components/wire/whole-rows";
+import { fin, signedPct } from "@/lib/insight-format";
 import type { WireQuote } from "@/lib/wire";
 import type { ToneCounts } from "@/lib/wire-read";
 import {
@@ -112,7 +114,9 @@ export function WireFilterBar({
 
 /* ── Stream ────────────────────────────────────────────────────────────── */
 
-function TickerMove({ ticker, quote, filters }: { ticker: string; quote: WireQuote | undefined; filters: WireFilters }) {
+/** A stock a headline names, with its move in neutral ink. `muted` when the page is already about another stock. */
+function TickerMove({ ticker, quote, filters, muted }: { ticker: string; quote: WireQuote | undefined; filters: WireFilters; muted: boolean }) {
+  const move = quote?.pct;
   return (
     <Link prefetch={false}
       href={wireHref({ ...filters, limit: WIRE_PAGE_SIZE }, { ticker })}
@@ -120,19 +124,21 @@ function TickerMove({ ticker, quote, filters }: { ticker: string; quote: WireQuo
       className={`inline-flex items-baseline gap-1 rounded text-[12.5px] hover:underline max-lg:min-h-8 max-lg:items-center ${FOCUS}`}
     >
       <StockLogo ticker={ticker} size={14} className="mr-0.5 self-center" />
-      <span className={`${NUM} font-medium text-oa-fg`}>{ticker}</span>
-      {quote?.pct != null ? <Delta value={quote.pct} digits={1} className="text-[12.5px]" /> : null}
+      <span className={`${NUM} font-medium ${muted ? "text-oa-muted-fg" : "text-oa-fg"}`}>{ticker}</span>
+      {fin(move) ? <span className={`${NUM} text-oa-muted-fg`}>{signedPct(move, 1)}</span> : null}
     </Link>
   );
 }
 
 /**
  * One headline, one line: time, source, headline, the tickers it names with
- * today's move. A press release is said in a word, because most rows are not one.
+ * their move. A press release is said in a word, because most rows are not one. On one stock's page that stock is left
+ * out of every row: the strip above already names it, with its quote.
  */
 function WireRow({ item, quotes, filters }: { item: WireItem; quotes: Record<string, WireQuote>; filters: WireFilters }) {
-  const shown = item.tickers.slice(0, 3);
-  const extra = item.tickers.length - shown.length;
+  const tickers = item.tickers.filter((ticker) => ticker !== filters.ticker);
+  const shown = tickers.slice(0, 3);
+  const extra = tickers.length - shown.length;
   const kind = item.sourceKind === "official" ? "official release" : item.sourceKind === "press_release" ? "press release" : null;
   return (
     <div data-row="" className="grid grid-cols-[minmax(0,1fr)] gap-x-3 border-b border-oa-border px-4 py-2.5 last:border-b-0 hover:bg-oa-accent lg:grid-cols-[4.25rem_8rem_minmax(0,1fr)_auto] lg:items-baseline lg:py-2">
@@ -154,7 +160,7 @@ function WireRow({ item, quotes, filters }: { item: WireItem; quotes: Record<str
       {shown.length ? (
         <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 max-lg:items-center lg:mt-0 lg:max-w-[17rem] lg:justify-end">
           {shown.map((ticker) => (
-            <TickerMove key={ticker} ticker={ticker} quote={quotes[ticker]} filters={filters} />
+            <TickerMove key={ticker} ticker={ticker} quote={quotes[ticker]} filters={filters} muted={filters.ticker !== null} />
           ))}
           {extra > 0 ? <span className={`${NUM} text-[12.5px] text-oa-muted-fg`}>+{extra}</span> : null}
         </div>
@@ -232,40 +238,48 @@ export function TickerStrip({
   filters,
 }: {
   ticker: string;
-  quote: WireQuote | undefined;
+  /** The stock's latest price, move and day where there is one; else the snapshot's undated move. */
+  quote: (WireQuote & { price?: number | null; priceDay?: string | null }) | undefined;
   count: number;
-  /** How its headlines lean, said once here instead of on every row below. */
+  /** The tone of its headlines, said once here instead of on every row below. */
   tones?: ToneCounts;
   /** How many stories `tones` was counted over, labelled or not. */
   toneStories?: number;
   filters: WireFilters;
 }) {
+  const read = tones ? tones.positive + tones.negative + tones.neutral : 0;
+  // A move with no price is the snapshot's and has no reliable date, so it says what it is and never which day.
+  const day = quote?.priceDay ?? (fin(quote?.price) ? null : "day move");
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-oa-border px-2 py-3 sm:px-0">
-      <Ticker symbol={ticker} name={quote?.name && quote.name !== ticker ? quote.name : null} size={22} />
-      {quote?.pct != null ? (
-        <span className="text-[14px] text-oa-muted-fg">
-          <Delta value={quote.pct} /> today
+    <div className="mb-5 flex flex-wrap items-center gap-x-8 gap-y-2 border-y border-oa-border px-2 py-3 sm:px-0">
+      {/* The same stock, tone and quote layout as the cards this filter came from, held to a card's width on desktop. */}
+      <StockNews
+        className="w-full md:w-[22rem]"
+        stock={<Ticker symbol={ticker} name={quote?.name && quote.name !== ticker ? quote.name : null} size={22} className={NEWS_TICKER} />}
+        tone={
+          // The tone covers the feed's latest 24 hours, so it says so beside the 14-day count.
+          tones && read > 0 ? (
+            <span className="text-[12.5px] text-oa-muted-fg">
+              <RowTone counts={tones} stories={toneStories ?? read} /> <span className="whitespace-nowrap">latest 24h</span>
+            </span>
+          ) : null
+        }
+        quote={{ price: quote?.price, pct: quote?.pct, day, digits: 2 }}
+      />
+      {/* One quiet line: under the stock on a phone, beside it on desktop, the links on the right edge either way. */}
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-4 md:w-auto md:flex-1">
+        <span className={`${NUM} whitespace-nowrap text-[12.5px] text-oa-muted-fg`}>
+          {count} headline{count === 1 ? "" : "s"} in 14 days
         </span>
-      ) : null}
-      <span className={`${NUM} text-[14px] text-oa-muted-fg`}>
-        {count} headline{count === 1 ? "" : "s"} in 14 days
-      </span>
-      {/* The lean is over the last day's stories, so it says "today" beside the 14-day count. */}
-      {tones && leanWords(tones, toneStories) ? (
-        <span className="text-[14px] text-oa-muted-fg">
-          <ToneBar counts={tones} stories={toneStories} className="[&_span]:text-[14px]" /> today
+        <span className="flex items-center gap-3 whitespace-nowrap text-[14px]">
+          <Link prefetch={false} href={`/stock/${encodeURIComponent(ticker)}`} className={`inline-flex min-h-8 items-center rounded font-medium text-oa-primary hover:underline ${FOCUS}`}>
+            Open {ticker}
+          </Link>
+          <Link prefetch={false} href={wireHref({ ...filters, limit: WIRE_PAGE_SIZE }, { ticker: null })} className={`inline-flex min-h-8 items-center rounded text-oa-muted-fg hover:text-oa-fg hover:underline ${FOCUS}`}>
+            Remove filter
+          </Link>
         </span>
-      ) : null}
-      <span className="ml-auto flex items-center gap-3 text-[14px]">
-        <Link prefetch={false} href={`/stock/${encodeURIComponent(ticker)}`} className={`rounded font-medium text-oa-primary hover:underline ${FOCUS}`}>
-          Open {ticker}
-        </Link>
-        <Link prefetch={false} href={wireHref({ ...filters, limit: WIRE_PAGE_SIZE }, { ticker: null })} className={`rounded text-oa-muted-fg hover:text-oa-fg hover:underline ${FOCUS}`}>
-          Remove filter
-        </Link>
-      </span>
+      </div>
     </div>
   );
 }
-

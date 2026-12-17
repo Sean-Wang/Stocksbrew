@@ -14,7 +14,7 @@ import { caseWireHeadlines } from "@/lib/wire-casing";
 import { withHeadlineTones } from "@/lib/wire-headline-tone";
 import { withLivePrices } from "@/lib/wire-prices";
 import { loadLivePrices } from "@/lib/wire-prices-server";
-import { countTones, hasCardHeadline, readTheWire, storiesBetween } from "@/lib/wire-read";
+import { countTones, hasCardHeadline, readTheWire, storiesBetween, storiesNaming } from "@/lib/wire-read";
 import {
   WIRE_TOPICS,
   filterWire,
@@ -61,9 +61,11 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
   const now = Date.now();
 
   const session = await getSessionUser().catch(() => null);
-  const [loaded, tracked] = await Promise.all([
+  const [loaded, tracked, tickerLive] = await Promise.all([
     loadWire({ ticker: filters.ticker, now }),
     session ? getTrackedStocks(session.uid).catch(() => []) : Promise.resolve([] as string[]),
+    // One stock's own latest quote, for the strip above its headlines; no ticker, no read.
+    loadLivePrices(filters.ticker ? [filters.ticker] : []),
   ]);
   // Read by company: the last 24 hours, anchored on the newest headline so a quiet weekend still shows something.
   // Never later than now, so one headline stamped in the future cannot push the window past real news.
@@ -73,17 +75,16 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
   // scraped capitals the shared casing cannot judge alone are lowered where the day's other writing has the word in
   // lower case (lib/wire-casing.ts). Only the last two days' stories, or a filtered stock's or theme's, reach the page.
   const names = Object.fromEntries(Object.entries(loaded.quotes).map(([ticker, quote]) => [ticker, quote.name]));
-  const wire = {
-    ...loaded,
-    items: caseWireHeadlines(loaded.items, names, {
+  const sentenceCased = (items: typeof loaded.items) =>
+    caseWireHeadlines(items, names, {
       // The same wire gives the same words: its newest time, size, first and last story, and the stock it was read for.
       key: [loaded.freshness.newestAt ?? "", loaded.items.length, loaded.items[0]?.id ?? "", loaded.items.at(-1)?.id ?? "", filters.ticker ?? ""].join("|"),
       shown: (item) =>
         (filters.ticker ? item.tickers.includes(filters.ticker) : false) ||
         (filters.theme ? themeKey(loaded.labels[item.id]?.theme ?? "") === themeKey(filters.theme) : false) ||
         Date.parse(item.publishedAt) >= anchor - 48 * 3_600_000,
-    }),
-  };
+    });
+  const wire = { ...loaded, items: sentenceCased(loaded.items) };
   // Tracked ids look like "US_NVDA".
   const mine = new Set(tracked.map((id) => id.replace(/^[A-Z]{2}_/, "").toUpperCase()));
   const mineSet = session && mine.size > 0 ? mine : null;
@@ -147,8 +148,18 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
   const step = Math.max(1, Math.round(effective.limit / WIRE_PAGE_SIZE));
   const shownCompanies = COMPANY_PAGE * step;
   const canShowMore = effective.limit < WIRE_MAX_ROWS;
-  // One stock's lean over the same last day the rest of the page reads, every story counted.
-  const tickerDay = effective.ticker ? storiesBetween(wire.items, labels, since, anchor + 1) : [];
+  // One stock's lean over the last day, counted from the market's headlines as its row on the unfiltered page is, so the
+  // two say the same. The ticker's own read is capped and unordered, so it can miss today's stories: only a fallback.
+  const ticker = effective.ticker;
+  const tickerMarket = ticker ? sentenceCased(storiesNaming(loaded.marketItems, ticker, since, anchor + 1)) : [];
+  const tickerLabels = withHeadlineTones(tickerMarket, labels, { names });
+  const tickerStories = (items: typeof wire.items) =>
+    ticker ? storiesBetween(items, tickerLabels, since, anchor + 1).filter((item) => item.tickers.includes(ticker)) : [];
+  const marketDay = tickerStories(tickerMarket);
+  const tickerDay = marketDay.length ? marketDay : tickerStories(wire.items);
+  // Its price and move as the cards show them: the latest quote with its day, else the snapshot's move alone.
+  const snapshot = ticker ? wire.quotes[ticker] : undefined;
+  const tickerQuote = ticker ? withLivePrices([{ ticker, name: snapshot?.name ?? ticker, pct: snapshot?.pct ?? null }], tickerLive, now)[0] : undefined;
   // Today's price and move on every card and row shown (owner rule 4), from each stock's latest quote, the one the stock
   // page reads, not the wire's snapshot, which can still hold yesterday's move. One batch read, bounded; only the cards
   // the feed shows (your companies, then this page of the rest) and the ranked rows.
@@ -171,7 +182,7 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
       />
       <PageHead
         title="News"
-        inline
+        className="[&>div]:gap-y-3"
         actions={<WireSearch filters={effective} />}
       />
 
@@ -200,10 +211,10 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
       {effective.ticker ? (
         <TickerStrip
           ticker={effective.ticker}
-          quote={wire.quotes[effective.ticker]}
+          quote={tickerQuote}
           count={wire.items.length}
-          tones={countTones(tickerDay, labels, (item) => Boolean(labelFor(labels, item, effective.ticker ?? "")))}
-          toneStories={tickerDay.filter((item) => labels[item.id]?.scope !== "other").length}
+          tones={countTones(tickerDay, tickerLabels, (item) => Boolean(labelFor(tickerLabels, item, effective.ticker ?? "")))}
+          toneStories={tickerDay.filter((item) => tickerLabels[item.id]?.scope !== "other").length}
           filters={effective}
         />
       ) : null}

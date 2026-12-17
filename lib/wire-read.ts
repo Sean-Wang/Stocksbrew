@@ -187,6 +187,20 @@ export function storiesBetween(items: WireItem[], labels: NewsLabels, sinceMs: n
   return [...byKey.values()].sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
 }
 
+/**
+ * The stories in [sinceMs, untilMs) that name `ticker`, with every other copy of the same headline, named or not, so
+ * `storiesBetween` merges them exactly as it does over the whole wire. Lets a one-stock page count that stock's day as
+ * the ranked list does without reading every company's stories.
+ */
+export function storiesNaming(items: WireItem[], ticker: string, sinceMs: number, untilMs: number): WireItem[] {
+  const day = items.filter((item) => {
+    const at = Date.parse(item.publishedAt);
+    return at >= sinceMs && at < untilMs;
+  });
+  const keys = new Set(day.filter((item) => item.tickers.includes(ticker)).map((item) => titleKey(item.title)));
+  return keys.size ? day.filter((item) => keys.has(titleKey(item.title))) : [];
+}
+
 /** Tone counts over labelled stories, leaving out the ones nobody trading US stocks would act on. */
 export function countTones(stories: WireItem[], labels: NewsLabels, keep: (item: WireItem, label: NewsLabel) => boolean = () => true): ToneCounts {
   const counts = emptyCounts();

@@ -208,6 +208,8 @@ export type WireQuote = { pct: number | null; name: string };
 
 export type WireData = {
   items: WireItem[];
+  /** The newest live headlines across the market, whatever `items` was narrowed to; empty when the live store is. */
+  marketItems: WireItem[];
   /** Which store the rows came from. */
   origin: "live" | "legacy" | "none";
   freshness: WireFreshness;
@@ -266,6 +268,7 @@ export async function loadWire(options: { ticker?: string | null; now?: number }
 
   return {
     items: withTone,
+    marketItems: live,
     origin,
     // Freshness is judged on the whole feed, not on one ticker's rows.
     freshness: assessFreshness(live.length ? live : items, now),
