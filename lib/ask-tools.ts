@@ -72,7 +72,7 @@ import {
 } from "@/lib/follow";
 import { resolveInstrumentByTicker } from "@/lib/instrument-resolver";
 import { getMarketsData } from "@/lib/markets";
-import { CLASS_LABEL, assetHref, changeTone, dayChangeLabel, formatChange, formatLevel } from "@/lib/markets-shared";
+import { CLASS_LABEL, assetHref, assetTone, dayChangeLabel, formatChange, formatLevel } from "@/lib/markets-shared";
 import { getPowerTradesCached } from "@/lib/power-trades";
 import { getLiveInvestmentThemes } from "@/lib/research-themes";
 import { getStockIntelPro, getStockSummary } from "@/lib/stock";
@@ -920,7 +920,7 @@ async function marketsCard(input: { query?: string; kind?: string }, now: Date):
         level: formatLevel(asset.price, asset.unit),
         change: formatChange(asset.change.d1, asset.change_mode),
         change_label: dayChangeLabel(asset, now),
-        tone: changeTone(asset.change.d1, asset.change_mode),
+        tone: assetTone(asset, asset.change.d1),
         href: assetHref(asset),
         source: asset.source_name,
         as_of: asset.as_of,

@@ -4,7 +4,7 @@ import * as React from "react";
 import { Delta, NUM, Tag, fmtDay, type TagTone } from "@/components/oa/kit/cells";
 import { MarkSlot } from "@/components/oa/kit/tone";
 import { CALL_PLAIN } from "@/lib/plain-copy";
-import { FIELD_BY_ID, formatField, isFiniteNumber, type CallWord, type ScreenerRow, type Zone } from "@/lib/screener-shared";
+import { DISTANCE_FIELDS, FIELD_BY_ID, formatField, isFiniteNumber, type CallWord, type ScreenerRow, type Zone } from "@/lib/screener-shared";
 import { historyJudged, markFor, multipleVsHistory, priceVsTarget, type Metric } from "@/lib/tone";
 
 /** Presentational bits shared by the screener, the idea baskets and the compare desk. Safe on the server and the client. */
@@ -134,7 +134,8 @@ export function FieldValue({
     );
   }
   // Distance to our zones has no good end on its own (the zone tag says where the price sits), so it stays in normal ink.
-  if (field.call) return <span className={`${NUM} text-oa-fg${className ? ` ${className}` : ""}`}>{formatField(field, value)}</span>;
+  // So does the distance to a year's high or low: every stock is below its high, which would paint the column red.
+  if (field.call || DISTANCE_FIELDS.has(id)) return <span className={`${NUM} text-oa-fg${className ? ` ${className}` : ""}`}>{formatField(field, value)}</span>;
   if (field.unit === "signed_pct") return <Delta value={value} digits={field.digits ?? 2} className={className} />;
   if (field.unit === "count_change") return <Delta value={value} digits={0} suffix="" className={className} />;
   return <span className={`${NUM} text-oa-fg${className ? ` ${className}` : ""}`}>{formatField(field, value)}</span>;

@@ -3,6 +3,7 @@ import * as React from "react";
 import { LockCard, ProMark } from "@/components/oa/gate";
 import { ToneGlyph } from "@/components/oa/kit/tone";
 import { NUM, fmtStampET } from "@/components/oa/kit";
+import { SaidMoves } from "@/components/oa/kit/cells";
 import { Panel } from "@/components/markets/open-panel";
 import { BasketActions } from "@/components/screener/basket-actions";
 import { LINE_COLORS } from "@/components/screener/controls";
@@ -59,8 +60,8 @@ function NumberRows({ group, rows }: { group: CompareTableGroup; rows: ReadonlyA
         // Margins, returns on capital, debt and our scores also get a good-or-bad mark of their own,
         // from the same thresholds as the stock page: the dot only says which is better of these names.
         const marked = fieldHasMark(row.id);
-        // The best figure is what the row is for: bold ink, the others quiet. Signed moves carry no colour of their own,
-        // or a red "best" would say two things at once. A row with no winner keeps every figure in ink.
+        // The best figure is what the row is for: bold, the others quiet. A signed move (a return, growth) is green or
+        // red by its own sign, best or not.
         const ranked = row.cells.some((cell) => cell.best);
         return (
           <tr key={row.id} className="border-b border-oa-border last:border-b-0 hover:bg-oa-accent">
@@ -74,8 +75,8 @@ function NumberRows({ group, rows }: { group: CompareTableGroup; rows: ReadonlyA
                 ) : (
                   <span
                     className={`${NUM} inline-flex items-center gap-1.5 text-[13.5px] ${
-                      cell.best ? "font-semibold text-oa-fg" : ranked ? "text-oa-muted-fg" : "text-oa-fg"
-                    }`}
+                      cell.best ? "font-semibold" : ""
+                    } ${cell.tone === "up" ? "text-signal-bullish" : cell.tone === "down" ? "text-signal-bearish" : cell.best || !ranked ? "text-oa-fg" : "text-oa-muted-fg"}`}
                   >
                     {cell.best ? <span className="sr-only">Best in this row: </span> : null}
                     {cell.text}
@@ -152,7 +153,7 @@ function CallCards({ symbols, rows, className = "" }: { symbols: string[]; rows:
                 <span className="ml-auto inline-flex shrink-0 items-baseline gap-2">
                   {/* What the figure is, beside it at reading size, never as a caption over it (owner rule 6). */}
                   {label ? <span className="text-[13px] leading-5 text-oa-muted-fg">{label}</span> : null}
-                  <span className={`${NUM} inline-flex items-center gap-1.5 text-[26px] font-semibold leading-8 tracking-[-0.045em] text-oa-fg`}>
+                  <span className={`${NUM} inline-flex items-center gap-1.5 text-[26px] font-semibold leading-8 tracking-[-0.045em] ${sign === "+" ? "text-signal-bullish" : sign ? "text-signal-bearish" : "text-oa-fg"}`}>
                     {figure.value}
                     {sign ? <ToneGlyph tone={sign === "+" ? "up" : "down"} className="size-2.5" decorative /> : null}
                   </span>
@@ -160,7 +161,7 @@ function CallCards({ symbols, rows, className = "" }: { symbols: string[]; rows:
               ) : null}
             </div>
             {/* One line under the figure (owner, Nov 12): the call's own level when the plan shows it, else its reason. */}
-            {level || reason ? <p className="mt-2 text-pretty text-[14.5px] leading-[21px] text-oa-fg">{level || reason}</p> : null}
+            {level || reason ? <p className="mt-2 text-pretty text-[14.5px] leading-[21px] text-oa-fg"><SaidMoves text={level || reason} /></p> : null}
             <Link
               href={`/stock/${encodeURIComponent(symbol)}`}
               prefetch={false}

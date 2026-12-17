@@ -237,7 +237,7 @@ export function InsiderRow({
         <Ticker ticker={trade.symbol} className="text-[13.5px]" logoAtOnce={logoAtOnce} />
         {showSide ? (
           <span
-            className="oa-mono text-[12.5px] text-oa-muted-fg md:hidden"
+            className={`oa-mono text-[12.5px] md:hidden ${tone}`}
           >
             {buy ? "Bought" : "Sold"}
           </span>
@@ -259,7 +259,7 @@ export function InsiderRow({
       </span>
       {showSide ? (
         <span
-          className="oa-mono hidden text-[13px] text-oa-muted-fg md:block"
+          className={`oa-mono hidden text-[13px] md:block ${tone}`}
         >
           {buy ? "Buy" : "Sell"}
         </span>
@@ -327,7 +327,7 @@ export function InsiderGroupRow({
       </span>
       <span className="order-1 flex min-w-0 items-baseline gap-2 md:order-none">
         <Ticker ticker={group.symbol} className="text-[13.5px]" logoAtOnce={logoAtOnce} />
-        {showSide ? <span className="oa-mono text-[12.5px] text-oa-muted-fg md:hidden">{buy ? "Bought" : "Sold"}</span> : null}
+        {showSide ? <span className={`oa-mono text-[12.5px] md:hidden ${tone}`}>{buy ? "Bought" : "Sold"}</span> : null}
       </span>
       <span className="order-2 col-span-2 flex min-w-0 items-baseline gap-1.5 text-[13px] leading-5 md:order-none md:col-span-1">
         <span className="min-w-0 truncate" title={group.trades.map((trade) => trade.insider).join(", ")}>
@@ -340,7 +340,7 @@ export function InsiderGroupRow({
           </span>
         ) : null}
       </span>
-      {showSide ? <span className="oa-mono hidden text-[13px] text-oa-muted-fg md:block">{buy ? "Buy" : "Sell"}</span> : null}
+      {showSide ? <span className={`oa-mono hidden text-[13px] md:block ${tone}`}>{buy ? "Buy" : "Sell"}</span> : null}
       <span className={`oa-mono order-1 text-right text-[16px] font-semibold md:order-none ${tone}`}>
         {group.value != null ? fmtUsd(group.value) : <span className="text-[13px] font-normal text-oa-muted-fg">{fmtShares(group.shares)} shares</span>}
       </span>

@@ -119,7 +119,7 @@ function DesktopRow({ item, tracked, showLive, liveBare }: { item: StrategySumma
         )}
       </td>
       <td className="px-3 text-right">
-        <Num value={gapText(gap)} />
+        <Num value={gapText(gap)} tone={toneOf(gap)} />
       </td>
       <td className="px-3 text-right">{test ? <Num value={signedPct(test.strategy.max_drawdown)} mark={fallMark(test.strategy.max_drawdown) ?? null} /> : <Num value="–" mark={null} />}</td>
       <td className="px-3 text-right">{test ? <Num value={ratio(test.strategy.sharpe)} mark={markFor("sharpe", test.strategy.sharpe) ?? null} /> : <Num value="–" mark={null} />}</td>
@@ -162,7 +162,7 @@ function MobileCard({ item, tracked, showLive, liveBare }: { item: StrategySumma
           </div>
           <div>
             <dt className="oa-caption">vs S&amp;P 500</dt>
-            <dd className="oa-mono text-[15px] font-medium leading-7 tabular-nums text-oa-fg">{gapText(gap)}</dd>
+            <dd className={`oa-mono text-[15px] font-medium leading-7 tabular-nums ${toneOf(gap)}`}>{gapText(gap)}</dd>
           </div>
           <div>
             <dt className="oa-caption">Worst fall</dt>

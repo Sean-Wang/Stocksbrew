@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { callFill } from "@/components/oa/kit/cells";
 import { StockLogo } from "@/components/stock-logo";
 import { gridColumns } from "@/lib/briefing-face";
 import { shortCompanyName } from "@/lib/plain-copy";
@@ -24,10 +25,10 @@ const XXL_COLS: Record<number, string> = { 3: "2xl:grid-cols-3", 4: "2xl:grid-co
 const toneText = (pct: number | null) =>
   pct == null || Math.abs(pct) < 0.005 ? "text-oa-fg" : pct > 0 ? "text-signal-bullish" : "text-signal-bearish";
 
-/** The standing call, in plain ink: the card's one coloured figure is the move. */
+/** The standing call. */
 function CallChip({ call }: { call: SinceCard["call"] }) {
   if (!call) return null;
-  return <span className="inline-flex h-5 shrink-0 items-center rounded border border-oa-border px-1.5 text-[11.5px] font-medium leading-none text-oa-fg">{call}</span>;
+  return <span className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-[11.5px] font-medium leading-none ${callFill(call)}`}>{call}</span>;
 }
 
 function SinceTile({ card }: { card: SinceCard }) {

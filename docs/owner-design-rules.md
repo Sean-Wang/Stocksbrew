@@ -59,7 +59,9 @@ The rule the owner has repeated most, and is angriest about: "repeating the same
 - An alert row says what the stock did to get there: "fell 4.2% to $139.80, below its $142.07 buy-more level", because the move "changes my decisions a lot". Rows carry logo, ticker, name, price and the % move; the date is said once, never a date column ("why so many dates? it's confusing").
 
 - No list of every other stock ("the rest of your stocks" chips): "remove the rest part, it's too crowded and useless for an email." An email shows only what happened that matters, then one button to the app.
-- Tile grids fill every row on phone and desktop (no lone tile beside an empty slot).
+- Emails wear the app's look (owner, Dec 17: "redesign the email because the email is still old"): the white Studio page, Night in dark mode, hairlines, one ink button, copper for links only.
+- The stock the headline names is the lead card, right under it: its figure large, a small chart of its recent closes with the stretch the figure covers in colour, the reason, then our call. Moves and calls are green or red as in the app (6b). Every other stock is a flat row, never a tile grid.
+- A day every row shares is said once, beside the section's heading.
 
 ## 6. Visual style
 
@@ -76,9 +78,18 @@ The rule the owner has repeated most, and is angriest about: "repeating the same
 
 Owner, Dec 17, on a news row with the sentiment, price, change and "yesterday" side by side at one size: cluttered; highlight the right thing, not everything at the same size.
 
-- Every row, card and header has one lead: the figure, word or action the person came for (a finding, our call, the sentiment, the price on a quote). It gets the size, the weight and the colour.
-- The rest steps down and sits apart. A price and its move that only give context are small, neutral and set apart on their own line or side. Still show the price (rule 4), just quietly. In the app, `QuietQuote` in components/basket-agent/quiet-quote.tsx stacks the move under the price (so does the quote in components/wire/stock-news.tsx). On the landing page, `QuietQuote` in components/oa/landing/shared.tsx keeps the move beside the price and puts the date on a separate line under both.
-- One colour with a meaning per row. Never a green move beside a red call, or two coloured moves for different periods side by side.
+- Every row, card and header has one lead: the figure, word or action the person came for (a finding, our call, the sentiment, the price on a quote). It gets the size and the weight.
+- The rest steps down and sits apart. A price and its move that only give context are small and set apart on their own line or side: the price in ink, its move under it in green or red. Still show the price (rule 4), just quietly. In the app, `QuietQuote` in components/basket-agent/quiet-quote.tsx stacks the move under the price (so does the quote in components/wire/stock-news.tsx). On the landing page, `QuietQuote` in components/oa/landing/shared.tsx keeps the move beside the price and puts the date on a separate line under both.
+- **Green and red say good and bad everywhere** (owner, Dec 17, on the grey day moves, grey call chips and grey News percentages that came from this rule's old "one colour per row": "the day percentage change needs the color please red or green", "these things need colors as well", "overall in the entire app we need to use green red color to signify good bad in most place"). What leads is said by size and weight, never by greying the rest.
+  - Every signed move or return is green or red by its own sign, even beside a call of the other colour. A zero is grey.
+  - Our call is green for Buy more, red for Sell some and plain for Keep, on a tint when it is a chip (`callFill` and `callText` in components/oa/kit/cells.tsx).
+  - A day's move sits under its price, not in a column of its own.
+  - Bought and sold, beat and missed, ahead and behind are coloured the same way.
+  - A move said in words is coloured too: the figure in "fell 1.6% this week", in the headline of an email or a link preview as much as in its rows (`lib/said-moves.ts`, `said_moves` in backend/mail/kit.py). A distance to a price level ("3.1% over our buy-more price") or to the year's high is not a gain or a loss, so it stays in ink.
+  - Round first, then colour: a move that prints as 0.0% is grey.
+  - A rise in a yield or the VIX is bad for stocks, so it is red (`assetTone` in lib/markets-shared.ts).
+  - On Compare, the pill marks who wins a row, so "steadier" and "cheaper" are green there though they are not gains.
+  - The S&P 500's own figure beside yours stays in ink or grey: it is the yardstick, not your gain or loss. Sizes with no good end (a price, a weight, how much a stock swings) stay in ink too.
 - A day is said once for a group only when every figure in it is from that day. Otherwise each figure keeps its own day, under the figures it dates.
 - Step down by role with size, weight and ink, never under 13px.
 - Dense comparison tables are the exception: their columns stay equal so people can compare down them.

@@ -22,28 +22,8 @@ import { FIELD_BY_ID, ZONE_COLUMN_IDS, isFiniteNumber, type ScreenerRow } from "
 /** A screener row cut down to what the shown columns print. `short` is the company name as rows print it. */
 export type ResultRow = Partial<ScreenerRow> & { symbol: string; short: string; also?: string };
 
-/**
- * A signed move, the only kind of figure FieldValue prints in green or red. Judged figures (growth, the worst fall,
- * upside) carry a mark instead, and the distance to our zones has no good end, so both stay in ink.
- */
-function isMove(id: string): boolean {
-  const field = FIELD_BY_ID.get(id);
-  if (!field || field.call || fieldHasMark(id)) return false;
-  return field.unit === "signed_pct" || field.unit === "count_change";
-}
-
-/**
- * The one column of moves in colour. None when our call is in the row: the call is its colour, and a green move beside
- * a red call is two answers (owner, Dec 17). Without the call it is the sorted move when its column is shown, else the
- * day's.
- */
-export function colouredMove(columnIds: readonly string[], sortId: string): string | null {
-  if (columnIds.includes("call")) return null;
-  return columnIds.includes(sortId) && isMove(sortId) ? sortId : "day_pct";
-}
-
-/** One table cell for a column. `quiet` prints a signed move in plain ink; its sign still says which way. */
-export function cellFor(id: string, row: Partial<ScreenerRow>, quiet = false): React.ReactNode {
+/** One table cell for a column. */
+export function cellFor(id: string, row: Partial<ScreenerRow>): React.ReactNode {
   switch (id) {
     case "sector":
       return row.sector ? (
@@ -69,7 +49,7 @@ export function cellFor(id: string, row: Partial<ScreenerRow>, quiet = false): R
     default: {
       const value = (row as Record<string, unknown>)[id];
       if (ZONE_COLUMN_IDS.has(id) && !isFiniteNumber(value)) return null;
-      return <FieldValue id={id} value={value} row={row as ScreenerRow} className={quiet && isMove(id) ? "!text-oa-fg" : ""} />;
+      return <FieldValue id={id} value={value} row={row as ScreenerRow} />;
     }
   }
 }
@@ -93,11 +73,11 @@ function StockCell({ row }: { row: ResultRow }) {
   );
 }
 
-/** Phone: a list, not a squeezed table. Ticker and name, price over the day's change, our call (the row's one colour). The sorted figure leads. */
+/** Phone: a list, not a squeezed table. Ticker and name, price over the day's change, our call. The sorted figure leads. */
 function PhoneRow({ row, extra, sortId }: { row: ResultRow; extra: string | null; sortId: string }) {
   const price = <FieldValue id="price" value={row.price} className={sortId === "price" ? "font-semibold" : ""} />;
   const byDay = sortId === "day_pct";
-  const day = <FieldValue id="day_pct" value={row.day_pct} className={byDay ? "font-semibold !text-oa-fg" : "!text-oa-muted-fg"} />;
+  const day = <FieldValue id="day_pct" value={row.day_pct} className={byDay ? "font-semibold" : ""} />;
   return (
     // Phone row styles are .sp-* in app/globals.css.
     <li className="sp-row">
@@ -108,7 +88,7 @@ function PhoneRow({ row, extra, sortId }: { row: ResultRow; extra: string | null
           {/* The sorted-by figure sits beside the ticker, so the name keeps the second line to itself. */}
           <span className="sp-top flex-wrap">
             <span className="oa-mono sp-sym">{row.symbol}</span>
-            {extra ? <span className={FIELD_BY_ID.has(extra) ? "shrink-0 text-[14px] font-semibold text-oa-fg" : "sp-extra"}>{cellFor(extra, row, true)}</span> : null}
+            {extra ? <span className={FIELD_BY_ID.has(extra) ? "shrink-0 text-[14px] font-semibold text-oa-fg" : "sp-extra"}>{cellFor(extra, row)}</span> : null}
           </span>
           {/* One line, cut with an ellipsis if it must (owner, Nov 11); the full name is on hover. */}
           <span className="sp-sub">
@@ -157,7 +137,6 @@ export function ScreenerResults({
   /** The sorted-by field a phone row shows beside its ticker, when it is not already in the row. */
   phoneExtra: string | null;
 }) {
-  const coloured = colouredMove(columnIds, sortId);
   const tableRows: DataRow[] = rows.map((row) => ({
     key: row.symbol,
     href: `/stock/${encodeURIComponent(row.symbol)}`,
@@ -165,7 +144,7 @@ export function ScreenerResults({
       <RowCheck key="_select" symbol={row.symbol} />,
       <StockCell key="symbol" row={row} />,
       ...columnIds.map((id) => {
-        const cell = cellFor(id, row, id !== coloured);
+        const cell = cellFor(id, row);
         return id === sortId && FIELD_BY_ID.has(id) ? (
           <span key={id} className="font-semibold">
             {cell}

@@ -38,6 +38,7 @@ export function PriceChart({
   unit,
   mode,
   stored,
+  riseIsBad = false,
 }: {
   series: MarketSeries | null;
   unit: string;
@@ -48,6 +49,8 @@ export function PriceChart({
    * the one to show; the chart falls back to first-to-last of what it draws.
    */
   stored?: Partial<Record<ChartRange, number | null>>;
+  /** A yield or the VIX: its rise is red, the line's too. */
+  riseIsBad?: boolean;
 }) {
   const [range, setRange] = React.useState<ChartRange>("1Y");
   const [hover, setHover] = React.useState<number | null>(null);
@@ -78,7 +81,8 @@ export function PriceChart({
   const area = `${line} L100,100 L0,100 Z`;
 
   const change = stored?.[range] ?? seriesChange(view.values, mode);
-  const tone = signalTone(change, mode);
+  const toneFor = (value: number | null) => signalTone(riseIsBad && value !== null ? -value : value, mode);
+  const tone = toneFor(change);
   const color = toneColor(tone);
   const active = hover !== null && hover < count ? hover : null;
   const shownIndex = active ?? count - 1;
@@ -104,7 +108,7 @@ export function PriceChart({
           {hoverChange !== null ? (
             <>
               {" · "}
-              <span className={toneClass(signalTone(hoverChange, mode))}>{formatChange(hoverChange, mode)}</span>
+              <span className={toneClass(toneFor(hoverChange))}>{formatChange(hoverChange, mode)}</span>
               {active !== null ? ` since ${formatDay(view.dates[0])}` : ` over ${rangeLabel}`}
             </>
           ) : null}

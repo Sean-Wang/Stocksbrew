@@ -127,8 +127,7 @@ function Table({ children }: { children: React.ReactNode }) {
 const ROW = "border-b border-oa-border last:border-b-0";
 /** About eight rows, then the list scrolls inside with no visible bar (owner rule for every long list). */
 const SCROLL_8 = "scrollbar-hide max-h-[22rem] overflow-y-auto";
-/** A signed change in plain ink, where another figure is the one the card is about. */
-const PLAIN = "!text-oa-fg";
+/** The S&P 500 beside your own figure: the yardstick, so no colour. */
 const QUIET = "!text-oa-muted-fg";
 const na = <span className="text-oa-muted-fg">n/a</span>;
 
@@ -245,7 +244,7 @@ function Returns({ card }: { card: ReturnsCard }) {
       }
       source={<SourceLine source={card.source} asOf={card.as_of} />}
     >
-      {/* The return is the answer; what it is held against, the fall and the range are plain figures under it. */}
+      {/* The return is the answer; what it is held against (in grey: it is the yardstick), the fall and the range sit small under it. */}
       <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
         <Delta value={card.return_pct} className="text-[26px] font-semibold leading-8 tracking-[-0.03em]" />
         <span className="text-[13px] text-oa-muted-fg">
@@ -254,7 +253,7 @@ function Returns({ card }: { card: ReturnsCard }) {
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 [.oa-ask-panel_&]:grid-cols-2">
         <Stat label={card.benchmark ? `${card.benchmark.ticker}, same dates` : "Per year"}>
-          {card.benchmark ? <Delta value={card.benchmark.return_pct} className={PLAIN} /> : card.annualized_pct === null ? na : <Delta value={card.annualized_pct} className={PLAIN} />}
+          {card.benchmark ? <Delta value={card.benchmark.return_pct} className={QUIET} /> : card.annualized_pct === null ? na : <Delta value={card.annualized_pct} />}
         </Stat>
         <Stat label="Worst fall" sub="from a high in the period">
           <Fall value={card.max_drawdown_pct} />
@@ -660,7 +659,7 @@ function Backtest({ card }: { card: BacktestCard }) {
   const [open, setOpen] = React.useState(false);
   const rows: Array<{ label: string; mine: React.ReactNode; theirs: React.ReactNode }> = [
     { label: "Total return", mine: <Delta value={card.strategy.total_return_pct} digits={1} className="text-[17px] font-semibold" />, theirs: <Delta value={card.benchmark_stats.total_return_pct} digits={1} className={QUIET} /> },
-    { label: "Per year", mine: <Delta value={card.strategy.annualized_pct} digits={1} className={PLAIN} />, theirs: <Delta value={card.benchmark_stats.annualized_pct} digits={1} className={QUIET} /> },
+    { label: "Per year", mine: <Delta value={card.strategy.annualized_pct} digits={1} />, theirs: <Delta value={card.benchmark_stats.annualized_pct} digits={1} className={QUIET} /> },
     { label: "Worst fall", mine: <Fall value={card.strategy.max_drawdown_pct} digits={1} />, theirs: <Fall value={card.benchmark_stats.max_drawdown_pct} digits={1} /> },
     {
       label: "Volatility",
@@ -1750,7 +1749,7 @@ function IdeaBasket({ card }: { card: IdeaBasketCard }) {
             className={`min-w-0 border-oa-border px-3.5 py-2.5 ${index > 0 ? "border-t" : ""} ${index === 1 ? "sm:border-t-0" : ""} ${index % 2 === 0 ? "sm:border-r" : ""}`}
             title={`Your reason: ${company.reason}`}
           >
-            {/* The verdict is the card's one colour; the price and its move are quiet, at the foot. */}
+            {/* The verdict leads; the price and its move are small, at the foot. */}
             <div className="flex min-w-0 items-center justify-between gap-2">
               <TickerLink symbol={company.ticker} className="!text-[15px] !font-semibold" />
               <Verdict tone={BASKET_TONE[company.verdict]}>{company.verdict_words}</Verdict>
@@ -1758,7 +1757,7 @@ function IdeaBasket({ card }: { card: IdeaBasketCard }) {
             <p className="mt-1 text-pretty text-[14px] leading-5 text-oa-fg">{company.verdict !== "holds" && company.line ? company.line : company.reason}</p>
             {company.price !== null ? (
               <p className={`${NUM} mt-1 text-[12.5px] leading-[18px] text-oa-muted-fg`}>
-                {fmtMoney(company.price)} <Delta value={company.day_change_pct} className={QUIET} />
+                {fmtMoney(company.price)} <Delta value={company.day_change_pct} />
               </p>
             ) : null}
           </li>

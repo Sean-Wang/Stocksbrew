@@ -34,7 +34,7 @@ export function MadeTheMoney({ module }: { module: AttributionModule }) {
               {window.rows.map((row) => (
                 <li key={row.ticker} className="grid h-8 grid-cols-[minmax(0,1fr)_3.75rem_4.5rem] items-center gap-2">
                   <Tick ticker={row.ticker} />
-                  <span className={`${NUM} text-right text-[12px] text-oa-muted-fg`}>{signedPct(row.ret, 0)}</span>
+                  <span className={`${NUM} text-right text-[12px] ${toneClass(row.ret)}`}>{signedPct(row.ret, 0)}</span>
                   <span className={`${NUM} text-right text-[13px] ${toneClass(row.contribution)}`}>{signedPts(row.contribution)}</span>
                 </li>
               ))}

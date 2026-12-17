@@ -75,22 +75,23 @@ export function AnalyticsTab({
             <li
               key={piece.key}
               title={`${words}: ${pct(piece.weight)}`}
-              className="flex min-w-0 flex-col justify-center overflow-hidden px-2 text-oa-fg sm:px-3"
+              // A stock's piece is never narrower than its logo, so none is a blank slab on a phone.
+              className={`flex flex-col justify-center overflow-hidden px-2 text-oa-fg sm:px-3 ${piece.ticker ? "min-w-[22px]" : "min-w-0"}`}
               style={{ flex: `${Math.max(piece.weight, 0.5)} 1 0%`, background: `color-mix(in srgb, var(--oa-fg) ${ink}%, var(--oa-page))` }}
             >
               <span className="sr-only">
                 {words} {pct(piece.weight)}
               </span>
-              {/* A piece says its name only where the name fits whole. */}
-              <span aria-hidden="true" className={`flex-col ${piece.weight >= 22 ? "flex" : piece.weight >= 10 ? "hidden sm:flex" : "hidden"}`}>
+              {/* A piece says its name only where the name fits whole: on a phone that takes near a third of the bar. */}
+              <span aria-hidden="true" className={`flex-col ${piece.weight >= 30 ? "flex" : piece.weight >= 10 ? "hidden sm:flex" : "hidden"}`}>
                 <span className="flex items-center gap-1.5 whitespace-nowrap text-[13.5px] font-semibold leading-5">
                   {piece.ticker ? <StockLogo ticker={piece.ticker} size={18} /> : null}
                   {words}
                 </span>
                 <span className="text-[13.5px] leading-5 tabular-nums">{pct(piece.weight)}</span>
               </span>
-              {piece.ticker && piece.weight < 22 ? (
-                <span aria-hidden="true" className={`-mx-2 flex justify-center sm:-mx-3 ${piece.weight >= 10 ? "sm:hidden" : piece.weight >= 7 ? "" : "max-sm:hidden"}`}>
+              {piece.ticker && piece.weight < 30 ? (
+                <span aria-hidden="true" className={`-mx-2 flex justify-center sm:-mx-3 ${piece.weight >= 10 ? "sm:hidden" : ""}`}>
                   <StockLogo ticker={piece.ticker} size={18} />
                 </span>
               ) : null}

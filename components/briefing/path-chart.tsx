@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { toneOf, toneText } from "@/components/oa/kit/cells";
 import type { PathPoint } from "@/lib/briefing-face";
 
 import { shortDay, signedPct } from "./format";
@@ -95,7 +96,7 @@ export function PathChart({ points, name, live }: { points: PathPoint[]; name: s
       <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] leading-5 text-oa-fg">
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />
-          {name} <span className="font-medium tabular-nums">{signedPct(last.you)}</span>
+          {name} <span className={`font-medium tabular-nums ${toneText(toneOf(last.you))}`}>{signedPct(last.you)}</span>
         </span>
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="w-3.5 border-t-2 border-dashed" style={{ borderColor: MARKET }} />

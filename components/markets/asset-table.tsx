@@ -7,7 +7,7 @@ import { Sparkline, toneText } from "@/components/markets/widgets";
 import { StockLogo } from "@/components/stock-logo";
 import {
   assetHref,
-  signalTone,
+  assetTone,
   ETF_GROUPS,
   formatChange,
   formatCompactNumber,
@@ -142,8 +142,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
     });
   }, [assets, group, sort, extras]);
 
-  // One change column leads, in colour and weight: the day, or the range the table is sorted by. The others keep their
-  // sign in quiet ink, so a row is not five coloured figures of one size.
+  // One change column leads, by size and weight: the day, or the range the table is sorted by. All are green or red.
   const leadChange: keyof MarketChange = CHANGE_COLUMNS.find((column) => column.key === sort.key)?.key ?? "d1";
 
   function toggle(key: SortKey) {
@@ -248,7 +247,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
                     return (
                       <td
                         key={column.key}
-                        className={`oa-mono whitespace-nowrap px-2.5 text-right tabular-nums group-hover:bg-oa-bg max-sm:pr-2 ${column.key === leadChange ? `text-[15px] font-semibold ${toneText(signalTone(value, asset.change_mode))}` : "text-[13px] text-oa-muted-fg"} ${
+                        className={`oa-mono whitespace-nowrap px-2.5 text-right tabular-nums group-hover:bg-oa-bg max-sm:pr-2 ${column.key === leadChange ? "text-[15px] font-semibold" : "text-[13px]"} ${toneText(assetTone(asset, value))} ${
                           PHONE_CHANGES.has(column.key) ? "" : "hidden sm:table-cell"
                         }`}
                       >

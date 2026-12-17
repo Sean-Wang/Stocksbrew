@@ -228,3 +228,12 @@ describe("call card figures and chart returns", () => {
     expect(withChartReturns([{ ...row, price_at: "2026-11-12T20:59:00Z" }], ranges)[0]?.ret_1y).toBe(-9.78);
   });
 });
+
+describe("the distance to a year's high", () => {
+  it("takes no colour: every stock is under its high", () => {
+    const cells = buildCompareTable([{ ...NVDA, from_hi_pct: -12 }, { ...AMD, from_hi_pct: -1 }])
+      .flatMap((group) => group.rows)
+      .find((row) => row.id === "from_hi_pct")!.cells;
+    expect(cells.map((cell) => cell.tone)).toEqual([null, null]);
+  });
+});

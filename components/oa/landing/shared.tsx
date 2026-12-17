@@ -51,16 +51,27 @@ export function ChangeText({ pct, className = "" }: { pct: number; className?: s
   return <span className={`tabular-nums ${pct >= 0 ? "text-signal-bullish" : "text-signal-bearish"} ${className}`}>{fmtPct(pct)}</span>;
 }
 
+/** A printed move's colour, from its own sign ("+2.4%"); a move that prints as zero has none. */
+export function moveTone(move: string): string {
+  if (!/[1-9]/.test(move)) return "text-oa-muted-fg";
+  return /^[−-]/.test(move) ? "text-signal-bearish" : "text-signal-bullish";
+}
+
 /**
  * A stock's quote where something else is the point (the agent's finding, our call): the price in ink with its smaller
- * move beside it, both neutral so the row keeps one colour, and the day under them because it dates both.
+ * move beside it in green or red, and the day under them because it dates both.
  */
-export function QuietQuote({ price, move, day, title, className = "" }: { price: number; move?: React.ReactNode; day?: React.ReactNode; title?: string; className?: string }) {
+export function QuietQuote({ price, move, day, title, className = "" }: { price: number; move?: string | null; day?: React.ReactNode; title?: string; className?: string }) {
   return (
     <span className={`flex min-w-0 flex-col tabular-nums ${className}`} title={title}>
       <span className="flex items-baseline gap-1.5 whitespace-nowrap leading-5">
         <span className="text-[14px] font-medium text-oa-fg">{fmtPrice(price)}</span>
-        {move ? <span className="text-[13px] text-oa-muted-fg">{move}</span> : null}
+        {move ? (
+          <span className={`text-[13px] ${moveTone(move)}`}>
+            <span className="sr-only">Day&apos;s move </span>
+            {move}
+          </span>
+        ) : null}
       </span>
       {day ? <span className="truncate text-[13px] leading-[18px] text-oa-muted-fg">{day}</span> : null}
     </span>

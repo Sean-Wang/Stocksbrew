@@ -22,7 +22,6 @@ import {
   FOCUS,
   NUM,
   Pct,
-  QuietPct,
   SectionTitle,
   signTone,
 } from "@/components/portfolio/parts";
@@ -399,7 +398,7 @@ export function PortfolioView({
                   label={pricesAsOf && pricesAsOf !== today ? changeLabel(pricesAsOf, today) || `Change on ${fmtDay(pricesAsOf)}` : "Today"}
                   note={
                     totals.dayPct !== null ? (
-                      <QuietPct value={totals.dayPct} digits={2} />
+                      <Pct value={totals.dayPct} digits={2} />
                     ) : undefined
                   }
                 >
@@ -416,7 +415,7 @@ export function PortfolioView({
                   note={
                     totals.gain !== null && totals.gainPct !== null ? (
                       <>
-                        <QuietPct value={totals.gainPct} digits={2} />
+                        <Pct value={totals.gainPct} digits={2} />
                         {totals.withCost < totals.valued
                           ? ` on ${totals.withCost} of ${totals.valued} with a cost`
                           : ` on ${fmtMoney(totals.cost ?? 0, 0)} cost`}

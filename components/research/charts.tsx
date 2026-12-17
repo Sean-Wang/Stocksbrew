@@ -139,6 +139,7 @@ export function ReactionBars({ chart }: { chart: NonNullable<ResearchCharts["rea
       <ul role="img" aria-label={`Move on each earnings report: ${rows.map((row) => `${day(row.date)} ${signedPct(row.pct)}`).join(", ")}`} className="flex flex-col gap-1.5">
         {rows.map((row) => {
           const up = row.pct >= 0;
+          const flat = Number(row.pct.toFixed(1)) === 0;
           const width = `${Math.max(1.5, (Math.abs(row.pct) / max) * 100)}%`;
           return (
             <li key={row.date} title={`${day(row.date)}: ${signedPct(row.pct)} on the report${said(row.surprise) ? `, earnings ${said(row.surprise)} the estimate` : ""}`} className="grid grid-cols-[6.5rem_1fr_1fr] items-center gap-x-2 text-[12px] sm:grid-cols-[7.5rem_1fr_1fr]">
@@ -152,7 +153,7 @@ export function ReactionBars({ chart }: { chart: NonNullable<ResearchCharts["rea
               </span>
               <span className="flex h-4 items-center gap-1.5 pl-px">
                 {up ? <span className="block h-full rounded-r-[4px]" style={{ width, background: UP }} /> : null}
-                <span className="oa-mono shrink-0 font-medium tabular-nums text-oa-fg">{signedPct(row.pct)}</span>
+                <span className="oa-mono shrink-0 font-medium tabular-nums" style={{ color: flat ? undefined : up ? UP : DOWN }}>{signedPct(row.pct)}</span>
               </span>
             </li>
           );

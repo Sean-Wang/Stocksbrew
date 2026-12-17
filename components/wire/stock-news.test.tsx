@@ -79,11 +79,10 @@ describe.each([
   ["Most talked about", (patch: object = {}) => talked(buzz(patch))],
   ["the company card", (patch: object = {}) => feed(company(patch))],
 ])("a stock in the news: %s", (_name, render) => {
-  it("colours the sentiment and leaves a move the other way in neutral ink", () => {
+  it("colours the sentiment and the move each by its own sign", () => {
     const html = render();
     expect(classOf(html, "75% positive")).toContain("text-signal-bullish");
-    expect(classOf(html, "−0.4%")).not.toContain("signal");
-    expect(html).not.toContain("text-signal-bearish");
+    expect(classOf(html, "−0.4%")).toContain("text-signal-bearish");
   });
 
   it("reads stock, sentiment, price, move, day, headline, each said once", () => {
@@ -195,11 +194,10 @@ describe("TickerStrip", () => {
       <TickerStrip ticker="ORCL" quote={{ pct: -0.4, name: "Oracle" }} count={12} tones={POSITIVE} toneStories={8} filters={{ ...filters, ticker: "ORCL" }} {...patch} />,
     );
 
-  it("colours the sentiment only, and keeps the move's two decimals without claiming its day", () => {
+  it("colours the sentiment and the move, and keeps the move's two decimals without claiming its day", () => {
     const html = strip();
     expect(classOf(html, "75% positive")).toContain("text-signal-bullish");
-    expect(html).not.toContain("text-signal-bearish");
-    expect(html).toContain(">−0.40%<");
+    expect(classOf(html, "−0.40%")).toContain("text-signal-bearish");
     expect(html).toContain(">day move<");
     expect(html).toContain(">latest 24h<");
     expect(html).not.toContain("today");
@@ -231,7 +229,7 @@ describe("TickerStrip", () => {
   ])("says %s as the list does, in neutral ink", (word, tones) => {
     const html = strip({ tones });
     expect(classOf(html, word)).toContain("text-oa-muted-fg");
-    expect(html).not.toContain("text-signal");
+    expect(classOf(html, word)).not.toContain("text-signal");
     expect(html).toContain(">latest 24h<");
   });
 });
@@ -258,12 +256,12 @@ describe("WireStream tickers", () => {
     expect(stream(["ORCL"], "ORCL")).toContain('href="https://example.com/s1"');
   });
 
-  it("keeps every stock when none is selected, with signed moves in neutral ink", () => {
+  it("keeps every stock when none is selected, with each move green or red", () => {
     const html = stream(["ORCL", "NKE", "AMD", "MSFT"], null);
     expect(classOf(html, "ORCL")).toContain("text-oa-fg");
     expect(html).toContain(">−0.4%<");
-    expect(html).toContain(">−2.0%<");
+    expect(classOf(html, "−2.0%")).toContain("text-signal-bearish");
+    expect(classOf(html, "+1.2%")).toContain("text-signal-bullish");
     expect(html).toContain(">+1<");
-    expect(html).not.toContain("text-signal");
   });
 });

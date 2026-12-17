@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { SERIES_VARS } from "@/components/backtest/format";
+import { toneOf, toneText } from "@/components/oa/kit/cells";
 import { StockLogo } from "@/components/stock-logo";
 import { curveSlots, niceTicks, signedPct, weekGap } from "@/lib/memo/format";
 import { premarketLeg, premarketLegSlot, premarketTime, readPremarketQuotes, type PremarketLeg, type PremarketQuotes } from "@/lib/memo/premarket-leg";
@@ -218,7 +219,7 @@ export function WeekChart({
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="h-0.5 w-5 rounded-full bg-[var(--series-a)]" />
           {portfolioName}
-          <span className="oa-mono tabular-nums text-oa-muted-fg">{signedPct(end.portfolio)}</span>
+          <span className={`oa-mono tabular-nums ${toneText(toneOf(end.portfolio, 1))}`}>{signedPct(end.portfolio)}</span>
         </span>
         {end.market !== null ? (
           <span className="inline-flex items-center gap-2">
@@ -399,7 +400,7 @@ export function WeekChart({
                 <span aria-hidden="true" className="size-2 rounded-full bg-[var(--series-a)]" />
                 {subject === "example" ? "Example" : "Yours"}
               </span>
-              <span className="oa-mono tabular-nums text-oa-fg">{signedPct(shown.point.portfolio)}</span>
+              <span className={`oa-mono tabular-nums ${toneText(toneOf(shown.point.portfolio, 1))}`}>{signedPct(shown.point.portfolio)}</span>
             </p>
             {shown.point.market !== null ? (
               <p className="flex justify-between gap-2 text-oa-muted-fg">

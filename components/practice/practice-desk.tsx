@@ -120,11 +120,11 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
                 <p className={`oa-mono mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] tabular-nums ${toneOf(view.total_pnl)}`}>
                   {signedMoney(view.total_pnl)}
                 </p>
-                <p className="oa-mono text-[13px] leading-[18px] tabular-nums text-oa-muted-fg">{signedPct(view.total_return, 2)}</p>
+                <p className={`oa-mono text-[13px] leading-[18px] tabular-nums ${toneOf(view.total_return)}`}>{signedPct(view.total_return, 2)}</p>
               </div>
               <div>
                 <p className="oa-caption">vs {bench.symbol}</p>
-                <p className={`oa-mono mt-1 text-[17px] font-medium leading-7 tracking-[-0.02em] tabular-nums ${gap === null ? "text-oa-muted-fg" : "text-oa-fg"}`}>
+                <p className={`oa-mono mt-1 text-[17px] font-medium leading-7 tracking-[-0.02em] tabular-nums ${gap === null ? "text-oa-muted-fg" : toneOf(gap)}`}>
                   {gap === null ? "–" : `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${(Math.abs(gap) * 100).toFixed(2)} pts`}
                 </p>
                 {/* The fund's own return as text (owner, Dec 3: no comparison bars); yours is under the profit. */}
@@ -185,7 +185,7 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
                       <td className="oa-mono px-2 text-right text-[15px] font-semibold tabular-nums text-oa-fg">{row.value === null ? "–" : money(row.value)}</td>
                       <td className={`oa-mono whitespace-nowrap px-2 text-right tabular-nums max-sm:pr-4 ${toneOf(row.pnl)}`}>
                         {signedMoney(row.pnl)}
-                        <span className="block text-[13px] leading-4 text-oa-muted-fg">{signedPct(row.pnl_pct)}</span>
+                        <span className="block text-[13px] leading-4">{signedPct(row.pnl_pct)}</span>
                       </td>
                       <td className={`oa-mono hidden px-2 text-right tabular-nums text-oa-muted-fg sm:table-cell ${example ? "sm:pr-4" : ""}`}>{plainPct(row.weight)}</td>
                       {example ? null : (

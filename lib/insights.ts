@@ -111,8 +111,8 @@ const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
 /** "makes up 38%" and "picked up 2%" are shares and amounts, not moves. */
 const NOT_A_MOVE = String.raw`(?<!\b(?:make|makes|made|making|pick|picks|picked|add|adds|added|sum|sums|summed|take|takes|took|taken)\s)`;
 /** Words that give an unsigned percentage its direction: "fell 16.5%" reads as −16.5%. */
-const DOWN_WORDS = "fell|falls|fall|lost|loses|dropped|drops|down|declined|slid|sank|tumbled|plunged|slipped";
-const UP_WORDS = "rose|rises|gained|gains|up|jumped|climbed|surged|soared|rallied|advanced";
+const DOWN_WORDS = "fell|falls|fall|lost|loses|dropped|drops|down|declined|shrank|decreased|slid|sank|tumbled|plunged|slipped";
+const UP_WORDS = "rose|rises|grew|grows|increased|gained|gains|up|jumped|climbed|surged|soared|rallied|advanced";
 const DOWN_RE = new RegExp(`^(?:${DOWN_WORDS})$`, "i");
 
 const FIGURE_PATTERNS: Array<{ re: RegExp; read: (match: RegExpExecArray) => string | null }> = [

@@ -5,7 +5,7 @@
  * numbers; nothing here is written by a model.
  */
 
-import { FIELD_BY_ID, formatField, isFiniteNumber, type NumericField, type ScreenerRow } from "@/lib/screener-shared";
+import { DISTANCE_FIELDS, FIELD_BY_ID, formatField, isFiniteNumber, type NumericField, type ScreenerRow } from "@/lib/screener-shared";
 
 export const COMPARE_MAX = 4;
 const TICKER = /^[A-Z][A-Z0-9.\-]{0,9}$/;
@@ -180,6 +180,7 @@ export type CompareTableRow = { id: string; label: string; hint: string; cells: 
 export type CompareTableGroup = { id: CompareGroupId; label: string; rows: CompareTableRow[] };
 
 function toneFor(field: NumericField, value: number): CompareCell["tone"] {
+  if (DISTANCE_FIELDS.has(field.id)) return null;
   if (field.unit !== "signed_pct" && field.unit !== "count_change") return null;
   return value > 0 ? "up" : value < 0 ? "down" : "flat";
 }

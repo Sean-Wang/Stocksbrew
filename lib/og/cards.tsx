@@ -71,6 +71,7 @@ import type {
   OgVerdict,
 } from "@/lib/og/types";
 import { CALL_PLAIN } from "@/lib/plain-copy";
+import { saidParts } from "@/lib/said-moves";
 import { squarify } from "@/lib/portfolio-analysis/money-map";
 
 export { fit };
@@ -92,11 +93,61 @@ function ToneGlyph({ tone, size }: { tone: OgTone; size: number }) {
   );
 }
 
+/** A move's colour from the one decimal `signedPct` prints, so "0.0%" is neither green nor red. */
+function pctTone(value: number | null | undefined): OgTone {
+  return ogTone(value == null ? value : Number(value.toFixed(1)));
+}
+
+/** A day's move on a white plate: a flat one is grey, so it never reads as a second price. */
+function moveColor(value: number | null | undefined): string {
+  const tone = pctTone(value);
+  return tone === "flat" ? C.muted : toneColor(tone);
+}
+
 const CALL_STYLE: Record<OgCall, { bg: string; fg: string }> = {
   Add: { bg: C.upTint, fg: C.up },
   Trim: { bg: C.downTint, fg: C.down },
-  Hold: { bg: C.copperTint, fg: C.copper },
+  Hold: { bg: C.well, fg: C.ink },
 };
+
+/** A quote's move and its day on one line: the move in green or red by its printed sign, the day in grey. */
+function MoveLine({ change, day, size, lineHeight }: { change: string | null; day: string | null; size: number; lineHeight: number }) {
+  const tone: OgTone = !change || !/[1-9]/.test(change) ? "flat" : change.startsWith("+") ? "up" : /^[−-]/.test(change) ? "down" : "flat";
+  return (
+    <div style={{ display: "flex", columnGap: Math.round(size * 0.27), fontSize: size, lineHeight, whiteSpace: "nowrap", color: C.muted }}>
+      {change ? <span style={{ color: tone === "flat" ? C.muted : toneColor(tone) }}>{change}</span> : null}
+      {day ? <span>{day}</span> : null}
+    </div>
+  );
+}
+
+/**
+ * A headline on the Night canvas with the moves it says in green or red. Satori cannot wrap a line made of several
+ * spans, so one with a move is laid out word by word; the rest is one plain span.
+ */
+function Headline({ text, size, lineHeight, tracking }: { text: string; size: number; lineHeight: number; tracking: number }) {
+  const type = { fontSize: size, fontWeight: 600, lineHeight, letterSpacing: `${tracking}em` } as const;
+  const words: OgLine[][] = [[]];
+  for (const part of saidParts(text)) {
+    part.text.split(" ").forEach((piece, index) => {
+      if (index > 0) words.push([]);
+      if (piece) words[words.length - 1]!.push({ text: piece, tone: part.tone ?? "flat" });
+    });
+  }
+  if (words.every((word) => word.every((piece) => piece.tone === "flat"))) return <span style={type}>{text}</span>;
+  const space = runWidth("a b", size, { tracking }) - runWidth("ab", size, { tracking });
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", columnGap: space, ...type }}>
+      {words.map((word, index) => (
+        <div key={index} style={{ display: "flex" }}>
+          {word.map((piece, at) => (
+            <span key={at} style={{ color: nightTone(piece.tone) }}>{piece.text}</span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** Our call in the words people read (Buy more / Keep / Sell some), in its tone. */
 function CallPill({ call, size }: { call: OgCall; size: number }) {
@@ -167,13 +218,13 @@ function headlineSaysMove(headline: string | null, symbol: string, quote: OgQuot
 
 /**
  * The quote's price, move and closes, under whatever the plate says first. `room` is the height left for all of it.
- * `quiet` is for a plate our call leads: the price steps down and the rest goes grey. Without a call the day's move has
- * the colour and the line stays grey, so a green day never sits on a red year; the line is coloured only with no move above it.
+ * `quiet` is for a plate our call leads: the price and the move step down in size. The day's move is always green or red; the
+ * line stays grey under it, so a green day never sits on a red year, and is coloured only with no move above it.
  */
 function QuoteBody({ quote, width, room, quiet, said }: { quote: OgQuote; width: number; room: number; quiet: boolean; said: string | null }) {
-  const tone = ogTone(quote.dayPct);
+  const tone = pctTone(quote.dayPct);
   const spark = quote.spark && quote.spark.length > 1 ? quote.spark : null;
-  const sparkTone: OgTone = quote.sparkPct === null ? "flat" : ogTone(quote.sparkPct);
+  const sparkTone: OgTone = quote.sparkPct === null ? "flat" : pctTone(quote.sparkPct);
   const sparkQuiet = quiet || !!quote.change;
   const levelSize = quote.level ? oneLineSize(quote.level, width, quiet ? 50 : 58, 32, { tracking: -0.045 }) : 0;
   const used = lineH(levelSize, 1) + (quote.change ? 8 + 34 : 0);
@@ -183,15 +234,15 @@ function QuoteBody({ quote, width, room, quiet, said }: { quote: OgQuote; width:
       {quote.level ? <span style={{ fontSize: levelSize, fontWeight: 600, letterSpacing: "-0.045em", lineHeight: 1 }}>{quote.level}</span> : null}
       {quote.change ? (
         <div style={{ display: "flex", alignItems: "center", gap: 9, marginTop: 8, height: 34 }}>
-          {quiet ? null : <ToneGlyph tone={tone} size={22} />}
-          <span style={{ fontSize: quiet ? 24 : 29, fontWeight: quiet ? 500 : 600, letterSpacing: "-0.02em", lineHeight: 1.15, color: quiet ? C.muted : toneColor(tone) }}>{quote.change}</span>
+          <ToneGlyph tone={tone} size={quiet ? 18 : 22} />
+          <span style={{ fontSize: quiet ? 24 : 29, fontWeight: quiet ? 500 : 600, letterSpacing: "-0.02em", lineHeight: 1.15, color: toneColor(tone) }}>{quote.change}</span>
           {quote.changeLabel ? <span style={{ fontSize: 24, lineHeight: 1.15, color: C.muted }}>{quote.changeLabel}</span> : null}
         </div>
       ) : null}
       {spark && chartH >= 60 ? (
         <div style={{ display: "flex", flexDirection: "column", marginTop: 14 }}>
           <PriceLine values={spark} width={width} height={chartH} tone={sparkTone} quiet={sparkQuiet} />
-          <SparkCaption quote={quote} tone={sparkTone} quiet={sparkQuiet} said={said} />
+          <SparkCaption quote={quote} tone={sparkTone} said={said} />
         </div>
       ) : null}
     </div>
@@ -202,20 +253,20 @@ function QuoteBody({ quote, width, room, quiet, said }: { quote: OgQuote; width:
  * What stretch the line covers and how far the price came over it. "3 months to Dec 16" is "3 months" when `said`, the
  * text that dates the price, already gives that day.
  */
-function SparkCaption({ quote, tone, quiet, said }: { quote: OgQuote; tone: OgTone; quiet: boolean; said: string | null }) {
+function SparkCaption({ quote, tone, said }: { quote: OgQuote; tone: OgTone; said: string | null }) {
   const span = /^(\d+ months?) to (.+)$/.exec(quote.sparkLabel ?? "");
   const label = span && saysDay(said, span[2]!) ? span[1]! : (quote.sparkLabel ?? "");
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", height: 34 }}>
       <span style={{ fontSize: 22, lineHeight: 1.15, color: C.muted }}>{label}</span>
-      <span style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.15, color: quiet ? C.muted : toneColor(tone) }}>{quote.sparkPct === null ? "" : signedPct(quote.sparkPct)}</span>
+      <span style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.15, color: toneColor(tone) }}>{quote.sparkPct === null ? "" : signedPct(quote.sparkPct)}</span>
     </div>
   );
 }
 
 /* ── the home card ──────────────────────────────────────────────────────── */
 
-/** One real stock on a lit plate: our call in the biggest type and the only colour; the quote and three months of closes in grey. */
+/** One real stock on a lit plate: our call in the biggest type; the quote small with its move in green or red, three months of closes in grey. */
 function Specimen({ row, width, height }: { row: NonNullable<OgLandingCard["row"]>; width: number; height: number }) {
   const { quote } = row;
   const inner = width - 64;
@@ -224,6 +275,7 @@ function Specimen({ row, width, height }: { row: NonNullable<OgLandingCard["row"
   // What the logo and the ticker leave for the price and its move.
   const quoteW = inner - Math.round(nameSize * 1.94) - runWidth(row.ticker, nameSize, { tracking: -0.035 }) - 16;
   const move = [quote.change, quote.changeLabel].filter(Boolean).join(" ");
+  const moveSize = oneLineSize(move, quoteW, 21, 15, { bold: false });
   const callTop = 26;
   const callH = Math.ceil(lineH(25, 1.15) + lineH(86, 1));
   // The plate without its line: its edge and padding, the name row and the call.
@@ -236,7 +288,7 @@ function Specimen({ row, width, height }: { row: NonNullable<OgLandingCard["row"
           {quote.level ? (
             <span style={{ fontSize: oneLineSize(quote.level, quoteW, 30, 20, { tracking: -0.035 }), fontWeight: 500, letterSpacing: "-0.035em", lineHeight: 1.05, whiteSpace: "nowrap" }}>{quote.level}</span>
           ) : null}
-          {move ? <span style={{ fontSize: oneLineSize(move, quoteW, 21, 15, { bold: false }), lineHeight: 1.2, whiteSpace: "nowrap", color: C.muted }}>{move}</span> : null}
+          {move ? <MoveLine change={quote.change} day={quote.changeLabel} size={moveSize} lineHeight={1.2} /> : null}
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: callTop }}>
@@ -246,7 +298,7 @@ function Specimen({ row, width, height }: { row: NonNullable<OgLandingCard["row"
       {spark ? (
         <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
           <PriceLine values={spark} width={inner} height={height - base - 12 - 34} tone="flat" quiet />
-          <SparkCaption quote={quote} tone="flat" quiet said={quote.changeLabel} />
+          <SparkCaption quote={quote} tone={pctTone(quote.sparkPct)} said={quote.changeLabel} />
         </div>
       ) : null}
     </Plate>
@@ -399,7 +451,7 @@ function QuoteCard({ card }: { card: OgQuoteCard }) {
               {name ? <span style={{ fontSize: 27, lineHeight: 1.15, color: N.muted }}>{name}</span> : null}
             </div>
           </div>
-          {headline ? <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.12, letterSpacing: "-0.032em" }}>{headline}</span> : null}
+          {headline ? <Headline text={headline} size={size} lineHeight={1.12} tracking={-0.032} /> : null}
           {note ? <span style={{ fontSize: 26, color: N.muted, lineHeight: 1.28 }}>{keep(note)}</span> : null}
           {card.call && !hasPlate ? (
             <div style={{ display: "flex" }}>
@@ -433,8 +485,6 @@ function CompareCard({ card }: { card: OgCompareCard }) {
   const cols = card.columns.slice(0, 4);
   const headline = keep(card.headline ? fit(card.headline, 95) : cols.map((col) => col.ticker).join(" vs "));
   const narrow = cols.length > 2;
-  // One colour per plate: with our call on it, the move and the figures stay plain.
-  const called = cols.some((col) => col.call);
   const gap = 18;
   const width = Math.floor((BODY_W - gap * (cols.length - 1)) / Math.max(1, cols.length));
   const rowGap = narrow ? 12 : 14;
@@ -454,7 +504,7 @@ function CompareCard({ card }: { card: OgCompareCard }) {
   return (
     <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.06, letterSpacing: "-0.04em" }}>{headline}</span>
+        <Headline text={headline} size={size} lineHeight={1.06} tracking={-0.04} />
         <div style={{ display: "flex", gap }}>
           {cols.map((col) => {
             const call = col.call ? <CallPill call={col.call} size={narrow ? 19 : 26} /> : null;
@@ -472,7 +522,7 @@ function CompareCard({ card }: { card: OgCompareCard }) {
                 {col.price ? (
                   <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: 10 }}>
                     <span style={{ fontSize: narrow ? 32 : 44, fontWeight: 600, letterSpacing: "-0.04em", lineHeight: 1.1 }}>{col.price}</span>
-                    {col.dayPct != null ? <span style={{ fontSize: narrow ? 22 : 28, fontWeight: 600, lineHeight: 1.1, color: called ? C.muted : toneColor(ogTone(col.dayPct)) }}>{signedPct(col.dayPct)}</span> : null}
+                    {col.dayPct != null ? <span style={{ fontSize: narrow ? 22 : 28, fontWeight: 600, lineHeight: 1.1, color: moveColor(col.dayPct) }}>{signedPct(col.dayPct)}</span> : null}
                     {col.priceDay ? <span style={{ fontSize: narrow ? 19 : 22, lineHeight: 1.1, color: C.muted }}>{col.priceDay}</span> : null}
                   </div>
                 ) : null}
@@ -481,7 +531,7 @@ function CompareCard({ card }: { card: OgCompareCard }) {
                     <div key={stat.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 35 }}>
                       <span style={{ fontSize: narrow ? 19 : 23, color: C.muted }}>{narrow ? (NARROW_LABELS[stat.label] ?? stat.label) : stat.label}</span>
                       <div style={{ display: "flex", alignItems: "center", height: 29, borderRadius: 9, padding: "0 9px", ...(stat.bar?.best ? { background: C.copperTint } : {}) }}>
-                        <span style={{ fontSize: narrow ? 22 : 26, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em", color: called ? C.ink : toneColor(stat.tone) }}>{stat.value}</span>
+                        <span style={{ fontSize: narrow ? 22 : 26, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em", color: toneColor(stat.tone) }}>{stat.value}</span>
                       </div>
                     </div>
                   ))}
@@ -509,7 +559,7 @@ function moveOf(row: OgListRow): string | null {
 
 /**
  * Stocks side by side as equal plates. A row with facts is about its news: how the stories lean is the big figure and
- * the colour (the story count when they lean nowhere), and the quote sits grey in the corner. Any other row is about
+ * the colour (the story count when they lean nowhere), and the quote sits small in the corner, its move in green or red. Any other row is about
  * its move: that is the big figure, with the reason under it.
  */
 function StockPlates({ rows, footnote }: { rows: OgListRow[]; footnote: string | null }) {
@@ -539,7 +589,7 @@ function StockPlates({ rows, footnote }: { rows: OgListRow[]; footnote: string |
                 <StockName ticker={ticker} logo={row.logo} size={nameSize} />
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                   {row.price ? <span style={{ fontSize: oneLineSize(row.price, quoteW, 23, 16), fontWeight: 500, lineHeight: 1.1, whiteSpace: "nowrap", color: C.muted }}>{row.price}</span> : null}
-                  {move ? <span style={{ fontSize: oneLineSize(move, quoteW, 20, 15, { bold: false }), lineHeight: 1.1, whiteSpace: "nowrap", color: C.muted }}>{move}</span> : null}
+                  {move ? <MoveLine change={moveOf(row)} day={moveOf(row) ? day : null} size={oneLineSize(move, quoteW, 20, 15, { bold: false })} lineHeight={1.1} /> : null}
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 12 }}>
@@ -732,9 +782,7 @@ function RecordCard({ card }: { card: OgRecordCard }) {
 function HoldingsCard({ card }: { card: OgHoldingsCard }) {
   const rows = card.rows.slice(0, 6);
   const total = card.total;
-  const tone = ogTone(total?.dayPct);
-  // One colour per row: with our calls in the list, the moves stay plain.
-  const called = rows.some((row) => row.call);
+  const tone = pctTone(total?.dayPct);
   const rowH = rows.length > 5 ? 66 : 74;
   const leftW = 384;
   const plateW = BODY_W - leftW - 40;
@@ -771,7 +819,7 @@ function HoldingsCard({ card }: { card: OgHoldingsCard }) {
                 {row.day ? <span style={{ fontSize: 18, lineHeight: 1.15, color: C.muted }}>{row.day}</span> : null}
               </div>
               <div style={{ display: "flex", width: 104, flexShrink: 0, justifyContent: "flex-end" }}>
-                <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.02em", color: called ? C.ink : toneColor(ogTone(row.dayPct)) }}>{row.dayPct != null ? signedPct(row.dayPct) : ""}</span>
+                <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.02em", color: moveColor(row.dayPct) }}>{row.dayPct != null ? signedPct(row.dayPct) : ""}</span>
               </div>
               <div style={{ display: "flex", width: 146, flexShrink: 0, justifyContent: "flex-end" }}>{row.call ? <CallPill call={row.call} size={22} /> : null}</div>
             </div>

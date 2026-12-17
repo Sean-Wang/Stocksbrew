@@ -110,14 +110,14 @@ export default async function InsiderStockPage({ params }: Props) {
           <StatStrip
             className="mb-8"
             stats={[
-              // The balance first, and the only coloured figure; what it is made of follows in ink.
+              // The balance first; what it is made of follows, bought in green and sold in red.
               {
                 label: "Net",
                 value: <span className={`${NUM} ${totals.bought - totals.sold >= 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>{`${totals.bought - totals.sold >= 0 ? "+" : "−"}${usd(totals.bought - totals.sold)}`}</span>,
                 sub: totals.first ? `since ${fmtDay(totals.first, true)}` : undefined,
               },
-              { label: "Bought", value: <span className={NUM}>{usd(totals.bought)}</span>, sub: `${totals.buys} ${totals.buys === 1 ? "trade" : "trades"}, ${totals.buyers} ${totals.buyers === 1 ? "insider" : "insiders"}` },
-              { label: "Sold", value: <span className={NUM}>{usd(totals.sold)}</span>, sub: `${totals.sells} ${totals.sells === 1 ? "trade" : "trades"}, ${totals.sellers} ${totals.sellers === 1 ? "insider" : "insiders"}` },
+              { label: "Bought", value: <span className={`${NUM} ${totals.bought > 0 ? "text-signal-bullish" : ""}`}>{usd(totals.bought)}</span>, sub: `${totals.buys} ${totals.buys === 1 ? "trade" : "trades"}, ${totals.buyers} ${totals.buyers === 1 ? "insider" : "insiders"}` },
+              { label: "Sold", value: <span className={`${NUM} ${totals.sold > 0 ? "text-signal-bearish" : ""}`}>{usd(totals.sold)}</span>, sub: `${totals.sells} ${totals.sells === 1 ? "trade" : "trades"}, ${totals.sellers} ${totals.sellers === 1 ? "insider" : "insiders"}` },
               { label: "Under 10b5-1 plans", value: <span className={NUM}>{totals.planSells}</span>, sub: `of ${totals.sells} ${totals.sells === 1 ? "sale" : "sales"}` },
             ]}
           />

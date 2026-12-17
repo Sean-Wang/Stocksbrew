@@ -437,19 +437,18 @@ export function PricePanel({
             {quote}
             {move ? (
               <p aria-live="polite" title={moveTitle} className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[14px] leading-6">
-                {/* The picked range's percent is the one coloured figure under the price; the dollars are the same move, so quiet. */}
+                {/* The picked range's percent leads by size; the dollars are the same move in the same colour. */}
                 <span className="oa-mono text-[17px] font-semibold tracking-[-0.02em]" style={{ color: lineColor }}>
                   {signedPct(move.pct, Math.abs(move.pct) >= 100 ? 0 : 2)}
                 </span>
-                <span className="oa-mono text-oa-muted-fg">
+                <span className="oa-mono" style={{ color: lineColor }}>
                   {move.abs >= 0 ? "+" : "−"}
                   {money(Math.abs(move.abs), currency)}
                 </span>
                 <span className="text-[13px] text-oa-muted-fg">{PAST_WORDS[range.key] ?? `Since ${fmtDate(range.fromDate)}`}</span>
               </p>
             ) : null}
-            {/* Under a range move the day's own change is in ink (report.tsx reads --day-move), so two moves never compete. */}
-            <div style={move ? ({ "--day-move": "var(--oa-fg)" } as React.CSSProperties) : undefined}>{quoteNote}</div>
+            {quoteNote}
           </div>
         ) : null}
         {/* Under the quote the buttons share a phone's full width; beside it they are compact with no tray. */}
@@ -645,7 +644,10 @@ export function PricePanel({
                 <p className="oa-mono text-[14px] font-medium leading-5 text-oa-fg">
                   {money(hoverPoint.close, currency)}{" "}
                   <span className="text-[11px] font-normal text-oa-muted-fg">
-                    {signedPct(((hoverPoint.close - points[0]!.close) / points[0]!.close) * 100)} in range
+                    <span className={hoverPoint.close > points[0]!.close ? "text-signal-bullish" : hoverPoint.close < points[0]!.close ? "text-signal-bearish" : ""}>
+                      {signedPct(((hoverPoint.close - points[0]!.close) / points[0]!.close) * 100)}
+                    </span>{" "}
+                    in range
                   </span>
                 </p>
                 {hoverMarker

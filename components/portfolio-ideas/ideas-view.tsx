@@ -149,7 +149,7 @@ function dollars(value: number | null | undefined): string | null {
 }
 
 /**
- * The stock's price with today's move under it, from one quote (owner rule 4: every stock card shows both), in quiet ink:
+ * The stock's price with today's move under it, from one quote (owner rule 4: every stock card shows both), small:
  * the card is read for the weight and what to do about it. `inline` keeps the two on one line, for a row of chips.
  * A price with no move today (a stored close) shows alone; an older figure is never labelled as today's.
  */
@@ -163,7 +163,7 @@ function Price({ data, inline = false }: { data: CardData; inline?: boolean }) {
     <span className={`${NUM} ml-auto shrink-0 whitespace-nowrap text-right text-[13px] leading-[18px] text-oa-muted-fg`}>
       {shown}
       {move !== null ? (
-        <span className={inline ? "ml-1.5" : "block"}>
+        <span className={`${inline ? "ml-1.5" : "block"} ${move > 0 ? "text-signal-bullish" : move < 0 ? "text-signal-bearish" : ""}`}>
           {move > 0 ? "+" : move < 0 ? "−" : ""}
           {Math.abs(move).toFixed(1)}%
         </span>

@@ -255,6 +255,15 @@ const nextConfig = {
         source: "/:path((?!embed(?:/|$)).*)",
         headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self' https://rankinpublic.xyz" }],
       },
+      // The emails' font: a mail app loads it from its own origin, so it needs the open CORS header. The file never
+      // changes under this name.
+      {
+        source: "/email/geist.woff2",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
       // The owner's analytics (app/(app)/admin): never indexed, never cached by a shared cache.
       {
         source: "/admin/:path*",

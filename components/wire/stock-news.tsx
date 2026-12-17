@@ -1,6 +1,6 @@
 import type * as React from "react";
 
-import { NUM, fmtMoney } from "@/components/oa/kit";
+import { NUM, fmtMoney, toneOf, toneText } from "@/components/oa/kit";
 import { fin, signedPct } from "@/lib/insight-format";
 
 /** A stock's latest price and move, as lib/wire-prices.ts hands them over. Anything missing is left out, never a dash. */
@@ -30,9 +30,8 @@ export function sharedPriceDay({ good, bad, unread }: { good: readonly PricedRow
 }
 
 /**
- * The quote on a news row: secondary to the news, so it is in neutral ink. The sentiment is the row's one colour; a red
- * move beside a green "61% positive" read as two answers to one question (owner, Dec 17). The price leads and its
- * smaller signed move sits under it, level with the sentiment. With a day of its own, the price and move share a line
+ * The quote on a news row: secondary to the news, so it is small and set apart. The price leads and its smaller
+ * signed move sits under it in green or red (owner, Dec 17: every move has its colour), level with the sentiment. With a day of its own, the price and move share a line
  * and the day sits under both, because it dates both.
  */
 function QuoteBlock({ price, pct, day, digits = 1 }: NewsQuote) {
@@ -44,8 +43,8 @@ function QuoteBlock({ price, pct, day, digits = 1 }: NewsQuote) {
       {/* The shared line wraps only on a very narrow card: the move then goes under the price, whole. */}
       <div className={`flex leading-6 ${day ? "flex-wrap items-baseline justify-end gap-x-1.5" : "flex-col items-end"}`}>
         {hasPrice ? <span className="whitespace-nowrap text-[14px] font-medium text-oa-fg">{fmtMoney(price)}</span> : null}
-        {/* A move with no price beside it is the quote's lead figure, so it takes the price's size and ink. */}
-        {hasMove ? <span className={`whitespace-nowrap ${hasPrice ? "text-[12.5px] leading-[18px]" : "text-[14px] font-medium text-oa-fg"}`}>{signedPct(pct, digits)}</span> : null}
+        {/* A move with no price beside it is the quote's lead figure, so it takes the price's size. */}
+        {hasMove ? <span className={`whitespace-nowrap ${toneText(toneOf(Number(pct.toFixed(digits))))} ${hasPrice ? "text-[12.5px] leading-[18px]" : "text-[14px] font-medium"}`}>{signedPct(pct, digits)}</span> : null}
       </div>
       {day ? <div className="text-[12.5px] leading-[18px]">{day}</div> : null}
     </div>

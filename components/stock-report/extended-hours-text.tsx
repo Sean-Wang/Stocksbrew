@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 import { extendedDropAt, extendedMoveWords, extendedPct, extendedTime, sessionLabel, sessionWords, type ExtendedSession } from "@/lib/extended-quotes";
 
+import { toneOf, toneText } from "@/components/oa/kit/cells";
+
 import { NUM } from "./primitives";
 
 export type ExtendedLine = {
@@ -46,20 +48,19 @@ export function ExtendedHoursText({ line }: { line: ExtendedLine }) {
 
   const time = extendedTime(line.asOf, Date.now(), line.timeWithDay);
   const title = line.reported && line.reason ? `Reported ${line.reported}: ${line.reason}. ${line.title}` : line.title;
-  // In ink, never green or red: the one coloured move is above it (price-panel.tsx), and the sign or the word says which
-  // way this one went.
+  const tone = toneText(toneOf(line.changePct, 1));
   // Plain inline text, so a phone wraps it between words; the price and the time never break inside.
   return (
     <p className="mt-1 min-w-0 text-pretty text-[13px] leading-5 text-oa-muted-fg" title={title} data-extended-hours={line.session}>
       {line.reported ? (
         <>
-          Reported {line.reported}; <span className="font-semibold text-oa-fg">{extendedMoveWords(line.changePct)}</span> {sessionWords(line.session)} at{" "}
+          Reported {line.reported}; <span className={`font-semibold ${tone}`}>{extendedMoveWords(line.changePct)}</span> {sessionWords(line.session)} at{" "}
           <span className={`${NUM} whitespace-nowrap text-oa-fg`}>{money(line.price)}</span>
         </>
       ) : (
         <>
           {sessionLabel(line.session)} <span className={`${NUM} whitespace-nowrap text-oa-fg`}>{money(line.price)}</span>{" "}
-          <span className={`${NUM} whitespace-nowrap font-medium text-oa-fg`}>{extendedPct(line.changePct)}</span>
+          <span className={`${NUM} whitespace-nowrap font-medium ${tone}`}>{extendedPct(line.changePct)}</span>
         </>
       )}
       {time ? (

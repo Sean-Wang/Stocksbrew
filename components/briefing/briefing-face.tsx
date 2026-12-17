@@ -5,6 +5,7 @@ import * as React from "react";
 import { Sparkline } from "@/components/markets/widgets";
 import { KindIcon, NavIcon } from "@/components/oa/nav-icon";
 import { ShowMoreGrid } from "@/components/oa/kit/show-more-grid";
+import { callFill } from "@/components/oa/kit/cells";
 import { StockLogo } from "@/components/stock-logo";
 import type {
   CallWord,
@@ -90,7 +91,11 @@ const THREE = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-col
 const SPAN = { all: "lg:col-span-12" } as const;
 
 const toneText = (tone: Tone) => (tone === "up" ? "text-signal-bullish" : tone === "down" ? "text-signal-bearish" : "text-oa-fg");
-const toneOf = (pct: number | null | undefined): Tone => (pct == null || Math.abs(pct) < 0.005 ? "flat" : pct > 0 ? "up" : "down");
+/** From the figure as it is printed (one decimal unless said), so a "0.0%" is never green or red. */
+const toneOf = (pct: number | null | undefined, digits = 1): Tone => {
+  const shown = pct == null ? 0 : Number(pct.toFixed(digits));
+  return shown > 0 ? "up" : shown < 0 ? "down" : "flat";
+};
 
 /** The page's section headings. */
 const H2 = "text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]";
@@ -106,22 +111,15 @@ function Section({ id, title, span = SPAN.all, children }: { id: string; title: 
   );
 }
 
-/** The call. `quiet` keeps it in plain ink on a card whose one coloured figure is the move. */
-function CallChip({ call, quiet = false }: { call: CallWord | null; quiet?: boolean }) {
+/** The call, green or red for the two that ask for something. */
+function CallChip({ call }: { call: CallWord | null }) {
   if (!call) return null;
-  const tone = quiet
-    ? "text-oa-fg border-oa-border"
-    : call === "Buy more"
-      ? "text-signal-bullish border-[color-mix(in_srgb,var(--signal-bullish)_35%,transparent)]"
-      : call === "Sell some"
-        ? "text-signal-bearish border-[color-mix(in_srgb,var(--signal-bearish)_35%,transparent)]"
-        : "text-oa-muted-fg border-oa-border";
-  return <span className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-[11.5px] font-medium leading-none ${tone}`}>{call}</span>;
+  return <span className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-[11.5px] font-medium leading-none ${callFill(call)}`}>{call}</span>;
 }
 
 /**
  * The price and the day's move in a card's corner. Where the move is the story it is the big coloured figure over a
- * quiet price. Where a decision is (`decide`: Do today), the line and the call lead, so the quote stays small and neutral.
+ * quiet price. Where a decision is (`decide`: Do today), the line and the call lead, so the quote stays small.
  */
 function TileQuote({ stock, decide = false }: { stock: DoCard | MovedCard; decide?: boolean }) {
   const price = sharePrice(stock.price);
@@ -130,7 +128,7 @@ function TileQuote({ stock, decide = false }: { stock: DoCard | MovedCard; decid
     return (
       <span className="oa-mono flex flex-col items-end text-[13px] leading-[18px] tabular-nums text-oa-muted-fg">
         {price ? <span className="text-[14px] font-medium leading-5 text-oa-fg">{price}</span> : null}
-        {move ? <span>{move}</span> : null}
+        {move ? <span className={toneText(toneOf(stock.pct))}>{move}</span> : null}
       </span>
     );
   }
@@ -180,7 +178,7 @@ function StockTile({ stock, line, source, fit = false }: { stock: DoCard | Moved
               {line ? <span className={`block text-pretty text-oa-fg ${fit ? "text-[15px] font-semibold leading-[21px]" : "text-[13.5px] leading-5"}`}>{line}</span> : null}
             </span>
             <span className="shrink-0 self-end">
-              <CallChip call={stock.call} quiet={!fit} />
+              <CallChip call={stock.call} />
             </span>
           </span>
         )}
@@ -207,7 +205,7 @@ function SlimTile({ stock, title, decide = false }: { stock: DoCard | MovedCard;
       </span>
       <span className={`order-last min-w-0 basis-full text-pretty text-oa-fg sm:order-none sm:flex-1 sm:basis-auto ${decide ? "text-[15px] font-semibold leading-[21px]" : "text-[13.5px] leading-5"}`}>{stock.line}</span>
       <span className="ml-auto flex shrink-0 items-center gap-4 sm:ml-0">
-        <CallChip call={stock.call} quiet={!decide} />
+        <CallChip call={stock.call} />
         <TileQuote stock={stock} decide={decide} />
       </span>
     </Link>
@@ -385,8 +383,12 @@ function PortfolioHero({ strip, example, live, date, banded }: { strip: Strip; e
           <h2 id="portfolio-title" className="text-[14px] font-normal leading-5 tracking-normal text-oa-muted-fg">
             {name}
           </h2>
-          <p className="oa-figure mt-1 text-[38px] leading-[46px] text-oa-fg sm:text-[44px] sm:leading-[52px]">{signedPct(last.you)}</p>
-          <p className="mt-1 text-pretty text-[13.5px] leading-5 text-oa-muted-fg">{[`Past ${path.length - 1} trading days`, versus, equal].filter(Boolean).join(" · ")}</p>
+          <p className={`oa-figure mt-1 text-[38px] leading-[46px] sm:text-[44px] sm:leading-[52px] ${toneText(toneOf(last.you, 2))}`}>{signedPct(last.you)}</p>
+          <p className="mt-1 text-pretty text-[13.5px] leading-5 text-oa-muted-fg">
+            {`Past ${path.length - 1} trading days · `}
+            <span className={pts === 0 ? "" : toneText(toneOf(pts, 2))}>{versus}</span>
+            {equal ? ` · ${equal}` : ""}
+          </p>
         </div>
         {/* The day, beside the longer run. The S&P 500's own day is in the band; without a band it is said here. */}
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13.5px] leading-5 sm:flex-col sm:items-end">
@@ -772,11 +774,11 @@ function DayStocks({ day, across = false, narrow = false }: { day: WeekDay; acro
                   <span className="shrink-0 text-[13px] leading-5 text-oa-fg">{stock.when === "before the open" ? "Before open" : "After close"}</span>
                 ) : null}
               </span>
-              {/* Its quote on a quiet line of its own, in plain ink, so a red move never argues with a green Beat. */}
+              {/* Its quote on a small line of its own. */}
               {price || move != null ? (
                 <span className="oa-mono flex items-baseline justify-between gap-2 pl-[26px] text-[12.5px] leading-[18px] tabular-nums text-oa-muted-fg">
                   <span>{price}</span>
-                  {move != null ? <span>{signedPct(move, 1)}</span> : null}
+                  {move != null ? <span className={toneText(toneOf(move))}>{signedPct(move, 1)}</span> : null}
                 </span>
               ) : null}
             </Link>

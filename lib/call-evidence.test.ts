@@ -190,7 +190,7 @@ describe("buildCallEvidence", () => {
       if (card.compare) expect(card.line).toBeNull();
     }
     const high = evidence[1]!.card;
-    expect(high).toMatchObject({ tone: "down", label: "below its past-year high" });
+    expect(high).toMatchObject({ tone: null, label: "below its past-year high" });
     expect(high.figure).toMatch(/^\u2212\d+%$/);
     expect(high.compare!.map((bar) => bar.label)).toEqual(["Last close", "High"]);
     expect(high.compare![0].value).toBeLessThan(high.compare![1].value);

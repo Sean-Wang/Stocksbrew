@@ -68,7 +68,7 @@ function Drivers({ name, drivers }: { name: string; drivers: CrashDriver[] }) {
         {drivers.map((driver) => (
           <li key={driver.ticker} className={`${grid} h-8 break-inside-avoid`}>
             <Tick ticker={driver.ticker} />
-            <span className={`${NUM} text-right text-[12.5px] text-oa-muted-fg`}>{signedPct(driver.pct, 0)}</span>
+            <span className={`${NUM} text-right text-[12.5px]`} style={{ color: driver.pct < 0 ? DOWN : driver.pct > 0 ? UP : undefined }}>{signedPct(driver.pct, 0)}</span>
             <span className={`${NUM} text-right text-[13px]`} style={{ color: driver.contribution < 0 ? DOWN : driver.contribution > 0 ? UP : undefined }}>
               {signedPts(driver.contribution)}
             </span>

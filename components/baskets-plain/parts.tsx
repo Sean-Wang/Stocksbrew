@@ -99,7 +99,7 @@ export function RuleCard({ sentence, rank, cannot, count, covered }: { sentence:
   );
 }
 
-/** A quiet figure beside the member's lead one: its label and value on one line, in neutral ink. */
+/** A quiet figure beside the member's lead one: its label and value on one line, small. */
 function Figure({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline gap-1 whitespace-nowrap text-[12.5px] leading-[18px] text-oa-muted-fg">
@@ -138,7 +138,7 @@ export function MemberList({ members, total }: { members: BasketMember[]; total:
                   </dd>
                 </div>
                 <Figure label="Today">
-                  <Delta value={row.day_pct} digits={1} className="!text-oa-muted-fg" />
+                  <Delta value={row.day_pct} digits={1} />
                 </Figure>
                 <Figure label="Value">{row.market_cap ? moneyWords(row.market_cap).replace(" billion", "B").replace(" million", "M").replace(" trillion", "T") : "–"}</Figure>
               </dl>

@@ -144,10 +144,9 @@ export default async function SectorPage({ params }: Props) {
       </span>,
       <span key="i" title={row.industry ?? undefined} className="block max-w-[10rem] truncate text-[13px] text-oa-muted-fg">{row.industry ?? ""}</span>,
       <span key="p" className={`${NUM} text-[13.5px]`}>{fmtMoney(row.price)}</span>,
-      // The day is the row's one coloured figure; the longer returns keep their sign in quiet ink.
       <Delta key="d" value={row.day_pct} digits={1} className="text-[15px] font-semibold" />,
-      <Delta key="m" value={row.ret_1m} digits={1} className="text-[13px] !text-oa-muted-fg" />,
-      <Delta key="y" value={row.ret_ytd} digits={1} className="text-[13px] !text-oa-muted-fg" />,
+      <Delta key="m" value={row.ret_1m} digits={1} className="text-[13px]" />,
+      <Delta key="y" value={row.ret_ytd} digits={1} className="text-[13px]" />,
       <span key="c" className={`${NUM} text-[13px] text-oa-muted-fg`}>{fmtCompact(row.market_cap, "$")}</span>,
       <span key="e" className={`${NUM} text-[13px] text-oa-muted-fg`}>{typeof row.pe === "number" && row.pe > 0 ? `${row.pe.toFixed(1)}x` : "n/a"}</span>,
       <CallTag key="k" call={row.call} />,

@@ -62,11 +62,11 @@ export function ExampleReportCards({ reports, quotes = {}, today }: { reports: E
                   <div className="min-w-0 leading-5">
                     <p className="oa-mono text-[14px] font-semibold text-oa-fg">{card.ticker}</p>
                     {price ? (
-                      // The price, then today's move under it, named as today's and in neutral ink: the report's move is the
-                      // card's one coloured figure (owner, Dec 17).
+                      // The price, then today's move under it, named as today's. The report's move is the card's one
+                      // big figure (owner, Dec 17).
                       <p className="oa-mono text-[12.5px] leading-[18px] tabular-nums text-oa-muted-fg">
                         <span className="block whitespace-nowrap">{price}</span>
-                        {todayMove ? <span className="block whitespace-nowrap">{todayMove}</span> : null}
+                        {todayMove ? <span className={`block whitespace-nowrap ${toneClass(quote!.dayPct)}`}>{todayMove}</span> : null}
                       </p>
                     ) : null}
                   </div>

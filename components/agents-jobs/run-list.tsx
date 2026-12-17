@@ -7,6 +7,7 @@ import { StockLogo } from "@/components/stock-logo";
 import { shortDate, type AgentEvaluation, type AgentJob } from "@/lib/agent-jobs";
 import { presentRun, runLead, signedPct, VERDICT_LABEL, type AgentVerdict, type RunView } from "@/lib/agent-jobs-present";
 import { AppLink } from "@/components/oa/app-link";
+import { toneOf, toneText } from "@/components/oa/kit/cells";
 
 export type RunRow = AgentEvaluation & { key: string; day: string; ran_at?: string };
 
@@ -44,7 +45,7 @@ export const StockNamesContext = React.createContext<Readonly<Record<string, str
 /**
  * The stocks a run found, one row each and the row is the link: logo, ticker and name, one short line (the level it
  * reached or when it reports), and on the right the move with its close under it. A stock at one of our levels leads with
- * that line, so its move is quiet; on the others the move is the one figure that stands out. The run's date is said once, in the
+ * that line, so its move is smaller; on the others the move is the one figure that stands out. The run's date is said once, in the
  * line under the list (asOf), so no row carries one. About eight rows show, then the list scrolls.
  */
 function StockRows({ view }: { view: RunView }) {
@@ -80,10 +81,8 @@ function StockRows({ view }: { view: RunView }) {
                   {row.change_pct != null ? (
                     <span
                       className={`${NUM} block leading-5 ${
-                        row.zone
-                          ? "text-[14px] text-oa-fg"
-                          : `text-[16px] font-semibold ${row.change_pct > 0 ? "text-signal-bullish" : row.change_pct < 0 ? "text-signal-bearish" : "text-oa-muted-fg"}`
-                      }`}
+                        row.zone ? "text-[14px]" : "text-[16px] font-semibold"
+                      } ${toneText(toneOf(row.change_pct, 1))}`}
                     >
                       {signedPct(row.change_pct)}
                     </span>

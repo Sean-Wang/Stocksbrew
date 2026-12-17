@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { NUM } from "@/components/oa/kit";
 import { FlushBody, SECTION_TITLE } from "@/components/markets/open-panel";
+import { SaidMoves, signedTone } from "@/components/oa/kit/cells";
 import { ToneGlyph } from "@/components/oa/kit/tone";
 import { CallTag } from "@/components/screener/shared";
 import { StockLogo } from "@/components/stock-logo";
@@ -28,14 +29,14 @@ function Reason({ reason, who }: { reason: PickReason; who?: string }) {
             <span className={`${NUM} font-semibold`}>{who}</span>
           </span>
         ) : null}
-        {reason.text}
+        <SaidMoves text={reason.text} />
       </p>
       <span className="sr-only">{spoken}.</span>
       <div aria-hidden="true" className="mt-auto flex flex-wrap gap-x-5 gap-y-1">
         {reason.bars.map((bar) => (
-          <span key={bar.symbol} className={`${NUM} inline-flex items-baseline gap-1.5 whitespace-nowrap text-[13px] leading-5 ${bar.lead ? "font-semibold text-signal-bullish" : "text-oa-muted-fg"}`}>
-            <span className={bar.lead ? "text-oa-fg" : ""}>{bar.symbol}</span>
-            {bar.text}
+          <span key={bar.symbol} className={`${NUM} inline-flex items-baseline gap-1.5 whitespace-nowrap text-[13px] leading-5 ${bar.lead ? "font-semibold" : ""}`}>
+            <span className={bar.lead ? "text-oa-fg" : "text-oa-muted-fg"}>{bar.symbol}</span>
+            <span className={signedTone(bar.text) ?? (bar.lead ? "text-signal-bullish" : "text-oa-muted-fg")}>{bar.text}</span>
           </span>
         ))}
         {/* The index once: the line above often names it already. */}
@@ -177,7 +178,7 @@ export function PickCard({ pick, names }: { pick: ComparePick; names: Record<str
           <ToneGlyph tone="down" className="mt-[5px] size-2.5" decorative />
           <span>
             <span className="text-oa-muted-fg">Where it loses: </span>
-            {pick.loses}
+            <SaidMoves text={pick.loses} />
           </span>
         </p>
       ) : null}

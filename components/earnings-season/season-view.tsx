@@ -181,7 +181,13 @@ function LastResult({ stock }: { stock: SeasonStock }) {
   const by = last.result !== "in-line" && isNum(last.surprisePct) ? ` by ${Math.abs(last.surprisePct).toFixed(1)}%` : "";
   return (
     <span className="block text-[12.5px] leading-5 text-oa-muted-fg">
-      {last.result === "in-line" ? "In line with estimates" : `${word} estimates${by}`}
+      {last.result === "in-line" ? (
+        "In line with estimates"
+      ) : (
+        <>
+          <span className={`font-medium ${last.result === "beat" ? "text-signal-bullish" : "text-signal-bearish"}`}>{word}</span> estimates{by}
+        </>
+      )}
     </span>
   );
 }
@@ -233,7 +239,7 @@ function LastMoves({ stock, today, older = false, note }: { stock: SeasonStock; 
           key={report.date}
           aria-hidden="true"
           title={`${signedPct(report.move)} after the ${fmtDay(report.date, true)} report`}
-          className={index === 0 && !older ? `text-[16px] font-semibold ${moveTone(report.move)}` : "text-oa-muted-fg"}
+          className={index === 0 && !older ? `text-[16px] font-semibold ${moveTone(report.move)}` : moveTone(report.move)}
         >
           {index === 0 && (older || report === stock.past[0]) ? <span className="mr-1.5 text-[13px] font-normal text-oa-muted-fg">{fmtDay(report.date, report.date.slice(0, 4) !== today.slice(0, 4))}</span> : null}
           {signedPct(report.move)}

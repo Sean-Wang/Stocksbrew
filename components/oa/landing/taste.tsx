@@ -20,7 +20,7 @@ import { signInWithGoogle } from "@/lib/sign-in";
 import { scoreSearchEntry } from "@/lib/ticker-search-utils";
 
 import { CallPill } from "./call-pill";
-import { QuietQuote } from "./shared";
+import { QuietQuote, moveTone } from "./shared";
 
 /**
  * The landing's one action: type two or three tickers, see what we think of each right here (the call, the price
@@ -553,13 +553,7 @@ function TasteSlot({ ticker, slot, line, stamp, onRetry }: { ticker: string; slo
   }
   const { card } = slot;
   const callWord = card.call ? CALL_PLAIN[card.call] : null;
-  const move =
-    card.dayPct != null ? (
-      <>
-        <span className="sr-only">Day&apos;s move </span>
-        {signedPct(card.dayPct)}
-      </>
-    ) : null;
+  const move = card.dayPct != null ? signedPct(card.dayPct) : null;
   return (
     <StockCard
       ticker={card.ticker}
@@ -567,8 +561,8 @@ function TasteSlot({ ticker, slot, line, stamp, onRetry }: { ticker: string; slo
       className="min-h-[9.5rem]"
       sentence={
         <>
-          {/* They typed a stock to hear what we think, so the call is the card's big thing and its one colour. The quote
-              is small and neutral under it, never beside it: three cards on a tablet have no room for both on one line,
+          {/* They typed a stock to hear what we think, so the call is the card's big thing. The quote is small
+              under it, its move in green or red, never beside it: three cards on a tablet have no room for both on one line,
               and a row where only some wrap looks broken. */}
           <span className="mt-1 block">
             {callWord ? <CallPill word={callWord} size="lg" /> : <span className="text-oa-muted-fg">No current call on {card.ticker}.</span>}
@@ -577,7 +571,10 @@ function TasteSlot({ ticker, slot, line, stamp, onRetry }: { ticker: string; slo
             <QuietQuote className="mt-2" price={card.price} move={move} day={stamp} />
           ) : move ? (
             <span className="mt-2 block text-[13px] leading-5 tabular-nums text-oa-muted-fg">
-              {move}
+              <span className={moveTone(move)}>
+                <span className="sr-only">Day&apos;s move </span>
+                {move}
+              </span>
               {stamp ? <span className="block leading-[18px]">{stamp}</span> : null}
             </span>
           ) : null}

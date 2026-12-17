@@ -59,20 +59,20 @@ const words = (html: string) => html.replace(/<[^>]+>/g, "");
 const colours = (html: string) => html.match(/text-signal-(?:bullish|bearish)/g) ?? [];
 
 describe("a report row's history", () => {
-  it("leads with a result newer than any measured move, over quiet dated moves", () => {
+  it("leads with a result newer than any measured move, over smaller dated moves", () => {
     const html = cell([past("2026-09-16", -5.2), past("2026-06-17", 3.1)], result("2026-12-16", "Beat by 18%, up 25% today"));
     expect(words(html)).toContain("Yesterday: Beat by 18%, up 25% today");
     expect(words(html)).toContain("Sep 16−5.2%");
     expect(html.indexOf("Beat by 18%")).toBeLessThan(html.indexOf("After earlier reports"));
-    // Only the result has a colour.
-    expect(colours(html)).toEqual(["text-signal-bullish"]);
+    // The result, then each older move by its own sign.
+    expect(colours(html)).toEqual(["text-signal-bullish", "text-signal-bearish", "text-signal-bullish"]);
   });
 
   it("leads with the result when its own report is listed but not measured yet", () => {
     const html = cell([past("2026-12-16", null), past("2026-09-16", -5.2)], result("2026-12-16", "Beat by 18%, up 12% before the open"));
     expect(words(html)).toContain("Yesterday: Beat by 18%, up 12% before the open");
     expect(words(html)).toContain("Sep 16−5.2%");
-    expect(colours(html)).toEqual(["text-signal-bullish"]);
+    expect(colours(html)).toEqual(["text-signal-bullish", "text-signal-bearish"]);
   });
 
   it("shows the result alone when there are no earlier moves", () => {
@@ -85,7 +85,7 @@ describe("a report row's history", () => {
     expect(words(html)).toContain("Dec 15+25.3%");
     expect(words(html)).toContain("Beat by 18%");
     expect(words(html)).not.toContain("up 25%");
-    expect(colours(html)).toEqual(["text-signal-bullish"]);
+    expect(colours(html)).toEqual(["text-signal-bullish", "text-signal-bearish"]);
   });
 
   it("keeps the two-day window when it drops the repeated move", () => {
@@ -107,7 +107,7 @@ describe("a report row's history", () => {
   });
 
   it("gives a move that rounds to 0.0% no colour", () => {
-    const html = cell([past("2026-12-01", -0.04)]);
+    const html = cell([past("2026-12-01", -0.04, { result: null })]);
     expect(words(html)).toContain("0.0%");
     expect(colours(html)).toEqual([]);
   });

@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 
 import { NUM, ShowMore, Sparkline } from "@/components/oa/kit";
+import { toneOf } from "@/components/follow/bits";
 import { COPY_BIASES, copyHref, fmtPointsWord, rankRows, spanLabel, whoLine, type CopyHub, type CopyHubRow, type CopyKind } from "@/lib/copy-trades-shared";
 import { congressNoun, fmtFrac, fmtMonthYear } from "@/lib/follow-shared";
 
@@ -236,8 +237,8 @@ export function PlainRankTable({
               <td className={`${TD} text-right`}>
                 {row.copy_annualized != null && row.excess_per_year != null ? (
                   <>
-                    {/* The return stays in ink: a lagging copy can still be up, and red reads as a loss. The gap under it carries the colour. */}
-                    <span className={`${NUM} block text-[17px] font-semibold leading-6 text-oa-fg`}>{fmtFrac(row.copy_annualized)}</span>
+                    {/* Each figure by its own sign: a lagging copy can still be up, so the return is green and the gap under it red. */}
+                    <span className={`${NUM} block text-[17px] font-semibold leading-6 ${toneOf(row.copy_annualized)}`}>{fmtFrac(row.copy_annualized)}</span>
                     <span className={`${NUM} block text-[12.5px] leading-[18px] text-oa-muted-fg`}>S&amp;P 500 {fmtFrac(row.spy_annualized)}</span>
                     <span className={`${NUM} block text-[13px] leading-5 ${gap >= 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>
                       {gap >= 0 ? "+" : "−"}
@@ -247,7 +248,7 @@ export function PlainRankTable({
                 ) : row.copy_total != null ? (
                   // Under a year there is no yearly figure: the totals over the record instead.
                   <>
-                    <span className={`${NUM} block text-[17px] font-semibold leading-6 text-oa-fg`}>{fmtFrac(row.copy_total)} in all</span>
+                    <span className={`${NUM} block text-[17px] font-semibold leading-6 ${toneOf(row.copy_total)}`}>{fmtFrac(row.copy_total)} in all</span>
                     {row.spy_total != null ? <span className={`${NUM} block text-[12.5px] leading-[18px] text-oa-muted-fg`}>S&amp;P 500 {fmtFrac(row.spy_total)}</span> : null}
                   </>
                 ) : (

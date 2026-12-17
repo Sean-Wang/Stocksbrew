@@ -394,8 +394,7 @@ export function PriceTrendChart({
 
 /**
  * The stock's return over a period, big, with the S&P 500's over the same period small and whether it beat the market,
- * in words. The return is the card's one coloured figure: a red "lagged" under a green return read as two answers. The
- * S&P line is left out when we have no figure for that period.
+ * in words: green when it beat it, red when it lagged. The S&P line is left out when we have no figure for that period.
  */
 export function ReturnCard({ label, value, market, title }: { label: string; value: number; market?: number | null; title?: string }) {
   const up = value >= 0;
@@ -416,7 +415,7 @@ export function ReturnCard({ label, value, market, title }: { label: string; val
           </span>
           <span className="block sm:inline">
             <span className="hidden sm:inline"> · </span>
-            <span className="font-medium text-oa-fg">{beat ? "beat the market" : "lagged the market"}</span>
+            <span className={`font-medium ${beat ? "text-signal-bullish" : "text-signal-bearish"}`}>{beat ? "beat the market" : "lagged the market"}</span>
           </span>
         </p>
       ) : null}

@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { saidParts } from "@/lib/said-moves";
+
 /**
  * The kit's smallest pieces (a signed change, a tag, a sparkline, the number
  * class and the day format), with no server imports, so client components can
@@ -14,9 +16,51 @@ export function toneText(tone: "up" | "down" | "flat" | undefined): string {
   return tone === "flat" ? "text-oa-muted-fg" : "text-oa-fg";
 }
 
-export function toneOf(value: number | null | undefined): "up" | "down" | "flat" {
-  if (value == null || !Number.isFinite(value) || value === 0) return "flat";
-  return value > 0 ? "up" : "down";
+/** Pass the decimals the figure is printed with, so a move that prints as zero is never green or red. */
+export function toneOf(value: number | null | undefined, digits?: number): "up" | "down" | "flat" {
+  if (value == null || !Number.isFinite(value)) return "flat";
+  const shown = digits === undefined ? value : Number(value.toFixed(digits));
+  return shown === 0 ? "flat" : shown > 0 ? "up" : "down";
+}
+
+/** A signed percent or sum (a return, growth, cash minus debt) is green or red by its own sign, even when it does not win the row. */
+export function signedTone(text: string): string | null {
+  if (!/%$|^[+−-]\$/.test(text) || !/[1-9]/.test(text)) return null;
+  return text.startsWith("+") ? "text-signal-bullish" : /^[−-]/.test(text) ? "text-signal-bearish" : null;
+}
+
+/**
+ * Our call's colour wherever it is a chip: green to buy more, red to sell some, plain for Keep (owner, Dec 17: green and
+ * red say good and bad across the app). Takes the stored words (accumulate, Add, trim, avoid) and the plain ones.
+ */
+export function callFill(word: string | null | undefined): string {
+  if (/^(buy|add|accumulate)/i.test(word ?? "")) return "border-transparent bg-oa-up-tint text-signal-bullish";
+  if (/^(sell|trim|avoid|reduce)/i.test(word ?? "")) return "border-transparent bg-oa-down-tint text-signal-bearish";
+  return "border-oa-border text-oa-fg";
+}
+
+/** The same for a call written as a plain word, with no chip round it. */
+export function callText(word: string | null | undefined): string {
+  if (/^(buy|add|accumulate)/i.test(word ?? "")) return "text-signal-bullish";
+  if (/^(sell|trim|avoid|reduce)/i.test(word ?? "")) return "text-signal-bearish";
+  return "text-oa-fg";
+}
+
+/** A sentence with each move it says in green or red (lib/said-moves.ts). */
+export function SaidMoves({ text }: { text: string }) {
+  return (
+    <>
+      {saidParts(text).map((part, index) =>
+        part.tone ? (
+          <span key={index} className={toneText(part.tone)}>
+            {part.text}
+          </span>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
 }
 
 /** A signed change, coloured. Renders an em-free dash when the value is unknown. */

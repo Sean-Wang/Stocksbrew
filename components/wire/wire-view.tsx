@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Empty, FOCUS, NUM, Ticker } from "@/components/oa/kit";
+import { Empty, FOCUS, NUM, Ticker, toneOf, toneText } from "@/components/oa/kit";
 import { Panel } from "@/components/markets/open-panel";
 import { KindIcon, type KindIconName } from "@/components/oa/nav-icon";
 import { StockLogo } from "@/components/stock-logo";
@@ -114,7 +114,7 @@ export function WireFilterBar({
 
 /* ── Stream ────────────────────────────────────────────────────────────── */
 
-/** A stock a headline names, with its move in neutral ink. `muted` when the page is already about another stock. */
+/** A stock a headline names, with its move. `muted` when the page is already about another stock. */
 function TickerMove({ ticker, quote, filters, muted }: { ticker: string; quote: WireQuote | undefined; filters: WireFilters; muted: boolean }) {
   const move = quote?.pct;
   return (
@@ -125,7 +125,7 @@ function TickerMove({ ticker, quote, filters, muted }: { ticker: string; quote: 
     >
       <StockLogo ticker={ticker} size={14} className="mr-0.5 self-center" />
       <span className={`${NUM} font-medium ${muted ? "text-oa-muted-fg" : "text-oa-fg"}`}>{ticker}</span>
-      {fin(move) ? <span className={`${NUM} text-oa-muted-fg`}>{signedPct(move, 1)}</span> : null}
+      {fin(move) ? <span className={`${NUM} ${toneText(toneOf(Number(move.toFixed(1))))}`}>{signedPct(move, 1)}</span> : null}
     </Link>
   );
 }

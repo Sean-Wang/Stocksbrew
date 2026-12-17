@@ -83,8 +83,8 @@ function MoodWord({ name }: { name: RedditName }) {
 }
 
 /**
- * The mood sits under the ticker, as on News (components/wire/stock-news.tsx), and is the row's one colour; posts and
- * today's move are quiet columns on the right (owner, Dec 17: four figures of one size side by side were clutter).
+ * The mood sits under the ticker, as on News (components/wire/stock-news.tsx), posts and
+ * today's move are small columns on the right (owner, Dec 17: four figures of one size side by side were clutter).
  * Narrow (the Today card beside another, and every phone): what is said goes on a line underneath. Wide (a card with
  * the row to itself, on a wide screen): it moves up into its own column after the stock, so the space beside a short
  * ticker is not left blank. Tickers only, never the long fund or company name (owner rule 3).
@@ -137,7 +137,7 @@ function RedditLine({ name, rank, wide, movesToday }: { name: RedditName; rank: 
           </span>
         ) : null}
         <span className={`${NUM} text-right text-[13px] text-oa-muted-fg`}>{name.mentions}</span>
-        <span className="text-right">{name.dayPct !== null ? <Delta value={name.dayPct} digits={1} className="text-[13px] !text-oa-muted-fg" /> : null}</span>
+        <span className="text-right">{name.dayPct !== null ? <Delta value={name.dayPct} digits={1} className="text-[13px]" /> : null}</span>
       </div>
       {hasSaid ? (
         <p className={`mt-0.5 text-pretty pl-14 text-[13px] leading-[19px] text-oa-muted-fg ${wide ? "lg:hidden" : ""}`}>
@@ -361,13 +361,12 @@ function postedWords(iso: string): string {
   return /^\d/.test(stamp) ? `Today, ${stamp}` : capitalize(stamp);
 }
 /**
- * The S&P 500's move since a post, as the figure alone (owner, Dec 3: no bars in a list): the row's one big figure, in
- * ink, since the post's mood is the row's colour.
+ * The S&P 500's move since a post, as the figure alone (owner, Dec 3: no bars in a list): the row's one big figure.
  */
 function SinceMove({ pct, className = "" }: { pct: number; className?: string }) {
   return (
     <span className={`flex items-center justify-end gap-2 ${className}`}>
-      <Delta value={pct} className="w-[4.25rem] shrink-0 text-right text-[16px] font-semibold !text-oa-fg" />
+      <Delta value={pct} className="w-[4.25rem] shrink-0 text-right text-[16px] font-semibold" />
     </span>
   );
 }
@@ -391,7 +390,7 @@ function PolicyNames({ post, className = "", keepCell = false, max = 2 }: { post
         >
           <StockLogo ticker={name.ticker} size={14} className="self-center" />
           <span className={`${NUM} font-medium text-oa-fg`}>{name.ticker}</span>
-          {name.since ? <Delta value={name.since.pct} className="text-[12.5px] !text-oa-muted-fg" /> : null}
+          {name.since ? <Delta value={name.since.pct} className="text-[12.5px]" /> : null}
         </Link>
       ))}
       {post.names.length > max ? <span className="whitespace-nowrap text-oa-muted-fg">+{post.names.length - max}</span> : null}

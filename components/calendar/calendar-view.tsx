@@ -238,13 +238,12 @@ function DayStrip({ filters, today, days }: { filters: CalendarFilters; today: s
 export { resultWord };
 
 /**
- * The surprise figure, signed and in quiet ink: the result chip beside it carries the colour, and the row's one big
- * figure is the stock's move.
+ * The surprise figure, signed, green or red like every move; the row's one big figure is the stock's move.
  */
 export function SurprisePct({ item }: { item: Pick<EarningsItem, "epsActual" | "epsEstimate" | "surprisePct" | "surpriseLabel"> }) {
   // From the two EPS figures when both are there, so a stale stored +9% never sits beside "Missed".
   const value = surprisePctOf(item);
-  return value === null ? null : <Delta value={value} digits={1} className="text-[13px] !text-oa-muted-fg" />;
+  return value === null ? null : <Delta value={value} digits={1} className="text-[13px]" />;
 }
 
 function SurpriseTag({ item }: { item: EarningsItem }) {
@@ -289,8 +288,8 @@ function ResultWord({ item }: { item: EarningsItem }) {
 
 /**
  * A reported result: beat or miss and by how much against the estimate ("Beat 12%", "Miss 5.2%"); the word alone when
- * there is no estimate to size it against. Coloured by the result when it is the row's main figure (`big`); under a
- * move it is quiet, so a green "Beat" never argues with a red move. Nothing for a result in line.
+ * there is no estimate to size it against. Coloured by the result, larger when it is the row's main figure (`big`).
+ * Nothing for a result in line.
  */
 function ResultFigure({ item, big = false }: { item: EarningsItem; big?: boolean }) {
   const result = resultWord(item);
@@ -300,7 +299,7 @@ function ResultFigure({ item, big = false }: { item: EarningsItem; big?: boolean
   const size = pct === null || !Number.isFinite(pct) ? null : Math.abs(pct) >= 10 ? `${Math.round(Math.abs(pct))}` : Math.abs(pct).toFixed(1).replace(/\.0$/, "");
   return (
     // "Miss", not "Missed", and a size smaller: it has to fit a narrow desktop column beside the moves.
-    <span title={size === null ? `${result.word} the estimate for profit a share` : `${result.word} the estimate for profit a share by ${size}%`} className={`${NUM} whitespace-nowrap ${big ? `text-[14px] font-semibold ${result.tone === "up" ? "text-signal-bullish" : "text-signal-bearish"}` : "text-[12.5px] text-oa-muted-fg"}`}>
+    <span title={size === null ? `${result.word} the estimate for profit a share` : `${result.word} the estimate for profit a share by ${size}%`} className={`${NUM} whitespace-nowrap ${big ? "text-[14px] font-semibold" : "text-[12.5px]"} ${result.tone === "up" ? "text-signal-bullish" : "text-signal-bearish"}`}>
       {result.tone === "up" ? "Beat" : "Miss"}
       {size === null ? "" : ` ${size}%`}
     </span>
@@ -316,7 +315,7 @@ function LastReport({ item, className = "" }: { item: EarningsItem; className?: 
   return (
     <span title={item.lastReport.note} className={`items-baseline gap-1 text-[12.5px] leading-[18px] ${className}`}>
       <span className="text-oa-muted-fg">last report</span>
-      <Delta value={item.lastReport.pct} digits={1} className="!text-oa-muted-fg" />
+      <Delta value={item.lastReport.pct} digits={1} />
     </span>
   );
 }

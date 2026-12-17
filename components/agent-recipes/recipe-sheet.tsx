@@ -201,8 +201,7 @@ const ReplayBlock = React.forwardRef<HTMLElement, {
                 {row.change_pct != null ? (
                   <span className="text-right leading-[18px]">
                     <span className={`${NUM} block text-[13px] text-oa-fg`}>{money(row.close)}</span>
-                    {/* Neutral: the headline is what it would have sent, and already says which way. */}
-                    <span className={`${NUM} block text-[12px] text-oa-muted-fg`}>{signed(row.change_pct)}</span>
+                    <span className={`${NUM} block text-[12px] ${row.change_pct > 0 ? "text-signal-bullish" : row.change_pct < 0 ? "text-signal-bearish" : "text-oa-muted-fg"}`}>{signed(row.change_pct)}</span>
                   </span>
                 ) : (
                   <span />

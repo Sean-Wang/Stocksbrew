@@ -79,7 +79,7 @@ function HoldingCards({ run, quotes }: { run: BacktestRun; quotes: Record<string
         {quote ? (
           <span title="Price now and today's move" className="oa-mono flex shrink-0 items-baseline gap-1.5 text-[12.5px] tabular-nums text-oa-muted-fg">
             <span>{money(quote.price)}</span>
-            {quote.dayPct !== null ? <span>{signedPct(quote.dayPct / 100)}</span> : null}
+            {quote.dayPct !== null ? <span className={toneOf(quote.dayPct)}>{signedPct(quote.dayPct / 100)}</span> : null}
           </span>
         ) : null}
         {only.last_price_date && only.last_price_date < run.period.end ? (

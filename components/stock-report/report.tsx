@@ -19,6 +19,7 @@ import { FactCards } from "./fact-cards";
 import { KeyFactTiles, type KeyFact } from "./key-facts";
 import { PricePanel, type PanelZone } from "./price-panel";
 import { firstTabs } from "./below";
+import { toneOf } from "@/components/oa/kit/cells";
 import { BLOCK, HEADING, LockIcon, Missing, MoreLink, NUM, TONE_COLOR, tabsOf } from "./primitives";
 import { OverviewOnly, ReportTabs } from "./section-tabs";
 import type { ReportData } from "./types";
@@ -258,16 +259,18 @@ export function StockReport({
 
   const quote = <p className="oa-figure text-[34px] leading-[1.15] text-oa-fg lg:text-[42px]">{money(stock.price)}</p>;
   // The day's own move and after-hours trading. With a chart they sit under the picked range's move, so each starts with
-  // its own period and is in ink; with no range move to lead, the day's change takes its colour back.
+  // its own period. Both are green or red.
+  const dayTone = toneOf(dayPct, 2);
+  const dayColor = dayTone === "flat" ? undefined : TONE_COLOR[dayTone];
   const quoteNote = (
     <div className="mt-2">
       {dayPct != null ? (
         <p className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-5 text-oa-muted-fg">
           <span>{priceDay?.label ?? "Last session"}</span>
-          <span className={`${NUM} font-medium`} style={{ color: `var(--day-move, ${TONE_COLOR[dayPct >= 0 ? "up" : "down"]})` }}>
+          <span className={`${NUM} font-medium`} style={{ color: dayColor }}>
             {signedPct(dayPct, 2)}
           </span>
-          {dayAbs != null ? <span className={NUM}>{`${dayAbs >= 0 ? "+" : "−"}${currency}${Math.abs(dayAbs).toFixed(2)}`}</span> : null}
+          {dayAbs != null ? <span className={NUM} style={{ color: dayColor }}>{`${dayAbs >= 0 ? "+" : "−"}${currency}${Math.abs(dayAbs).toFixed(2)}`}</span> : null}
         </p>
       ) : null}
       {/* After hours or pre-market, the one line under the price (owner, Nov 30: no clock or exchange line under it). */}
@@ -456,7 +459,7 @@ export function StockReport({
             <p className="mt-0.5 text-[12.5px] leading-[18px] text-oa-muted-fg lg:mt-1 lg:text-[13px]">{subline}</p>
           </div>
         </div>
-        {/* One action up here, Follow, on every width. A quiet outline: the call is the one coloured thing on the page. */}
+        {/* One action up here, Follow, on every width. A quiet outline: the call leads the page. */}
         <div className="oa-track-outline shrink-0">
           <TrackButton
             ticker={stock.ticker}

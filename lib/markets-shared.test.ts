@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { repeatsFigure, shownFigures } from "@/lib/no-repeat";
 
 import {
+  assetTone,
   applyFollowChange,
   assetAsOfText,
   assetHref,
@@ -32,7 +33,6 @@ import {
   sliceSeries,
   sparkPoints,
   structureReading,
-  tileTone,
   vixReading,
   volCurveReading,
   volCurveVerdict,
@@ -458,20 +458,18 @@ describe("overview", () => {
     expect(headlineReadings({ as_of: null, assets: [], predictions: [], treasury: null, volCurve: null }, NOW)).toEqual([]);
   });
 
-  it("colours a yield tile by what its day's move means for stocks, not by its sign", () => {
-    const change = (d1: number | null) => ({ d1, w1: null, m1: null, ytd: null, y1: null });
-    const rate = (d1: number | null, unit = "%") => ({ class: "rate" as const, unit, change_mode: "bps" as const, change: change(d1) });
-    // Up 0.10 points is costlier borrowing: bad for stocks, red.
-    expect(tileTone(rate(10))).toBe("down");
-    expect(tileTone(rate(-10))).toBe("up");
-    // 2 bps or less is no verdict: plain, judged on the whole bps that are printed (2.4 shows as "+2 bps").
-    expect(tileTone(rate(2))).toBe("flat");
-    expect(tileTone(rate(2.4))).toBe("flat");
-    expect(tileTone(rate(null))).toBe("flat");
-    // A spread between two yields is not borrowing costs: it keeps its sign.
-    expect(tileTone(rate(10, "pp"))).toBe("up");
-    // Prices keep their sign.
-    expect(tileTone({ class: "index", unit: "pts", change_mode: "pct", change: change(1.2) })).toBe("up");
+  it("colours a rising yield or VIX red, over any window", () => {
+    const change = { d1: 10, w1: 10, m1: -10, ytd: null, y1: null };
+    const yield10 = { id: "us10y", class: "rate" as const, unit: "%", change_mode: "bps" as const, change };
+    expect(assetTone(yield10, 10)).toBe("down");
+    expect(assetTone(yield10, 1)).toBe("down");
+    expect(assetTone(yield10, -10)).toBe("up");
+    expect(assetTone(yield10, null)).toBe("flat");
+    expect(assetTone(yield10, 0.4)).toBe("flat"); // prints as 0 bps
+    expect(assetTone({ ...yield10, id: "2s10s", unit: "pp" }, 10)).toBe("up");
+    const index = { class: "index" as const, unit: "pts", change_mode: "pct" as const, change };
+    expect(assetTone({ ...index, id: "vix" }, 8)).toBe("down");
+    expect(assetTone({ ...index, id: "sp500" }, 8)).toBe("up");
   });
 });
 

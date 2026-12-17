@@ -70,7 +70,7 @@ export function ResultLead({
               </>
             )}
           </p>
-          <p className="oa-figure mt-1 text-[20px] leading-7 text-oa-fg">{gapText}</p>
+          <p className={`oa-figure mt-1 text-[20px] leading-7 ${toneOf(gap)}`}>{gapText}</p>
         </div>
         <div>
           <p className="oa-caption">Worst fall</p>
@@ -191,11 +191,13 @@ export function StatGrid({
       <Cell
         label={worstYear ? `Worst year, ${worstYear.year}` : "Worst year"}
         value={worstYear ? signedPct(worstYear.strategy) : "–"}
+        tone={worstYear ? toneOf(worstYear.strategy) : undefined}
         sub={worstYear ? against(signedPct(worstYear.benchmark)) : undefined}
       />
       <Cell
         label={bestYear ? `Best year, ${bestYear.year}` : "Best year"}
         value={bestYear ? signedPct(bestYear.strategy) : "–"}
+        tone={bestYear ? toneOf(bestYear.strategy) : undefined}
         sub={bestYear ? against(signedPct(bestYear.benchmark)) : undefined}
       />
       <Cell

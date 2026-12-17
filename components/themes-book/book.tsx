@@ -48,9 +48,8 @@ export function bookScales(lines: readonly BasketLine[]): BookScales {
 }
 
 /**
- * The price with the day's move under it, quiet, and beside it the year: the one figure that stands out and takes
- * colour, with its bar on the book's scale, and the month plain under it (owner, Dec 17: four figures of one size and
- * two colours read as clutter).
+ * The price with the day's move under it, small, and beside it the year: the one figure that stands out by size, with
+ * its bar on the book's scale and the month small under it. Every move is green or red (owner rule 6b).
  */
 function LineNumbers({ line, scales }: { line: BasketLine; scales?: BookScales }) {
   const row = line.row;
@@ -59,7 +58,7 @@ function LineNumbers({ line, scales }: { line: BasketLine; scales?: BookScales }
     <div className="ml-auto grid w-fit grid-cols-[4.75rem_5.75rem] gap-x-2.5 text-right">
       <p className={`${NUM} whitespace-nowrap text-[12.5px] leading-[18px] text-oa-muted-fg`}>
         <span className="block text-[14px] font-medium leading-6 text-oa-fg">{row.price !== undefined ? fmtMoney(row.price) : <Unknown />}</span>
-        <Delta value={row.day_pct} className="!text-oa-muted-fg" />
+        <Delta value={row.day_pct} />
       </p>
       <div className="flex min-w-0 flex-col items-end">
         <span className="whitespace-nowrap leading-6">
@@ -68,7 +67,7 @@ function LineNumbers({ line, scales }: { line: BasketLine; scales?: BookScales }
         </span>
         {scales ? <SignedBar value={row.ret_ytd} domain={scales.ytd} strongZero className="my-1 h-1.5 w-full" /> : null}
         <span className="whitespace-nowrap text-[12.5px] leading-[18px] text-oa-muted-fg">
-          1M <Delta value={row.ret_1m} digits={1} className="!text-oa-muted-fg" />
+          1M <Delta value={row.ret_1m} digits={1} />
         </span>
       </div>
     </div>

@@ -10,6 +10,7 @@ import Link from "next/link";
 import type * as React from "react";
 
 import { KindIcon, type KindIconName } from "@/components/oa/nav-icon";
+import { toneOf, toneText } from "@/components/oa/kit/cells";
 import { StockLogo } from "@/components/stock-logo";
 import { marketKindIcon } from "@/components/markets/market-kind";
 import { FUND_TOPIC, fedOutcomeWords } from "@/lib/markets-insights";
@@ -144,7 +145,7 @@ function moverShort(asset: MarketAsset): string {
   return name(asset).replace(/\s*\([^)]*\)\s*$/, "");
 }
 
-/** The two moves after the biggest, each with its sign. In ink: the card's colour is the biggest move's. */
+/** The two moves after the biggest, each with its sign and colour. */
 function moveRows(movers: readonly MarketAsset[]): React.ReactNode {
   const rows = movers.slice(1).filter((asset) => asset.change.d1 != null && Number.isFinite(asset.change.d1)).slice(0, 2);
   if (rows.length === 0) return null;
@@ -153,7 +154,7 @@ function moveRows(movers: readonly MarketAsset[]): React.ReactNode {
       {rows.map((asset) => (
         <span key={asset.id} className="inline-flex max-w-full items-baseline gap-1.5">
           <span className="min-w-0 truncate">{moverShort(asset)}</span>
-          <span className="whitespace-nowrap font-medium tabular-nums text-oa-fg">
+          <span className={`whitespace-nowrap font-medium tabular-nums ${toneText(toneOf(asset.change.d1, 1))}`}>
             {signed(asset.change.d1 as number, 1)}%
           </span>
         </span>
@@ -282,7 +283,7 @@ function commoditiesCard(data: MarketsData): Card | null {
       href: classHref("commodities"),
       linkLabel: "Open commodities",
       figure: `${signed(month, 1)}%`,
-      tone: "flat",
+      tone: month > 0 ? "up" : month < 0 ? "down" : "flat",
       label: "Gold, past month",
       verdict: goldVerdict(month),
       // Gold's month against the S&P 500's: a flight to safety shows as gold up while stocks fall.

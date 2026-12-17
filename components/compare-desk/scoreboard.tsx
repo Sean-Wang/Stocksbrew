@@ -1,17 +1,20 @@
 import * as React from "react";
 
 import { NUM } from "@/components/oa/kit";
+import { signedTone } from "@/components/oa/kit/cells";
 import { Panel } from "@/components/markets/open-panel";
 import { StockLogo } from "@/components/stock-logo";
 import type { Scoreboard, ScoreRow } from "@/lib/compare-shared";
 
 /**
  * "Where they differ" as a head-to-head scoreboard (owner, Nov 12: "i cant tell what this means like who is winning in
- * what and how"). Each stock keeps its side, the winner's figure is bold on a tinted pill and the loser's is muted. Which end wins each row lives in lib/compare-shared.ts
- * (SCORE_METRICS). Logos sit in the header only (owner rule 1). Three or four stocks get the same rows as columns.
+ * what and how"). Each stock keeps its side, the winner's figure is bold on a tinted pill; the other stays in ink, or takes its own sign's
+ * colour. Which end wins each row lives in lib/compare-shared.ts (SCORE_METRICS). Logos sit in the header only (owner rule 1). Three or four stocks get the same rows as columns.
  */
 
 const WIN_PILL = "rounded-md bg-oa-up-tint px-2 font-semibold text-signal-bullish";
+/** Wins the row but still fell: the better of two losses is red, not green. */
+const DOWN_PILL = "rounded-md bg-oa-secondary px-2 font-semibold text-signal-bearish";
 /** What the row says, for a screen reader: "Sales growth, 1 yr: AMD +42%, AVGO +49%. AVGO is ahead." */
 function spoken(row: ScoreRow): string {
   const values = row.cells.map((cell) => `${cell.symbol} ${cell.text}`).join(", ");
@@ -28,13 +31,12 @@ function hoverTitle(row: ScoreRow): string {
 function Figure({ row, index, side }: { row: ScoreRow; index: number; side?: "left" | "right" }) {
   const cell = row.cells[index]!;
   const won = row.winner === index;
-  const lost = row.winner >= 0 && !won;
   const word = side && row.word?.index === index ? row.word.text : null;
   const wordNode = word ? <span className="text-[12.5px] font-normal text-oa-muted-fg">{word}</span> : null;
   return (
     <span
       className={`${NUM} inline-flex items-baseline gap-1 whitespace-nowrap text-[14.5px] leading-6 sm:text-[15px] ${
-        won ? WIN_PILL : lost ? "text-oa-muted-fg" : "text-oa-fg"
+        won ? (signedTone(cell.text) === "text-signal-bearish" ? DOWN_PILL : WIN_PILL) : signedTone(cell.text) ?? "text-oa-fg"
       }`}
     >
       {/* The figure sits on the outer edge of its side, the word inside it, so both sides read from the middle. */}

@@ -499,7 +499,8 @@ function highLine(input: CallEvidenceInput): EvidenceLine | null {
     // The card: how far below the high, and the last close and the high as the bars (the bars are its one line).
     card: {
       figure: signedPct(below),
-      tone: "down",
+      // A distance, not a loss of the day: plain (owner rule 6b).
+      tone: null,
       label: "below its past-year high",
       line: null,
       compare: [

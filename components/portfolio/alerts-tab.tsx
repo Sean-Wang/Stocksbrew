@@ -5,6 +5,7 @@ import { callWord } from "@/lib/stock-chart";
 import Link from "next/link";
 import { useState } from "react";
 
+import { callText } from "@/components/oa/kit/cells";
 import { MarkSlot } from "@/components/oa/kit/tone";
 import { CARD, EmptyNote, FOCUS, NUM, Pct, SectionTitle } from "@/components/portfolio/parts";
 import { PreferenceToggle } from "@/components/preference-toggle";
@@ -358,7 +359,7 @@ export function AlertsTab({
                     </span>
                     {/* What to do leads; the level and the price that reached it are quiet. */}
                     <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-semibold leading-5 text-oa-fg">{plainCallWord(position.stance)}</span>
+                      <span className={`block truncate text-[15px] font-semibold leading-5 ${callText(callWord(position.stance))}`}>{plainCallWord(position.stance)}</span>
                       {position.zone ? <span className="block truncate text-[13px] leading-[18px] text-oa-muted-fg">{position.zone.label}</span> : null}
                     </span>
                     <span className={`${NUM} text-[13px] text-oa-muted-fg`}>{position.price !== null ? fmtMoney(position.price) : ""}</span>

@@ -217,7 +217,7 @@ function describeScreen(view: ScreenerView, sectors: SectorOption[]): string[] {
   return parts;
 }
 
-/** One sector's figures over its screen. The day's move is the strip's one colour; the longer returns stay in ink. */
+/** One sector's figures over its screen. */
 function SectorStrip({ stat, dayLabel }: { stat: SectorStat; dayLabel: string }) {
   return (
     <StatStrip
@@ -226,8 +226,8 @@ function SectorStrip({ stat, dayLabel }: { stat: SectorStat; dayLabel: string })
         { label: stat.name, value: `${stat.count}`, sub: "stocks" },
         { label: "Market value", value: fmtCompact(stat.marketCap, "$") },
         { label: dayLabel, value: <Delta value={stat.change.day_pct} />, sub: stat.advancing === null ? undefined : `${stat.advancing.toFixed(0)}% of names up` },
-        { label: "1 month", value: <Delta value={stat.change.ret_1m} className="!text-oa-fg" /> },
-        { label: "This year", value: <Delta value={stat.change.ret_ytd} className="!text-oa-fg" /> },
+        { label: "1 month", value: <Delta value={stat.change.ret_1m} /> },
+        { label: "This year", value: <Delta value={stat.change.ret_ytd} /> },
       ]}
     />
   );
@@ -318,7 +318,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
           <Delta value={value} />
         </span>
       ) : (
-        <Delta key={key} value={value} className="!text-oa-muted-fg" />
+        <Delta key={key} value={value} />
       );
     const sectorColumns: DataColumn[] = [
       { id: "sector", label: "Sector" },
@@ -376,7 +376,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
                 <StockLogo ticker={stat.best.symbol} size={16} />
                 {stat.best.symbol}
               </Link>
-              <Delta value={stat.best.pct} digits={1} className="text-[13px] !text-oa-muted-fg" />
+              <Delta value={stat.best.pct} digits={1} className="text-[13px]" />
             </span>
           ) : null,
           stat.worst ? (
@@ -385,7 +385,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
                 <StockLogo ticker={stat.worst.symbol} size={16} />
                 {stat.worst.symbol}
               </Link>
-              <Delta value={stat.worst.pct} digits={1} className="text-[13px] !text-oa-muted-fg" />
+              <Delta value={stat.worst.pct} digits={1} className="text-[13px]" />
             </span>
           ) : null,
         ],

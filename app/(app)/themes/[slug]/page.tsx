@@ -22,8 +22,8 @@ type Props = { params: { slug: string } };
 
 const BASE = "https://www.stocksbrew.online";
 
-/** The strip's other figures: a step smaller and in plain ink beside this year's. */
-const QUIET_STAT = "!text-oa-fg text-[16px] font-medium";
+/** The strip's other figures: a step smaller beside this year's. */
+const QUIET_STAT = "text-[16px] font-medium";
 
 export function generateStaticParams() {
   return INVESTMENT_THEMES.map((theme) => ({ slug: theme.slug }));

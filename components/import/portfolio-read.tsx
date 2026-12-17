@@ -89,11 +89,10 @@ function StockRow({ stock, today }: { stock: ReadStock; today: string }) {
           <span className="block text-pretty text-[12.5px] leading-4 text-oa-muted-fg">{stock.name}</span>
         </span>
       </Link>
-      {/* Our call is the coloured thing on this row, so today's price and move stay in quiet ink. */}
       <div className="flex flex-col items-end gap-0.5 text-right">
         {stock.price !== null ? <span className={`${NUM} text-[14px] leading-5 text-oa-fg`}>{fmtMoney(stock.price)}</span> : null}
         {stock.day_pct !== null ? (
-          <span className={`${NUM} text-[12.5px] leading-4 text-oa-muted-fg`}>
+          <span className={`${NUM} text-[12.5px] leading-4 ${stock.day_pct > 0 ? "text-signal-bullish" : stock.day_pct < 0 ? "text-signal-bearish" : "text-oa-muted-fg"}`}>
             {fmtPct(stock.day_pct)} today
           </span>
         ) : null}

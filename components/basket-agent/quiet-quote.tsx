@@ -1,7 +1,7 @@
 /**
  * A stock's price with its move under it, for cards whose point is something else (a verdict, a line, a proposal, a
- * test's return). Both are in neutral ink, as on the news rows (components/wire/stock-news.tsx): the card's one colour
- * belongs to what it is about (owner, Dec 17). No hooks and no kit imports, so server and client cards can both use it.
+ * test's return). Small, so it stays behind that point, with the move in green or red as everywhere (owner, Dec 17). No
+ * hooks, so server and client cards can both use it.
  */
 export function QuietQuote({
   price,
@@ -28,7 +28,7 @@ export function QuietQuote({
       </span>
       {pct !== null ? (
         <span className="block whitespace-nowrap text-[12.5px] leading-[18px] text-oa-muted-fg">
-          {flat ? "0.0%" : `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`}
+          <span className={flat ? "" : pct > 0 ? "text-signal-bullish" : "text-signal-bearish"}>{flat ? "0.0%" : `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`}</span>
           {moveNote ? ` ${moveNote}` : null}
         </span>
       ) : null}

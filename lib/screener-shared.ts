@@ -256,6 +256,9 @@ export const NUMERIC_FIELDS: NumericField[] = [
 
 export const FIELD_BY_ID: ReadonlyMap<string, NumericField> = new Map(NUMERIC_FIELDS.map((field) => [field.id, field]));
 
+/** Signed figures that are a distance, not a gain or a loss: always under the high, always over the low. Never coloured. */
+export const DISTANCE_FIELDS: ReadonlySet<string> = new Set(["from_hi_pct", "from_lo_pct"]);
+
 /** Non-numeric columns the table can show. */
 export const TEXT_COLUMNS = [
   { id: "sector", short: "Sector", label: "Sector", group: "Size" as FieldGroup },

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { SERIES_VARS, longDay, signedPct } from "./format";
+import { SERIES_VARS, longDay, signedPct, toneOf } from "./format";
 
 /**
  * Two lines on one scale (growth of 100, log scale so equal percentage moves
@@ -130,7 +130,7 @@ export function EquityChart({
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="h-0.5 w-5 rounded-full bg-[var(--series-a)]" />
           {strategyLabel}
-          <span className="oa-mono tabular-nums text-oa-muted-fg">{signedPct(curve.strategy[count - 1] / curve.strategy[0] - 1)}</span>
+          <span className={`oa-mono tabular-nums ${toneOf(curve.strategy[count - 1] / curve.strategy[0] - 1)}`}>{signedPct(curve.strategy[count - 1] / curve.strategy[0] - 1)}</span>
         </span>
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-[var(--series-b)]" />

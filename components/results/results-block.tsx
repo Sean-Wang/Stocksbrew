@@ -9,8 +9,7 @@ import { PairBar, ToneGlyph } from "@/components/oa/kit/tone";
  * The stock page's one results surface: the figures as one compact row (EPS against the estimate, revenue against the
  * estimate and a year ago, the outlook with its range, the stock's move against its usual report move), whether our
  * call moved, and a link to the earnings day job's full report when there is one. Each figure's source is its hover
- * title. The first figure leads, bigger and in its colour; the others are a step down in ink with a small mark for good or
- * bad, so four results are not four colours at one size. No sentence restating the figures (owner rule 8). Server-rendered, no state.
+ * title. The first figure leads by size; each is green or red when it is good or bad. No sentence restating the figures (owner rule 8). Server-rendered, no state.
  *
  * `call` is the call word the page itself shows (null when the viewer's plan hides it): the call line is only said
  * when it matches the read's call, so the block never shows a call the page does not, or a different one.
@@ -54,8 +53,8 @@ export function ResultsBlock({ read, call, today }: { read: ResultRead; call: st
             <dt className="oa-caption">{cell.label}</dt>
             <dd
               className={`oa-mono mt-0.5 flex items-center gap-1.5 leading-8 tabular-nums ${
-                index === 0 ? `text-[24px] font-semibold tracking-[-0.03em] ${TONE[cell.tone]}` : "text-[17px] font-medium text-oa-fg"
-              }`}
+                index === 0 ? "text-[24px] font-semibold tracking-[-0.03em]" : "text-[17px] font-medium"
+              } ${TONE[cell.tone]}`}
             >
               {cell.value}
               {index > 0 && cell.tone !== "flat" ? <ToneGlyph tone={cell.tone} className="size-2" /> : null}

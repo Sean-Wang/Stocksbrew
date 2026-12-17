@@ -1047,12 +1047,12 @@ export function EarningsSection({ data }: SectionProps) {
 
 /**
  * "▲ 5%" in green or "▼ 1.8%" in red, with the word for screen readers ("beat", "missed"; "up", "down" by default).
- * `quiet`: the second figure of a row, signed and in ink, so a green beat and a red day are not two colours side by side.
+ * `quiet`: the second figure of a row, signed instead of marked with an arrow, in the same green or red.
  */
 function MovePct({ value, words = ["up", "down"], quiet = false }: { value: number; words?: [string, string]; quiet?: boolean }) {
   const up = value >= 0;
   const size = Math.abs(value);
-  if (quiet) return <span className={`${NUM} text-oa-fg`}>{size < 0.05 ? "0.0%" : signedPct(value, size >= 10 ? 0 : 1)}</span>;
+  if (quiet) return <span className={NUM} style={{ color: size < 0.05 ? TONE_COLOR.flat : up ? TONE_COLOR.up : TONE_COLOR.down }}>{size < 0.05 ? "0.0%" : signedPct(value, size >= 10 ? 0 : 1)}</span>;
   return (
     <span className={`${NUM} inline-flex items-center justify-end gap-1`} style={{ color: size < 0.05 ? TONE_COLOR.flat : up ? TONE_COLOR.up : TONE_COLOR.down }}>
       {size >= 0.05 ? <ToneGlyph tone={up ? "up" : "down"} decorative /> : null}
@@ -1658,7 +1658,7 @@ export function PeersSection({ data, signals }: SectionProps) {
               <span className={`${NUM} hidden text-right text-oa-fg md:block`}>{fin(row.market_cap) && row.market_cap > 0 ? compactMoney(row.market_cap, currency) : ""}</span>
               {/* No mark on every row (owner rule 1): where the stock ranks is judged once, in the rankings above. */}
               <span className={`${NUM} hidden text-right text-oa-fg md:block`}>{fin(row.pe_ttm) && row.pe_ttm > 0 ? row.pe_ttm.toFixed(1) : ""}</span>
-              <span className={`${NUM} hidden text-right text-oa-fg md:block`}>{fin(row.revenue_growth_yoy_pct) ? signedPct(row.revenue_growth_yoy_pct, 0) : ""}</span>
+              <span className={`${NUM} hidden text-right md:block`} style={{ color: fin(row.revenue_growth_yoy_pct) && Math.round(row.revenue_growth_yoy_pct) !== 0 ? (row.revenue_growth_yoy_pct > 0 ? TONE_COLOR.up : TONE_COLOR.down) : undefined }}>{fin(row.revenue_growth_yoy_pct) ? signedPct(row.revenue_growth_yoy_pct, 0) : ""}</span>
             </>
           );
           const base = `-mx-2 grid ${cols} min-h-11 items-center gap-x-3 border-b border-oa-border px-2 py-1.5 text-[14px] leading-5 last:border-b-0`;

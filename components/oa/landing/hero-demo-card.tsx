@@ -263,7 +263,7 @@ export function HeroDemoCard({ stocks, notes }: { stocks: DemoStock[]; notes: Qu
 
           <div className={`mt-5 min-w-0 border-t border-oa-border pt-5 sm:col-span-2 lg:mt-6 lg:pt-6 ${charted ? "lg:col-span-1 lg:pr-9" : "lg:col-span-1"}`}>
             {/* The price leads and the day's move follows it. The chart's own change sits apart over the chart's end, in
-                neutral ink: the line already carries its colour, and two coloured moves side by side read as one muddle. */}
+                its line's colour. */}
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
               <div className="min-w-0">
                 <p className="oa-figure text-[38px] leading-[1.12] text-oa-fg sm:text-[44px]">{fmtPrice(stock.price)}</p>
@@ -276,7 +276,7 @@ export function HeroDemoCard({ stocks, notes }: { stocks: DemoStock[]; notes: Qu
               </div>
               {change != null && charted ? (
                 <p className="ml-auto text-right text-[13px] leading-[18px] text-oa-muted-fg">
-                  <span className="block font-medium tabular-nums text-oa-fg">{signedPct(change)}</span> {stock.span}
+                  <span className={`block font-medium tabular-nums ${tone(change)}`}>{signedPct(change)}</span> {stock.span}
                 </p>
               ) : null}
             </div>

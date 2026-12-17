@@ -35,10 +35,10 @@ export function generateMetadata(): Metadata {
 const ROW = "lg:grid lg:grid-cols-[1.75rem_11rem_minmax(0,1fr)_repeat(2,3.75rem)_10rem_3.75rem] lg:items-center lg:gap-x-4 xl:grid-cols-[1.75rem_minmax(14rem,18rem)_minmax(12rem,1fr)_repeat(2,4rem)_minmax(11rem,16rem)_4rem]";
 const LEAD_WINDOW: BasketWindow = "ret_ytd";
 
-/** This year's return is the ranking, so it alone is big and coloured; the other windows are plain figures beside it. */
+/** This year's return is the ranking, so it alone is big; the other windows are smaller beside it. */
 function Pct({ value, lead = false }: { value: number | null | undefined; lead?: boolean }) {
   if (value == null) return <span className="text-[14px] text-oa-muted-fg">n/a</span>;
-  return <Delta value={value} digits={1} className={lead ? "text-[17px] font-semibold tracking-[-0.02em]" : "!text-oa-muted-fg text-[14px]"} />;
+  return <Delta value={value} digits={1} className={lead ? "text-[17px] font-semibold tracking-[-0.02em]" : " text-[14px]"} />;
 }
 
 /**

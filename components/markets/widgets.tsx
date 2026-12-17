@@ -16,8 +16,8 @@ import { StockLogo } from "@/components/stock-logo";
 import {
   assetAsOfText,
   assetHref,
+  assetTone,
   signalTone,
-  tileTone,
   classHref,
   dayChangeLabel,
   formatAsOf,
@@ -178,15 +178,18 @@ export function Sparkline({
 export function ChangeValue({
   value,
   mode,
+  riseIsBad = false,
   className = "",
 }: {
   value: number | null;
+  /** A yield or the VIX: its rise is red (riseIsBad in lib/markets-shared.ts). */
+  riseIsBad?: boolean;
   mode: MarketAsset["change_mode"];
   className?: string;
 }) {
   const text = formatChange(value, mode);
   if (text === null) return <span className={`${MONO} text-oa-muted-fg ${className}`} title="Not available">·</span>;
-  return <span className={`${MONO} ${toneText(signalTone(value, mode))} ${className}`}>{text}</span>;
+  return <span className={`${MONO} ${toneText(signalTone(riseIsBad && value !== null ? -value : value, mode))} ${className}`}>{text}</span>;
 }
 
 /* ── ticker strip ───────────────────────────────────────────────────────── */
@@ -347,8 +350,8 @@ export function AssetRow({
   moveFirst?: boolean;
 }) {
   // A yield's day is coloured by what it means for stocks (a rise is red), the same as the strip above it.
-  const tone = asset.class === "rate" ? tileTone(asset) : signalTone(asset.change.d1, asset.change_mode);
-  // (tileTone reads only yields that way; a spread such as 2s10s keeps its sign colour.)
+  const tone = assetTone(asset, asset.change.d1);
+  // (Only yields and the VIX read that way; a spread such as 2s10s keeps its sign colour.)
   const logo = asset.class === "etf" || asset.class === "crypto";
   const lead = logo ? asset.symbol : asset.name;
   const sub = logo ? asset.name : asset.symbol;

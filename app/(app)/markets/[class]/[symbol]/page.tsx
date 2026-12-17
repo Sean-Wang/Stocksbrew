@@ -22,7 +22,8 @@ import {
   assetHref,
   assetReading,
   athReading,
-  signalTone,
+  assetTone,
+  riseIsBad,
   classHref,
   classInfoBySlug,
   classInfoFor,
@@ -153,7 +154,8 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
     getMarketSeries(asset.id),
     asset.holdings.length > 0 ? stockTickers() : Promise.resolve(new Set<string>()),
   ]);
-  const tone = signalTone(asset.change.d1, asset.change_mode);
+  const tone = assetTone(asset, asset.change.d1);
+  const badUp = riseIsBad(asset);
   const dayLabel = asset.daily_only || asset.source === "treasury" ? "vs prior close" : dayChangeLabel(asset);
   const note = unitNote(asset.unit);
   const reading = assetReading(asset);
@@ -192,15 +194,16 @@ async function AssetPage({ asset, data }: { asset: MarketAsset; data: MarketsDat
         series={series}
         unit={asset.unit}
         mode={asset.change_mode}
+        riseIsBad={badUp}
         stored={{ "1W": asset.change.w1, "1M": asset.change.m1, "1Y": asset.change.y1 }}
       />
 
       <StatGrid>
         <Stat label="Previous close" value={asset.prev_close !== null ? formatLevel(asset.prev_close, asset.unit) : null} />
-        <Stat label="1 week" value={<ChangeValue value={asset.change.w1} mode={asset.change_mode} />} />
-        <Stat label="1 month" value={<ChangeValue value={asset.change.m1} mode={asset.change_mode} />} />
-        <Stat label="Year to date" value={<ChangeValue value={asset.change.ytd} mode={asset.change_mode} />} />
-        <Stat label="1 year" value={<ChangeValue value={asset.change.y1} mode={asset.change_mode} />} />
+        <Stat label="1 week" value={<ChangeValue value={asset.change.w1} mode={asset.change_mode} riseIsBad={badUp} />} />
+        <Stat label="1 month" value={<ChangeValue value={asset.change.m1} mode={asset.change_mode} riseIsBad={badUp} />} />
+        <Stat label="Year to date" value={<ChangeValue value={asset.change.ytd} mode={asset.change_mode} riseIsBad={badUp} />} />
+        <Stat label="1 year" value={<ChangeValue value={asset.change.y1} mode={asset.change_mode} riseIsBad={badUp} />} />
         <Stat label="Expense ratio" value={asset.expense_ratio_pct !== null ? `${asset.expense_ratio_pct.toFixed(2)}%` : null} sub="a year, of assets" />
         <Stat label="Fund assets" value={formatCompactUsd(asset.total_assets)} />
         <Stat label="Yield" value={asset.yield_pct !== null ? `${asset.yield_pct.toFixed(2)}%` : null} />
