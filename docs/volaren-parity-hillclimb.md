@@ -214,6 +214,45 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-17 07:00 UTC: daily health check
+- Ops health: 289 runs from 07:00 Dec 16 to 07:00 Dec 17, 278 ok, 9 warn, 2 red, no alert lines. Reds: 21:30, home page 9.0 s
+  and stock page 10.5 s with only ~15 requests a minute, while the post-close job ran; 16:00, memory pressure 39.6% for a
+  minute with 4.5 GB available and no slow page, cause not pinned (the hourly price job had just started). Warns: p95
+  2.7-4.6 s at 02:35-02:55 (PerplexityBot, 34 requests in two minutes; 12 stock pages at 6-12 s), the rest single stock
+  probes of 3-4 s.
+- Web: 01d28014 since 07:19 yesterday, 0 restarts, no OOM, 632 / 621 MB. Box: memory pressure 0.00, 4.6 GB available, swap
+  0.9 GB, load 0.6-1.5, root 66% (25 GB free), sdb 61%, up 112 days, nothing over 0.55 GB. Failed units: only dnsmasq
+  (not ours). needrestart interpscan still 0. All tikrr timers ran. Backup Dec 16 08:37 ok (814 MB zstd). Data health:
+  the Reddit scan is stale (known); the home views read "aging" at 23:40 only because they were built at 21:15.
+- Traffic: 37.3k requests, 42 slow (0.11%), 0 x 5xx, 451 x 403, 1,922 x 429. App errors: ~410 time-boxes, 8 serve read
+  timeouts, 7 aborted renders, 7 incomplete landing examples. LocalDB: no errors.
+- Found and fixed, the big one: 149 of 1,168 US pages showed an old price as today's. The price lanes cover the core list
+  plus what someone tracked or opened in the last 21 days; a stock that drops off kept its last price with no date on it.
+  TEAM said $149.86 (Nov 13) while it closed at $122.46; 65 pages were off by more than 5%. All 18 mutual funds had been
+  stuck since the day they were added (17 since Nov 14), because every lane wants today's price and theirs comes hours
+  after the close. New step "left-behind prices" in the after-close group (cc2f6b28,
+  backend/scripts/refresh_left_behind_prices.py). Ran it once by hand: 131 priced in 69 s at 444 MB; TEAM, PDD, SLV, CPNG
+  and FCPIX checked on the live site. First scheduled run is tonight, 22:30 UTC. The 149 docs from before are in
+  /srv/tikrr-data/archive/left-behind-prices-before-20261217.json.gz.
+- Found and fixed: one scraper ("Chrome/131" on Windows, none of Chrome's own headers) asked for 9,200 pages between 08:00
+  and 13:00 and got 7,800, at the pace one address is allowed. Page loads like that now share one allowance of 0.1 a
+  second per instance (27946e21, deployed as 752a2abb at 07:20). On 3001: 25 such loads from 25 addresses gave 20 x 200
+  and 5 x 429; a browser with its headers, Safari and Googlebot got 200.
+- Fixed: a memory red now names the units that waited (752a2abb), since five of these in six days could not be pinned.
+- Quality passes (two subagents). Taken from them: ChatGPT-User and the like stay out of the new allowance; the price step
+  skips a one-bar Yahoo reply (ARKB would have shown +3.7% on a day it fell), corrects both timestamps, and ignores the
+  dozen futures that would make the whole market look left behind on a US holiday. Tests: web 16 failed, the same 16
+  without the change; backend 1 failed on the box, the known one that reads its real backup; typecheck and lint clean.
+  Nothing visual changed, so no screenshots.
+- Seen, left: 18 were not priced. 15 are listings Yahoo no longer has or has stopped updating (BK, EA, AVB, EQR, ACA,
+  APLS, BLD, GTLS, CPRX, INDV, TECH, AES, ABB, ASPL, VSCO) and still show their last price with no date. A fund's year-end payout
+  reads as a price drop that day. backend/radar_outcomes.py takes the first price after its target date however late; it
+  scores nothing today, but needs a lateness cap before anyone revives it.
+- Open for the owner: what those 15 pages should do (BK is BNY now: redirect; the rest: say the stock no longer trades and
+  date the price). Restart tikrr-localdb (takes the Dec 13 and Dec 16 read fixes live; the slow spells above are what they
+  are for). Same as before: Reddit, the xrdp flood (block 45.88.138.5 or close 3389), a separate webhook for any other
+  Dodo product, reboot for the new kernel.
+
 ### 2026-12-16 07:00 UTC: daily health check
 - Ops health: 289 runs from 07:00 Dec 15 to 07:00 Dec 16, 269 ok, 15 warn, 5 red, no alert lines (10 warn / 1 red the day
   before). Reds: 21:30 and 21:50 were real (home and stock pages 9.5-15 s). 15:50 and 00:30 were not the site: the home
