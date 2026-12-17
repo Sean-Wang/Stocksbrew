@@ -6,6 +6,7 @@ import {
   CRAWL_RATE,
   crawlRate,
   FORGED_HINTS_RATE,
+  NO_BROWSER_HEADERS_RATE,
   SIGNED_IN_RATE,
   VISITOR_KEYS_MAX,
   VISITOR_RATE,
@@ -200,7 +201,7 @@ describe("visitor page rate (scrapers that pass for a browser)", () => {
           signedIn: visitor.signedIn ?? false,
           routerRequest: visitor.routerRequest ?? false,
           referer: visitor.referer,
-          secFetchSite: visitor.secFetchSite,
+          secFetchSite: visitor.secFetchSite === undefined ? "none" : visitor.secFetchSite,
           secChUa: visitor.secChUa,
         },
       },
@@ -352,6 +353,30 @@ describe("visitor page rate (scrapers that pass for a browser)", () => {
     const refill = Math.ceil(1000 / FORGED_HINTS_RATE.perSecond);
     expect(visit("/stock/IBM", { key: "198.51.100.44", secChUa: forged }, refill, store, chrome154)).toBeNull();
     expect(visit("/stock/IBM", { key: "198.51.100.45", secChUa: forged }, refill, store, chrome154)?.status).toBe(429);
+  });
+
+  it("gives page loads that say Chrome without Chrome's own headers one shared bucket, whatever the address", () => {
+    // Dec 16 08:00-13:00: "Chrome/131.0.0.0" with only Accept headers, ~1,800 pages an hour.
+    const bare = { secFetchSite: null, secChUa: null };
+    const store = new Map();
+    for (let i = 0; i < NO_BROWSER_HEADERS_RATE.burst; i++) {
+      expect(visit(`/news?ticker=T${i}`, { key: `203.0.113.${i}`, ...bare }, 0, store)).toBeNull();
+    }
+    expect(visit("/news?ticker=IBM", { key: "198.51.100.50", ...bare }, 0, store)?.status).toBe(429);
+    // Any of Chrome's headers, a session, a router fetch, a load from this box, or Firefox and Safari: not in it.
+    const safari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+    expect(visit("/news", { key: "198.51.100.51", secFetchSite: "none", secChUa: null }, 0, store)).toBeNull();
+    expect(visit("/news", { key: "198.51.100.52", ...bare, signedIn: true }, 0, store)).toBeNull();
+    expect(visit("/news", { key: "198.51.100.53", ...bare, routerRequest: true }, 0, store)).toBeNull();
+    expect(visit("/news", { key: null, ...bare }, 0, store)).toBeNull();
+    expect(visit("/news", { key: "198.51.100.54", ...bare }, 0, store, safari)).toBeNull();
+    // A fetch someone asked for, even when it puts Chrome in its name.
+    const chatgptUser = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36; compatible; ChatGPT-User/1.0; +https://openai.com/bot";
+    expect(visit("/news", { key: "198.51.100.57", ...bare }, 0, store, chatgptUser)).toBeNull();
+    // It refills like any bucket.
+    const refill = Math.ceil(1000 / NO_BROWSER_HEADERS_RATE.perSecond);
+    expect(visit("/news", { key: "198.51.100.55", ...bare }, refill, store)).toBeNull();
+    expect(visit("/news", { key: "198.51.100.56", ...bare }, refill, store)?.status).toBe(429);
   });
 
   it("leaves self-declared crawlers to their own rules", () => {

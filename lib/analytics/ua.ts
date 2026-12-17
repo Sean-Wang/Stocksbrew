@@ -65,6 +65,26 @@ export function hasForgedGrease(secChUa: string | null | undefined): boolean {
   return !grease || grease[1] !== brand || grease[2] !== GREASE_VERSIONS[major % 3];
 }
 
+/** Chrome sends Sec-Fetch-* on every https request since version 80, and Sec-CH-UA since 89. */
+const BROWSER_HEADERS_SINCE_MAJOR = 90;
+
+/**
+ * True when the User-Agent says Chrome but the request has neither Sec-Fetch-Site nor Sec-CH-UA: nearly always an HTTP
+ * library with a browser's name on it. Dec 16 08:00-13:00: "Chrome/131.0.0.0" on Windows with only Accept headers asked
+ * for 9,200 pages (every ticker's news, calendar, backtest and compare views) at the pace one address is allowed, and
+ * got 7,800. Another ~2,000 page loads a day look like this. A throttle signal, not proof, as above: a proxy can strip
+ * headers, and at least one phone maker's browser (Dec 15, Chrome/91) sends neither.
+ */
+export function lacksBrowserHeaders(
+  ua: string | null | undefined,
+  secFetchSite: string | null | undefined,
+  secChUa: string | null | undefined,
+): boolean {
+  if (secFetchSite?.trim() || secChUa?.trim()) return false;
+  const chrome = /\bChrome\/(\d+)/.exec(ua ?? "");
+  return chrome !== null && Number(chrome[1]) >= BROWSER_HEADERS_SINCE_MAJOR;
+}
+
 export function isBot(ua: string | null | undefined): boolean {
   const value = (ua ?? "").trim();
   if (value.length < 20 || value.length > 1000) return true;

@@ -13,12 +13,13 @@
  *   bare domain, which only redirects) is refused (403),
  *   as is one from a forged browser (a User-Agent its own client hints contradict, or Lightpanda; isForgedBrowser).
  *   Page loads whose hints carry a GREASE brand Chromium would not send for that version share one bucket per instance
- *   (FORGED_HINTS_RATE), however many addresses they come from.
+ *   (FORGED_HINTS_RATE), however many addresses they come from. So do those that say Chrome but send none of
+ *   Chrome's own headers (NO_BROWSER_HEADERS_RATE).
  * Link previews (Slack, X, WhatsApp...) and fetches a person asked for (ChatGPT-User, Perplexity-User) are not
  * crawlers here: they are someone reading a page.
  */
 
-import { hasForgedGrease, isForgedBrowser } from "@/lib/analytics/ua";
+import { hasForgedGrease, isForgedBrowser, lacksBrowserHeaders } from "@/lib/analytics/ua";
 
 export type CrawlerKind = "search" | "ai" | "blocked";
 export type Crawler = { family: string; kind: CrawlerKind };
@@ -196,6 +197,12 @@ export const SIGNED_IN_RATE = { perSecond: 1, burst: 120 } as const;
  * this. */
 export const FORGED_HINTS_RATE = { perSecond: 0.2, burst: 20 } as const;
 const FORGED_HINTS_KEY = "forged-hints";
+/** The same for page loads that say Chrome and send none of Chrome's own headers (lacksBrowserHeaders). On Dec 16 one
+ * scraper was held to the per-address limit and still got ~1,800 pages an hour. The rest come ~80 an hour,
+ * a few hundred in a burst, and mostly from other scrapers: a burst meets this limit too, which is the point. Both
+ * instances together serve at most ~720 an hour of these. */
+export const NO_BROWSER_HEADERS_RATE = { perSecond: 0.1, burst: 20 } as const;
+const NO_BROWSER_HEADERS_KEY = "no-browser-headers";
 /** Addresses remembered per instance; past this, idle (refilled) ones are dropped first, then the oldest. */
 export const VISITOR_KEYS_MAX = 5000;
 const visitorBuckets = new Map<string, Bucket>();
@@ -230,6 +237,7 @@ function forgetIdleVisitors(store: Map<string, Bucket>, now: number): void {
       SIGNED_IN_RATE.burst / SIGNED_IN_RATE.perSecond,
       VISITOR_RATE.burst / VISITOR_RATE.perSecond,
       FORGED_HINTS_RATE.burst / FORGED_HINTS_RATE.perSecond,
+      NO_BROWSER_HEADERS_RATE.burst / NO_BROWSER_HEADERS_RATE.perSecond,
     ) * 1000;
   for (const [key, bucket] of store) if (now - bucket.at >= fullAfterMs) store.delete(key);
   // Still full of busy addresses: drop the least recently seen (takeVisitorToken moves each address to the end).
@@ -322,6 +330,14 @@ export function crawlerVerdict(
     }
     if (!visitor.key) return null;
     if (!visitor.signedIn && hasForgedGrease(visitor.secChUa) && !takeVisitorToken(FORGED_HINTS_KEY, now, visitorStore, FORGED_HINTS_RATE)) {
+      return { status: 429, reason: "Too many pages too fast; wait a few seconds and try again." };
+    }
+    if (
+      !visitor.signedIn &&
+      !PERSON_FETCHERS.test(input.userAgent ?? "") &&
+      lacksBrowserHeaders(input.userAgent, visitor.secFetchSite, visitor.secChUa) &&
+      !takeVisitorToken(NO_BROWSER_HEADERS_KEY, now, visitorStore, NO_BROWSER_HEADERS_RATE)
+    ) {
       return { status: 429, reason: "Too many pages too fast; wait a few seconds and try again." };
     }
     const allowed = visitor.signedIn

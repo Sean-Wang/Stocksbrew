@@ -1,4 +1,4 @@
-import { browserFamily, deviceClass, hasForgedGrease, isBot, isForgedBrowser, osFamily, screenBucket } from "@/lib/analytics/ua";
+import { browserFamily, deviceClass, hasForgedGrease, isBot, isForgedBrowser, lacksBrowserHeaders, osFamily, screenBucket } from "@/lib/analytics/ua";
 
 const CHROME_MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const SAFARI_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
@@ -109,6 +109,21 @@ describe("hasForgedGrease", () => {
     expect(hasForgedGrease('"Google Chrome";v="130", "Chromium";v="130", "Not)A;Brand";v="24"')).toBe(true);
     expect(hasForgedGrease('"Chromium";v="130", "Google Chrome";v="130", "Not?A_Brand";v="24"')).toBe(true);
     expect(hasForgedGrease('"Chromium";v="146", "Google Chrome";v="146"')).toBe(true);
+  });
+});
+
+describe("lacksBrowserHeaders", () => {
+  const chrome = (major: string) => `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major} Safari/537.36`;
+  it("catches Chrome in name only", () => {
+    expect(lacksBrowserHeaders(chrome("131.0.0.0"), null, null)).toBe(true);
+    expect(lacksBrowserHeaders(chrome("90.0.0.0"), "", " ")).toBe(true);
+  });
+  it("passes a browser that sends either header, an old Chrome, and everything that is not Chrome", () => {
+    expect(lacksBrowserHeaders(chrome("131.0.0.0"), "none", null)).toBe(false);
+    expect(lacksBrowserHeaders(chrome("131.0.0.0"), null, '"Chromium";v="131"')).toBe(false);
+    expect(lacksBrowserHeaders(chrome("79.0.3945.88"), null, null)).toBe(false);
+    expect(lacksBrowserHeaders("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.0.0 Mobile/15E148 Safari/604.1", null, null)).toBe(false);
+    expect(lacksBrowserHeaders(null, null, null)).toBe(false);
   });
 });
 
