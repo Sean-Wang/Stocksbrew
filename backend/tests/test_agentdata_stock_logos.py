@@ -206,6 +206,6 @@ def test_a_sparse_dark_mark_stays_on_white():
 
 def test_a_clear_mark_that_shows_on_neither_tile_is_blank():
     # a hairline bar: solid in the source, two rows of pixels once it fits the tile
-    image = Image.new("RGBA", (440, 10), (0, 0, 0, 0))
-    image.paste((120, 120, 120, 255), (20, 0, 420, 10))
+    image = Image.new("RGBA", (440, 8), (0, 0, 0, 0))
+    image.paste((120, 120, 120, 255), (20, 0, 420, 8))
     assert sl.make_tile(png(image)) is None
