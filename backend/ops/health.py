@@ -542,8 +542,46 @@ def memory_pressure(text: str) -> float | None:
     return None
 
 
+PRESSURE_WARN = 5
+CGROUP_ROOT = "/sys/fs/cgroup"
+
+
+def units_waiting_on_memory(root: Path = Path(CGROUP_ROOT), floor: float = PRESSURE_WARN) -> list[tuple[str, float]]:
+    """Running units that waited on memory for at least `floor` percent of the last minute, most first.
+
+    A unit that has already ended took its reading with it, so an empty list does not clear a short job."""
+    found: list[tuple[str, float]] = []
+    for path in root.rglob("memory.pressure"):
+        unit = path.parent.name
+        # Units only: a slice, and the user manager that holds other units, just add up what is inside them.
+        if not unit.endswith((".service", ".scope")) or unit.startswith("user@"):
+            continue
+        try:
+            waited = memory_pressure(path.read_text())
+        except OSError:  # ended while we were reading, or the kernel keeps no reading for it
+            continue
+        if waited is not None and waited >= floor:
+            found.append((unit, waited))
+    return sorted(found, key=lambda row: row[1], reverse=True)
+
+
+def waiting_detail(pressure: float | None, waiting: list[tuple[str, float]]) -> str:
+    if pressure is None:
+        return ""
+    text = f"; waiting on memory {pressure:.1f}% of the last minute"
+    if pressure < PRESSURE_WARN:
+        return text
+    if not waiting:
+        return f"{text} (no running unit stands out)"
+    return f"{text} (" + ", ".join(f"{unit} {waited:.0f}%" for unit, waited in waiting[:3]) + ")"
+
+
 def memory_checks(
-    info: dict[str, int], load: tuple[float, float, float], cpus: int, pressure: float | None = None
+    info: dict[str, int],
+    load: tuple[float, float, float],
+    cpus: int,
+    pressure: float | None = None,
+    waiting: list[tuple[str, float]] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     total = info.get("MemTotal", 0)
     available = info.get("MemAvailable", 0)
@@ -569,7 +607,7 @@ def memory_checks(
             "Swap",
             swap_status(swap_total, swap_share, pressure),
             (f"{swap_used / gib:.1f} GB used of {swap_total / gib:.1f} GB" if swap_total else "none")
-            + (f"; waiting on memory {pressure:.1f}% of the last minute" if pressure is not None else ""),
+            + waiting_detail(pressure, waiting or []),
         ),
         check(
             "load",
@@ -593,7 +631,7 @@ def memory_checks(
 
 def swap_status(swap_total: int, swap_share: float, pressure: float | None) -> str:
     if pressure is not None:
-        return "fail" if pressure >= 20 else "warn" if pressure >= 5 else "ok"
+        return "fail" if pressure >= 20 else "warn" if pressure >= PRESSURE_WARN else "ok"
     if not swap_total:
         return "ok"
     return "fail" if swap_share >= 0.95 else "warn" if swap_share >= 0.8 else "ok"
@@ -607,7 +645,6 @@ SERVICE_UNITS = (
     ("Caddy", "caddy.service"),
     ("Trace DB", "trace-localdb.service"),
 )
-CGROUP_ROOT = "/sys/fs/cgroup"
 
 
 def _cgroup_numbers(path: str) -> tuple[int | None, int | None]:
@@ -1225,7 +1262,10 @@ def collect(
         pressure = memory_pressure(Path("/proc/pressure/memory").read_text())
     except OSError:
         pressure = None
-    rows, system = memory_checks(info, load, os.cpu_count() or 1, pressure)
+    # Between Dec 12 and 16 five of these reds came and went within one run, and by the morning nothing said which
+    # unit it was: name it now.
+    waiting = units_waiting_on_memory() if pressure is not None and pressure >= PRESSURE_WARN else []
+    rows, system = memory_checks(info, load, os.cpu_count() or 1, pressure, waiting)
     if info:
         checks.extend(rows)
     system["disks"] = [{"mount": row["mount"], "label": row["label"], "free": row["free"], "total": row["total"]} for row in checks if row["id"].startswith("disk:") and "free" in row]

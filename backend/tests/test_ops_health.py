@@ -413,6 +413,37 @@ class MemoryPressureTest(unittest.TestCase):
         self.assertEqual(h.memory_pressure(text), 12.5)
         self.assertIsNone(h.memory_pressure(""))
 
+    def test_names_the_units_that_waited_on_memory(self):
+        def reading(share):
+            return f"some avg10=0.00 avg60={share} avg300=0.00 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=1\n"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for place, share in {
+                "": "41.00",
+                "system.slice": "40.00",
+                "system.slice/a-job.service": "12.00",
+                "system.slice/system-tikrr\\x2dweb.slice/tikrr-web@3000.service": "39.60",
+                "system.slice/quiet.service": "1.00",
+                "user.slice/user-1000.slice/user@1000.service": "30.00",
+                "user.slice/user-1000.slice/user@1000.service/app.slice/trace-pipeline.service": "29.00",
+            }.items():
+                (root / place).mkdir(parents=True, exist_ok=True)
+                (root / place / "memory.pressure").write_text(reading(share))
+            waiting = h.units_waiting_on_memory(root)
+        self.assertEqual(waiting, [("tikrr-web@3000.service", 39.6), ("trace-pipeline.service", 29.0), ("a-job.service", 12.0)])
+
+        info = {"MemTotal": 8 * 1024**3, "MemAvailable": 4 * 1024**3, "SwapTotal": 4 * 1024**3, "SwapFree": 3 * 1024**3}
+
+        def detail(pressure, units):
+            return next(row for row in h.memory_checks(info, (1.0, 1.0, 1.0), 4, pressure, units)[0] if row["id"] == "swap")["detail"]
+
+        self.assertIn("39.6% of the last minute (tikrr-web@3000.service 40%, trace-pipeline.service 29%, a-job.service 12%)", detail(39.6, waiting))
+        four = [*waiting, ("fourth.service", 6.0)]
+        self.assertNotIn("fourth.service", detail(39.6, four))
+        self.assertIn("(no running unit stands out)", detail(39.6, []))
+        self.assertTrue(detail(0.1, []).endswith("0.1% of the last minute"))
+
 
 if __name__ == "__main__":
     unittest.main()
