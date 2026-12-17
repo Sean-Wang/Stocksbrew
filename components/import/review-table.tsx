@@ -414,7 +414,7 @@ export function ReviewTable({
                 <td className="px-2 py-2.5">
                   <NumberField label={`Average cost of ${row.ticker ?? row.raw}`} value={row.average_cost} placeholder="$ per share" max={LIMITS.price} disabled={lockedFields(row, heldOf(row)).cost} onChange={(average_cost) => update(row.key, { average_cost })} />
                 </td>
-                {valued ? <td className="oa-mono px-2 py-2.5 text-right text-[13px] leading-9 tabular-nums text-oa-fg">{valueToday(row, isRepeat(row))}</td> : null}
+                {valued ? <td className="oa-mono px-2 py-2.5 text-right text-[15px] font-semibold leading-9 tabular-nums text-oa-fg">{valueToday(row, isRepeat(row))}</td> : null}
                 <td className="px-2 py-2.5 text-right">
                   <RemoveButton label={row.ticker ?? row.raw} onClick={() => onChange(rows.filter((item) => item.key !== row.key))} />
                 </td>
@@ -442,7 +442,7 @@ export function ReviewTable({
               {valued ? (
                 <div className="flex flex-col gap-1">
                   <span className="oa-caption text-right">Value today</span>
-                  <span className="oa-mono h-9 text-right text-[13px] leading-9 tabular-nums text-oa-fg">{valueToday(row, isRepeat(row))}</span>
+                  <span className="oa-mono h-9 text-right text-[15px] font-semibold leading-9 tabular-nums text-oa-fg">{valueToday(row, isRepeat(row))}</span>
                 </div>
               ) : null}
             </div>

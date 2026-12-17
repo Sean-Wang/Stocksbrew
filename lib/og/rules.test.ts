@@ -33,6 +33,19 @@ describe("compare prices (sessionPrices)", () => {
     expect(out.columns.map((column) => column.dayLabel)).toEqual(["Nov 12", "Nov 11"]);
   });
 
+  it("puts a price read before the bell with the close it still is", () => {
+    const out = sessionPrices(
+      [
+        { price: 581.59, dayPct: 5.2, at: "2026-11-11T20:59:00Z" },
+        { price: 345.45, dayPct: 4.1, at: "2026-11-12T12:00:00Z" },
+      ],
+      NOW,
+    );
+    expect(out.oneSession).toBe(true);
+    expect(out.newestSession).toBe("2026-11-11");
+    expect(out.newestAt).toBe("2026-11-12T12:00:00Z");
+  });
+
   it("leaves off an undated price instead of putting it under another price's time", () => {
     const out = sessionPrices(
       [

@@ -48,6 +48,18 @@ function SourceLink({
   );
 }
 
+/** The one figure a panel is about, with a few quiet words beside it. */
+const FIGURE = `${NUM} text-[30px] font-semibold leading-9 tracking-[-0.045em]`;
+const FIGURE_NOTE = "ml-2 text-[14px] font-normal tracking-normal text-oa-muted-fg";
+
+/**
+ * A figure rounded to the decimals it is written with, so its sign and colour are the ones on the page: −0.04 is a plain
+ * "0.0%", never a red "−0.0%". A missing figure stays missing.
+ */
+function asShown<T extends number | null | undefined>(value: T, digits: number): T | number {
+  return typeof value === "number" && Number.isFinite(value) ? Number(value.toFixed(digits)) : value;
+}
+
 function tagTone(tone: "up" | "down" | "flat"): "up" | "down" | "neutral" {
   return tone === "flat" ? "neutral" : tone;
 }
@@ -64,24 +76,16 @@ function Row({
   label,
   value,
   sub,
-  tone,
 }: {
   label: React.ReactNode;
   value: React.ReactNode;
   sub?: React.ReactNode;
-  tone?: "up" | "down" | "flat";
 }) {
-  const color =
-    tone === "up"
-      ? "text-signal-bullish"
-      : tone === "down"
-        ? "text-signal-bearish"
-        : "text-oa-fg";
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-oa-border py-2 last:border-b-0">
       <dt className="min-w-0 text-[14px] leading-5 text-oa-fg">{label}</dt>
       <dd className="shrink-0 text-right">
-        <span className={`${NUM} text-[15px] font-medium ${color}`}>
+        <span className={`${NUM} text-[15px] font-medium text-oa-fg`}>
           {value}
         </span>
         {sub ? (
@@ -98,6 +102,10 @@ function ExpectationsPanel({ report }: { report: EarningsDayReport }) {
   const eps = report.eps;
   const revenue = report.revenue;
   const verdict = eps?.verdict;
+  const surprisePct = asShown(eps?.surprise_pct, 1);
+  const surprise = asShown(eps?.surprise, 2);
+  // A gap that rounds to nothing takes no colour; the tag still says beat or missed.
+  const noGap = (surprisePct ?? surprise) === 0;
   const releaseUrl = report.filing?.url;
   const lines = [revenue?.quote, eps?.gaap?.quote, eps?.adjusted?.quote].filter(
     (line, index, all): line is string =>
@@ -117,29 +125,32 @@ function ExpectationsPanel({ report }: { report: EarningsDayReport }) {
     >
       {eps && eps.estimate != null && eps.actual != null ? (
         <>
-          <p className="mb-3 text-pretty text-[14.5px] leading-[22px] text-oa-fg">
-            EPS came in at <span className={NUM}>{fmtEps(eps.actual)}</span>{" "}
+          {/* By how much is the answer, so it is the big figure; the two EPS numbers behind it sit under it. */}
+          <p
+            className={`${FIGURE} ${noGap ? "text-oa-fg" : verdict === "beat" ? "text-signal-bullish" : verdict === "miss" ? "text-signal-bearish" : "text-oa-fg"}`}
+          >
+            {surprisePct != null ? (
+              fmtSignedPct(surprisePct)
+            ) : surprise != null ? (
+              <>
+                {surprise > 0 ? "+" : surprise < 0 ? "−" : ""}$
+                {Math.abs(surprise).toFixed(2)}
+                <span className={FIGURE_NOTE}>a share</span>
+              </>
+            ) : (
+              fmtEps(eps.actual)
+            )}
+          </p>
+          <p className="mt-1 text-pretty text-[14px] leading-5 text-oa-muted-fg">
+            {eps.surprise_pct != null || eps.surprise != null ? (
+              <>
+                EPS of{" "}
+                <span className={`${NUM} text-oa-fg`}>{fmtEps(eps.actual)}</span>{" "}
+              </>
+            ) : (
+              "EPS, "
+            )}
             against <span className={NUM}>{fmtEps(eps.estimate)}</span> expected
-            {eps.surprise_pct != null ? (
-              <>
-                ,{" "}
-                <span
-                  className={`${NUM} ${verdict === "beat" ? "text-signal-bullish" : verdict === "miss" ? "text-signal-bearish" : ""}`}
-                >
-                  {fmtSignedPct(eps.surprise_pct)}
-                </span>
-              </>
-            ) : eps.surprise != null ? (
-              <>
-                ,{" "}
-                <span className={NUM}>
-                  {eps.surprise >= 0 ? "+" : "−"}$
-                  {Math.abs(eps.surprise).toFixed(2)}
-                </span>{" "}
-                a share
-              </>
-            ) : null}
-            .
           </p>
           <p className="mt-2 text-[12.5px] leading-[18px] text-oa-muted-fg">
             Estimate and actual:{" "}
@@ -167,16 +178,7 @@ function ExpectationsPanel({ report }: { report: EarningsDayReport }) {
             value={fmtUsd(revenue.value)}
             sub={
               revenue.yoy_pct != null
-                ? `${fmtSignedPct(revenue.yoy_pct)} vs ${fmtUsd(revenue.prior)}`
-                : undefined
-            }
-            tone={
-              revenue.yoy_pct != null
-                ? revenue.yoy_pct > 0
-                  ? "up"
-                  : revenue.yoy_pct < 0
-                    ? "down"
-                    : "flat"
+                ? `${fmtSignedPct(asShown(revenue.yoy_pct, 1))} vs ${fmtUsd(revenue.prior)}`
                 : undefined
             }
           />
@@ -243,6 +245,7 @@ function ExpectationsPanel({ report }: { report: EarningsDayReport }) {
 
 function ReactionPanel({ report }: { report: EarningsDayReport }) {
   const reaction = report.reaction;
+  const pct = reaction ? asShown(reaction.pct, 1) : 0;
   const yahoo = report.sources?.find((source) =>
     source.label.includes("Yahoo"),
   )?.url;
@@ -256,37 +259,34 @@ function ReactionPanel({ report }: { report: EarningsDayReport }) {
     >
       {reaction ? (
         <>
-          <p className="mb-3 text-pretty text-[14.5px] leading-[22px] text-oa-fg">
-            {reaction.pct > 0 ? "Rose" : reaction.pct < 0 ? "Fell" : "Flat"}{" "}
-            <span
-              className={`${NUM} ${reaction.pct > 0 ? "text-signal-bullish" : reaction.pct < 0 ? "text-signal-bearish" : ""}`}
-            >
-              {Math.abs(reaction.pct).toFixed(1)}%
-            </span>{" "}
-            {reactionWhen(reaction.basis)}
-            {reaction.from_close != null && reaction.price != null ? (
-              <span className="text-oa-muted-fg">
-                , from{" "}
-                <span className={NUM}>${reaction.from_close.toFixed(2)}</span>{" "}
-                {reaction.from_date
-                  ? `(${fmtDay(reaction.from_date)} close)`
-                  : ""}{" "}
-                to <span className={NUM}>${reaction.price.toFixed(2)}</span>
-                {reaction.to_date
-                  ? ` (${fmtDay(reaction.to_date)} close)`
-                  : reaction.price_at
-                    ? ` (${fmtStampET(reaction.price_at)})`
-                    : ""}
-              </span>
+          <p
+            className={`${FIGURE} ${pct > 0 ? "text-signal-bullish" : pct < 0 ? "text-signal-bearish" : "text-oa-fg"}`}
+          >
+            {fmtSignedPct(pct)}
+            {reactionWhen(reaction.basis) ? (
+              <span className={FIGURE_NOTE}>{reactionWhen(reaction.basis)}</span>
             ) : null}
-            .
           </p>
-          <ReactionStrip
-            pct={reaction.pct}
-            typical={reaction.typical_abs_pct}
-            history={reaction.history ?? []}
-            final={reaction.final}
-          />
+          {reaction.from_close != null && reaction.price != null ? (
+            <p className="mt-1 text-pretty text-[14px] leading-5 text-oa-muted-fg">
+              From <span className={NUM}>${reaction.from_close.toFixed(2)}</span>
+              {reaction.from_date ? ` (${fmtDay(reaction.from_date)} close)` : ""}{" "}
+              to <span className={`${NUM} text-oa-fg`}>${reaction.price.toFixed(2)}</span>
+              {reaction.to_date
+                ? ` (${fmtDay(reaction.to_date)} close)`
+                : reaction.price_at
+                  ? ` (${fmtStampET(reaction.price_at)})`
+                  : ""}
+            </p>
+          ) : null}
+          <div className="mt-3">
+            <ReactionStrip
+              pct={pct}
+              typical={reaction.typical_abs_pct}
+              history={reaction.history ?? []}
+              final={reaction.final}
+            />
+          </div>
           <p className="mt-2 text-pretty text-[13.5px] leading-5 text-oa-fg">
             {reaction.typical_abs_pct
               ? `Its usual move on earnings is ${reaction.typical_abs_pct.toFixed(1)}% either way, the middle of its last ${reaction.typical_n ?? reaction.history?.length ?? 0} reports (grey ticks).`

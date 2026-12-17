@@ -8,8 +8,8 @@ import { buildStockRead, readLooksBroken } from "@/lib/stock-read";
 import type { TasteCard } from "@/lib/landing-taste-shared";
 
 /**
- * The landing page's taste: for a ticker someone types, the same call the stock page shows, today's move with its
- * time, and the call's first reason with its source. Read from the stored brief, the price doc and the screener
+ * The landing page's taste: for a ticker someone types, the same call the stock page shows, the price and its day's
+ * move with their time, and the call's first reason with its source. Read from the stored brief, the price doc and the screener
  * snapshot, the way components/stock-page-stream.tsx reads them. No model call, no levels: the reason goes through
  * `redactLevels`, and only the evidence line or the reason's first sentence is sent.
  */
@@ -59,12 +59,13 @@ async function loadTasteCard(ticker: string): Promise<TasteCard | null> {
     instrumentId: stock.instrument_id,
     name: stock.name || stock.ticker,
     call,
+    price,
     dayPct: typeof stock.day_change_pct === "number" && Number.isFinite(stock.day_change_pct) ? stock.day_change_pct : null,
     priceAt: stock.captured_at ?? null,
     lines,
   };
 }
 
-/** One card per ticker, the same for every visitor, kept two minutes so the move stays close to live. */
-export const getTasteCard = sharedCache(loadTasteCard, ["landing-taste-card-v4"], { revalidate: 120 });
+/** One card per ticker, the same for every visitor, kept two minutes so the price stays close to live. v5: the cards carry the price. */
+export const getTasteCard = sharedCache(loadTasteCard, ["landing-taste-card-v5"], { revalidate: 120 });
 

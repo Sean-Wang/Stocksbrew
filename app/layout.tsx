@@ -19,7 +19,7 @@ import {
 import { FREE_COVERED_STOCKS } from "@/lib/paywall-flag";
 import { CALL_PLAIN } from "@/lib/plain-copy";
 import { US_PRO_MONTHLY, US_PRO_TRIAL_DAYS, US_PRO_YEARLY } from "@/lib/pricing";
-import { ogImage } from "@/lib/og/url";
+import { OG_HOME_ALT, ogImage } from "@/lib/og/url";
 import { Providers } from "./providers";
 import "./globals.css";
 import "./styles/transitions.css";
@@ -134,8 +134,8 @@ const jsonLd = {
     },
   ],
 };
-// The default share card: the headline and today's call on a real stock. Pages with their own card replace it.
-const DEFAULT_SHARE_IMAGE = ogImage([], "stocksbrew: the investing platform that tells you what to buy and why", { daily: true });
+// The default share card: the home page's. Pages with their own card replace it.
+const DEFAULT_SHARE_IMAGE = ogImage([], OG_HOME_ALT, { daily: true });
 
 const siteVerification: Metadata["verification"] = {
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION

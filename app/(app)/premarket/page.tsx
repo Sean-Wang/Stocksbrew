@@ -118,8 +118,8 @@ function GapperChip({ row }: { row: Gapper }) {
         className="flex h-10 items-center gap-2 rounded-lg border border-oa-border-strong pl-2 pr-3 outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)]"
       >
         <StockLogo ticker={row.ticker} size={22} />
-        <span className="oa-mono text-[13.5px] font-semibold text-oa-fg">{row.ticker}</span>
-        <span className={`oa-mono text-[13.5px] tabular-nums ${row.pct > 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>{gapPct(row.pct, 1)}</span>
+        <span className="oa-mono text-[13.5px] font-medium text-oa-fg">{row.ticker}</span>
+        <span className={`oa-mono text-[15px] font-semibold tabular-nums ${row.pct > 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>{gapPct(row.pct, 1)}</span>
       </Link>
     </li>
   );

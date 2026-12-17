@@ -225,7 +225,7 @@ export function SectorCards({ sectors, live }: { sectors: readonly HeatSector[];
                 <span className="text-balance">{card.name}</span>
               </Link>
             </h3>
-            <Delta value={card.pct} digits={1} className="shrink-0 text-[16px] font-semibold leading-5" />
+            <Delta value={card.pct} digits={1} className="shrink-0 text-[18px] font-semibold leading-5" />
           </div>
           {card.moved > 0 ? (
             <p className="text-[12.5px] leading-5 text-oa-muted-fg">
@@ -243,8 +243,8 @@ export function SectorCards({ sectors, live }: { sectors: readonly HeatSector[];
                 >
                   <StockLogo ticker={stock.symbol} size={20} atOnce />
                   <span className="min-w-0 flex-1 truncate font-semibold text-oa-fg">{stock.symbol}</span>
-                  {stock.price !== null ? <span className={`${NUM} text-[13px] text-oa-fg`}>{tilePrice(stock.price)}</span> : null}
-                  <Delta value={stock.pct} digits={1} className="w-[3.75rem] shrink-0 text-right text-[13px]" />
+                  {stock.price !== null ? <span className={`${NUM} text-[13px] text-oa-muted-fg`}>{tilePrice(stock.price)}</span> : null}
+                  <Delta value={stock.pct} digits={1} className="w-[3.75rem] shrink-0 text-right text-[14px] font-semibold" />
                 </Link>
               </li>
             ))}

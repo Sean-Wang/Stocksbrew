@@ -14,7 +14,7 @@ import { shortFact } from "@/components/stock-report/format";
 import { getScreenerSnapshot } from "@/lib/screener";
 
 import { CallPill } from "./call-pill";
-import { ChangeText, EmptyRow, ROW_HOVER, fmtPrice } from "./shared";
+import { EmptyRow, QuietQuote, ROW_HOVER, fmtPct } from "./shared";
 import Link from "next/link";
 
 const GOOD_WORDS = /\b(?:grew|grow|rose|beat|raised|up \d|gained|higher|record|strong|cheaper)\b/i;
@@ -98,14 +98,14 @@ export async function OnePlace() {
                       >
                         <StockLogo ticker={row.ticker} size={32} circle />
                         <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-2">
-                            <span className="text-[17px] font-semibold tracking-[-0.02em] text-oa-fg">{row.ticker}</span>
-                            <span className="flex shrink-0 items-baseline gap-2 text-[14px] tabular-nums">
-                              {row.price !== null ? <span className="text-oa-fg">{fmtPrice(row.price)}</span> : null}
-                              {row.dayPct !== null ? <ChangeText pct={row.dayPct} className="font-medium tabular-nums" /> : null}
-                            </span>
-                          </span>
-                          {reason ? <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg">{reason}</span> : null}
+                          <span className="block text-[17px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg">{row.ticker}</span>
+                          {/* The column's call is its one colour, and the reason for it is what the row says. The quote is context. */}
+                          {reason ? <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-fg">{reason}</span> : null}
+                          {row.price !== null ? (
+                            <QuietQuote className="mt-1.5" price={row.price} move={row.dayPct !== null ? fmtPct(row.dayPct) : null} />
+                          ) : row.dayPct !== null ? (
+                            <span className="mt-1.5 block text-[13px] leading-5 tabular-nums text-oa-muted-fg">{fmtPct(row.dayPct)}</span>
+                          ) : null}
                         </span>
                       </Link>
                     </li>

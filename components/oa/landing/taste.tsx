@@ -9,7 +9,7 @@ import { OaButton } from "@/components/oa/button";
 import { Bar } from "@/components/oa/kit/skeleton";
 import { StockLogo } from "@/components/stock-logo";
 import { useUser } from "@/lib/auth-context";
-import { TASTE_MAX, TASTE_RATE_LIMITED, moveStamp, parseTasteTickers, pickLines, type TasteCard, type TasteLine } from "@/lib/landing-taste-shared";
+import { TASTE_MAX, TASTE_RATE_LIMITED, parseTasteTickers, pickLines, quoteStamps, type TasteCard, type TasteLine } from "@/lib/landing-taste-shared";
 import { addPicks, clearPendingPicks, savePendingPicks, type PendingPick } from "@/lib/pending-picks";
 import { CALL_PLAIN } from "@/lib/plain-copy";
 import { captureEvent } from "@/lib/posthog";
@@ -20,10 +20,11 @@ import { signInWithGoogle } from "@/lib/sign-in";
 import { scoreSearchEntry } from "@/lib/ticker-search-utils";
 
 import { CallPill } from "./call-pill";
+import { QuietQuote } from "./shared";
 
 /**
- * The landing's one action: type two or three tickers, see what we think of each right here (the call, the move
- * with its time, the call's first reason with its source), then "Watch these for me". No sign-in to look; signing
+ * The landing's one action: type two or three tickers, see what we think of each right here (the call, the price
+ * and move with their time, the call's first reason with its source), then "Watch these for me". No sign-in to look; signing
  * in adds them to My stocks (lib/pending-picks.ts carries them across the Google sign-in).
  *
  * `?try=NVDA,JPM,KO` on the landing fills it in, so a link can open with the cards already showing.
@@ -217,9 +218,9 @@ export function LandingTaste({
   // Keyed by the ticker as typed, which is how the row is keyed (a card can name a stock its own way).
   const readyTickers = picks.filter((ticker) => slots[ticker]?.state === "ready");
   const lineFor = new Map(readyTickers.map((ticker, i) => [ticker, chosenLines[i] ?? null]));
-  // One time for the row, not on every card: the oldest of the prices shown.
-  const oldest = ready.map((card) => card.priceAt).filter((at): at is string => Boolean(at) && Number.isFinite(Date.parse(at!))).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
-  const pricedAt = oldest ? moveStamp(oldest) : "";
+  // One time for the row, unless the quotes are from different days: then each card carries its own.
+  const stamps = quoteStamps(ready);
+  const stampFor = new Map(readyTickers.map((ticker, i) => [ticker, stamps.own[i] ?? ""]));
   const showList = open && query.trim().length > 0 && !full;
 
   /** `placement`: the button under the cards, or the phone's bar above the tab bar (StickyWatch). */
@@ -411,11 +412,15 @@ export function LandingTaste({
               }`}
             >
               {picks.map((ticker) => (
-                <TasteSlot key={ticker} ticker={ticker} slot={slots[ticker]} line={lineFor.get(ticker) ?? null} onRetry={() => fetchCard(ticker)} />
+                <TasteSlot key={ticker} ticker={ticker} slot={slots[ticker]} line={lineFor.get(ticker) ?? null} stamp={stampFor.get(ticker) ?? ""} onRetry={() => fetchCard(ticker)} />
               ))}
             </ul>
 
-            {pricedAt ? <p className="mt-2 text-center text-[13px] leading-5 text-oa-muted-fg">Moves as of {pricedAt}</p> : null}
+            {stamps.shared ? (
+              <p className="mt-2 text-center text-[13px] leading-5 text-oa-muted-fg">
+                {ready.some((card) => card.price != null) ? "Prices" : "Moves"} as of {stamps.shared}
+              </p>
+            ) : null}
 
             {ready.length ? (
               <div ref={actionRef} className="mt-4 flex flex-col items-center gap-2 text-center">
@@ -518,7 +523,7 @@ function StickyWatch({
   );
 }
 
-function TasteSlot({ ticker, slot, line, onRetry }: { ticker: string; slot: Slot | undefined; line: TasteLine | null; onRetry: () => void }) {
+function TasteSlot({ ticker, slot, line, stamp, onRetry }: { ticker: string; slot: Slot | undefined; line: TasteLine | null; /** This card's own quote time, when the row cannot share one. */ stamp: string; onRetry: () => void }) {
   if (!slot || slot.state === "loading" || slot.state === "missing") {
     return (
       <li aria-hidden="true" className="oa-surface flex min-h-[9.5rem] flex-col border border-oa-border bg-oa-card px-3.5 pb-3 pt-3">
@@ -527,9 +532,9 @@ function TasteSlot({ ticker, slot, line, onRetry }: { ticker: string; slot: Slot
             <StockLogo ticker={ticker} size={28} />
             <span className="oa-mono text-[14px] font-semibold text-oa-fg">{ticker}</span>
           </div>
-          <Bar className="h-6 w-16" />
         </div>
-        <Bar className="mt-3 h-6 w-24" />
+        <Bar className="mt-3 h-[34px] w-28" />
+        <Bar className="mt-2 h-5 w-24" />
         <Bar className="mt-2 h-4 w-full" />
         <Bar className="mt-1.5 h-4 w-2/3" />
       </li>
@@ -548,23 +553,37 @@ function TasteSlot({ ticker, slot, line, onRetry }: { ticker: string; slot: Slot
   }
   const { card } = slot;
   const callWord = card.call ? CALL_PLAIN[card.call] : null;
+  const move =
+    card.dayPct != null ? (
+      <>
+        <span className="sr-only">Day&apos;s move </span>
+        {signedPct(card.dayPct)}
+      </>
+    ) : null;
   return (
     <StockCard
       ticker={card.ticker}
       name={card.name}
-      figure={card.dayPct != null ? signedPct(card.dayPct) : null}
-      tone={card.dayPct == null ? "flat" : card.dayPct > 0 ? "up" : card.dayPct < 0 ? "down" : "flat"}
       className="min-h-[9.5rem]"
       sentence={
         <>
-          {callWord ? (
-            <CallPill word={callWord} />
-          ) : (
-            <span className="text-oa-muted-fg">No current call on {card.ticker}.</span>
-          )}
+          {/* They typed a stock to hear what we think, so the call is the card's big thing and its one colour. The quote
+              is small and neutral under it, never beside it: three cards on a tablet have no room for both on one line,
+              and a row where only some wrap looks broken. */}
+          <span className="mt-1 block">
+            {callWord ? <CallPill word={callWord} size="lg" /> : <span className="text-oa-muted-fg">No current call on {card.ticker}.</span>}
+          </span>
+          {card.price != null ? (
+            <QuietQuote className="mt-2" price={card.price} move={move} day={stamp} />
+          ) : move ? (
+            <span className="mt-2 block text-[13px] leading-5 tabular-nums text-oa-muted-fg">
+              {move}
+              {stamp ? <span className="block leading-[18px]">{stamp}</span> : null}
+            </span>
+          ) : null}
           {line ? (
             <span className="mt-2 block">
-              {line.text} <span className="text-[12.5px] leading-[18px] text-oa-muted-fg">{line.source}.</span>
+              {line.text} <span className="text-[13px] leading-[18px] text-oa-muted-fg">{line.source}.</span>
             </span>
           ) : null}
         </>

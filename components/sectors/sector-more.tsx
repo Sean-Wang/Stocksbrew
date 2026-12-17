@@ -101,7 +101,7 @@ export function SectorMore({ pairs, themes, others }: { pairs: StockPair[]; them
                     {/* Whole names, wrapping to a second line rather than cut with "…" (council, Nov 12). */}
                     <span className="min-w-0 text-pretty leading-5">{item.name}</span>
                   </span>
-                  <Delta value={item.change} digits={1} className="text-[13px]" />
+                  <Delta value={item.change} digits={1} className="text-[16px] font-semibold leading-5" />
                 </Link>
               </li>
             ))}

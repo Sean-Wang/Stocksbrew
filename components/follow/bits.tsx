@@ -107,6 +107,7 @@ export function ReturnCell({
   compact = false,
   className,
   vsLabel = true,
+  rank,
 }: {
   value: number | null | undefined;
   versus: number | null | undefined;
@@ -118,6 +119,11 @@ export function ReturnCell({
   className?: string;
   /** Print the "vs S&P" words. A compact cell that is hidden on phones never shows them, so it can leave them out. */
   vsLabel?: boolean;
+  /**
+   * Where several windows sit side by side: "lead" is the one being read (a bigger return in ink, its gap to the
+   * S&P 500 the row's one colour), "quiet" is the rest (no colour; the signs say which way). Left out, both are coloured.
+   */
+  rank?: "lead" | "quiet";
 }) {
   // Short classes (.rc-* in app/globals.css): a directory row prints six of these cells.
   const side = `${align === "right" ? "rc-r" : "rc-l"}${className ? ` ${className}` : ""}`;
@@ -135,16 +141,17 @@ export function ReturnCell({
   }
   // A drawdown is a size, not a change: normal ink, with the shared mark when it is clearly shallow or deep.
   // A zero drawdown is a record too short to have fallen yet, not a good sign.
-  const mark = drawdown && value !== 0 ? markFor("drawdown", value * 100) : undefined;
+  const mark = drawdown && value !== 0 && rank !== "quiet" ? markFor("drawdown", value * 100) : undefined;
+  const look = rank === "lead" ? "text-[16px] font-semibold text-oa-fg lg:text-[14px]" : rank === "quiet" ? "font-normal text-oa-fg" : drawdown ? "text-oa-fg" : toneOf(value);
   return (
     <span className={`rc ${side}`}>
-      <span className={`oa-mono rc-v ${drawdown ? "text-oa-fg" : toneOf(value)}`}>
+      <span className={`oa-mono rc-v ${look}`}>
         {mark ? <ToneGlyph tone={mark} /> : null}
         {fmtFrac(value, 1, !drawdown)}
       </span>
       {versus != null ? (
         <span
-          className={`oa-mono rc-p ${toneOf(versus)}`}
+          className={`oa-mono rc-p ${rank === "quiet" ? "text-oa-muted-fg" : toneOf(versus)}`}
           title="Percentage points against the S&P 500 over the same days"
         >
           {vsLabel ? `${fmtPoints(versus)} ` : fmtPoints(versus)}

@@ -8,8 +8,8 @@ import { fitLine } from "@/lib/fit-line";
 /**
  * The day's biggest moves as two tables side by side (owner, Nov 12: "do table here left side gainers right side
  * losers"): gainers on the left, losers on the right, stacked gainers first on a phone. Each row is the logo, the
- * ticker, its confirmed reason (moves without one are not listed) cut to two lines (whole on a phone), and the price over
- * the move. Each table scrolls inside a box about seven and a half rows tall, so the half row at the foot says there
+ * ticker, its confirmed reason (moves without one are not listed) cut to two lines (whole on a phone), and the move over
+ * the price. Each table scrolls inside a box about seven and a half rows tall, so the half row at the foot says there
  * is more; the header row stays put while it scrolls, and the scroll hands back to the page at either end (no
  * overscroll containment). Both boxes are the same height. Server-rendered, no hooks.
  */
@@ -93,12 +93,13 @@ function MoveTable({ title, rows, side, heightRem, when }: { title: string; rows
                   <span className="hidden md:inline xl:hidden">{fitLine(row.line, SHORT_CHARS)}</span>
                   <span className="hidden xl:inline">{fitLine(row.line, LONG_CHARS)}</span>
                 </span>
-                {/* The price, then the move under it (owner, Nov 12: the current price on every stock). */}
+                {/* The move is what this list ranks, so it is the row's one big figure; the current price (owner, Nov 12: on
+                    every stock) sits quietly under it. */}
                 <span className="flex min-w-[4rem] flex-col items-end">
-                  {row.price !== null ? <span className="text-[14px] font-semibold leading-5 tabular-nums text-oa-fg">{sharePrice(row.price)}</span> : null}
-                  <span className={`text-right text-[13px] font-medium leading-[18px] tabular-nums ${side === "up" ? "text-signal-bullish" : "text-signal-bearish"}`}>
+                  <span className={`text-right text-[16px] font-semibold leading-5 tabular-nums ${side === "up" ? "text-signal-bullish" : "text-signal-bearish"}`}>
                     {signedPct(row.changePct)}
                   </span>
+                  {row.price !== null ? <span className="text-[13px] leading-[18px] tabular-nums text-oa-muted-fg">{sharePrice(row.price)}</span> : null}
                 </span>
               </Link>
             </li>

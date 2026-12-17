@@ -78,7 +78,7 @@ function MoverList({ rows, period }: { rows: ScreenerRow[]; period: Period }) {
         <Ticker symbol={row.symbol} name={row.name} size={18} wrap stretch className="min-w-0 max-w-full" />
         {alsoClassesLabel(also, row.symbol) ? <span className={`${NUM} ml-[26px] block text-[12px] leading-4 text-oa-muted-fg`}>{alsoClassesLabel(also, row.symbol)}</span> : null}
       </span>
-      <Delta value={row[period]} digits={1} className="w-16 shrink-0 text-right text-[14px] font-medium" />
+      <Delta value={row[period]} digits={1} className="w-16 shrink-0 text-right text-[16px] font-semibold" />
     </li>
   );
   return (
@@ -144,11 +144,12 @@ export default async function SectorPage({ params }: Props) {
       </span>,
       <span key="i" title={row.industry ?? undefined} className="block max-w-[10rem] truncate text-[13px] text-oa-muted-fg">{row.industry ?? ""}</span>,
       <span key="p" className={`${NUM} text-[13.5px]`}>{fmtMoney(row.price)}</span>,
-      <Delta key="d" value={row.day_pct} digits={1} className="text-[13.5px]" />,
-      <Delta key="m" value={row.ret_1m} digits={1} className="text-[13.5px]" />,
-      <Delta key="y" value={row.ret_ytd} digits={1} className="text-[13.5px]" />,
-      <span key="c" className={`${NUM} text-[13.5px]`}>{fmtCompact(row.market_cap, "$")}</span>,
-      <span key="e" className={`${NUM} text-[13.5px]`}>{typeof row.pe === "number" && row.pe > 0 ? `${row.pe.toFixed(1)}x` : "n/a"}</span>,
+      // The day is the row's one coloured figure; the longer returns keep their sign in quiet ink.
+      <Delta key="d" value={row.day_pct} digits={1} className="text-[15px] font-semibold" />,
+      <Delta key="m" value={row.ret_1m} digits={1} className="text-[13px] !text-oa-muted-fg" />,
+      <Delta key="y" value={row.ret_ytd} digits={1} className="text-[13px] !text-oa-muted-fg" />,
+      <span key="c" className={`${NUM} text-[13px] text-oa-muted-fg`}>{fmtCompact(row.market_cap, "$")}</span>,
+      <span key="e" className={`${NUM} text-[13px] text-oa-muted-fg`}>{typeof row.pe === "number" && row.pe > 0 ? `${row.pe.toFixed(1)}x` : "n/a"}</span>,
       <CallTag key="k" call={row.call} />,
     ],
     sort: [
@@ -218,12 +219,12 @@ export default async function SectorPage({ params }: Props) {
             {explained.slice(0, 6).map((move) => (
               <li key={move.ticker} className="border-b border-oa-border last:border-b-0">
                 <Link prefetch={false} href={moveHref(move.ticker, move.day)} className="flex items-start gap-3 px-4 py-2.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent">
-                  <span className={`${NUM} inline-flex w-[4.75rem] shrink-0 items-center gap-1.5 text-[14px] font-medium leading-5 text-oa-fg`}>
+                  <span className={`${NUM} inline-flex w-[4.75rem] shrink-0 items-center gap-1.5 text-[14px] font-semibold leading-5 text-oa-fg`}>
                     <StockLogo ticker={move.ticker} size={18} />
                     {move.ticker}
                   </span>
-                  <Delta value={move.pct} digits={1} className="w-16 shrink-0 text-[13.5px] leading-5" />
-                  <span className="min-w-0 text-pretty text-[14px] leading-5 text-oa-fg">{asSentence(move.headline)}</span>
+                  <span className="min-w-0 flex-1 text-pretty text-[14px] leading-5 text-oa-fg">{asSentence(move.headline)}</span>
+                  <Delta value={move.pct} digits={1} className="w-16 shrink-0 text-right text-[16px] font-semibold leading-5" />
                 </Link>
               </li>
             ))}

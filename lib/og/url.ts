@@ -14,7 +14,9 @@ export const OG_SITE_URL = "https://www.stocksbrew.online";
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
 /** Bump when the card design changes, so platforms that cache by URL fetch the new one. */
-export const OG_VERSION = "4";
+export const OG_VERSION = "5";
+/** What the home card shows, for screen readers and platforms that read alt text. */
+export const OG_HOME_ALT = "Buy more, keep, or sell some? Our call on a stock, with its price and three months of closes, from stocksbrew";
 
 /** The read-style pages that get a card drawn from their own read. */
 export const OG_PAGE_KEYS = [

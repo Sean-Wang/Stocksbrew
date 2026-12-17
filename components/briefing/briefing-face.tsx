@@ -106,15 +106,40 @@ function Section({ id, title, span = SPAN.all, children }: { id: string; title: 
   );
 }
 
-function CallChip({ call }: { call: CallWord | null }) {
+/** The call. `quiet` keeps it in plain ink on a card whose one coloured figure is the move. */
+function CallChip({ call, quiet = false }: { call: CallWord | null; quiet?: boolean }) {
   if (!call) return null;
-  const tone =
-    call === "Buy more"
+  const tone = quiet
+    ? "text-oa-fg border-oa-border"
+    : call === "Buy more"
       ? "text-signal-bullish border-[color-mix(in_srgb,var(--signal-bullish)_35%,transparent)]"
       : call === "Sell some"
         ? "text-signal-bearish border-[color-mix(in_srgb,var(--signal-bearish)_35%,transparent)]"
         : "text-oa-muted-fg border-oa-border";
   return <span className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-[11.5px] font-medium leading-none ${tone}`}>{call}</span>;
+}
+
+/**
+ * The price and the day's move in a card's corner. Where the move is the story it is the big coloured figure over a
+ * quiet price. Where a decision is (`decide`: Do today), the line and the call lead, so the quote stays small and neutral.
+ */
+function TileQuote({ stock, decide = false }: { stock: DoCard | MovedCard; decide?: boolean }) {
+  const price = sharePrice(stock.price);
+  const move = stock.pct != null ? signedPct(stock.pct, 1) : null;
+  if (decide) {
+    return (
+      <span className="oa-mono flex flex-col items-end text-[13px] leading-[18px] tabular-nums text-oa-muted-fg">
+        {price ? <span className="text-[14px] font-medium leading-5 text-oa-fg">{price}</span> : null}
+        {move ? <span>{move}</span> : null}
+      </span>
+    );
+  }
+  return (
+    <span className="flex flex-col items-end leading-5">
+      {move ? <span className={`oa-mono text-[18px] font-semibold tabular-nums tracking-[-0.01em] ${toneText(toneOf(stock.pct))}`}>{move}</span> : null}
+      {price ? <span className="oa-mono text-[12px] tabular-nums text-oa-muted-fg">{price}</span> : null}
+    </span>
+  );
 }
 
 /**
@@ -124,7 +149,6 @@ function CallChip({ call }: { call: CallWord | null }) {
 function StockTile({ stock, line, source, fit = false }: { stock: DoCard | MovedCard; line: string | null; source?: string | null; fit?: boolean }) {
   const short = shortCompanyName(stock.name);
   const named = short && short.toUpperCase() !== stock.ticker ? short : null;
-  const tone = toneOf(stock.pct);
   // A card with no line of its own (said once above the cards) is one row: the call sits beside the move.
   const oneRow = fit && !line;
   return (
@@ -133,7 +157,7 @@ function StockTile({ stock, line, source, fit = false }: { stock: DoCard | Moved
         href={stock.href}
         prefetch={false}
         title={source ?? undefined}
-        // `fit`: as tall as its content (Do today), never padded to a minimum around a short card.
+        // `fit`: Do today. As tall as its content, never padded to a minimum around a short card, and the decision leads.
         className={`${CARD} ${HOVER} ${FOCUS} flex h-full flex-col gap-2 px-3.5 py-3 ${fit ? "" : "sm:min-h-[7.25rem]"}`}
       >
         <span className="flex min-w-0 items-start justify-between gap-3">
@@ -146,20 +170,17 @@ function StockTile({ stock, line, source, fit = false }: { stock: DoCard | Moved
           </span>
           <span className="flex shrink-0 items-center gap-3">
             {oneRow ? <CallChip call={stock.call} /> : null}
-            <span className="flex flex-col items-end leading-5">
-              {stock.pct != null ? <span className={`oa-mono text-[18px] font-semibold tabular-nums tracking-[-0.01em] ${toneText(tone)}`}>{signedPct(stock.pct, 1)}</span> : null}
-              {sharePrice(stock.price) ? <span className="oa-mono text-[12px] tabular-nums text-oa-muted-fg">{sharePrice(stock.price)}</span> : null}
-            </span>
+            <TileQuote stock={stock} decide={fit} />
           </span>
         </span>
         {/* The line sits right under the header on every card; the call keeps to the bottom corner. */}
         {oneRow ? null : (
           <span className="flex min-w-0 flex-1 justify-between gap-2">
             <span className="min-w-0 self-start">
-              {line ? <span className="block text-pretty text-[13.5px] leading-5 text-oa-fg">{line}</span> : null}
+              {line ? <span className={`block text-pretty text-oa-fg ${fit ? "text-[15px] font-semibold leading-[21px]" : "text-[13.5px] leading-5"}`}>{line}</span> : null}
             </span>
             <span className="shrink-0 self-end">
-              <CallChip call={stock.call} />
+              <CallChip call={stock.call} quiet={!fit} />
             </span>
           </span>
         )}
@@ -172,7 +193,7 @@ function StockTile({ stock, line, source, fit = false }: { stock: DoCard | Moved
  * A lone Do today card across the page, in one slim row (judges, Nov 12: never stretched to the treemap's height):
  * logo and name, the line, the call, then the move and price. On a phone it is the usual card.
  */
-function SlimTile({ stock, title }: { stock: DoCard | MovedCard; title?: string | null }) {
+function SlimTile({ stock, title, decide = false }: { stock: DoCard | MovedCard; title?: string | null; decide?: boolean }) {
   const short = shortCompanyName(stock.name);
   const named = short && short.toUpperCase() !== stock.ticker ? short : null;
   return (
@@ -184,13 +205,10 @@ function SlimTile({ stock, title }: { stock: DoCard | MovedCard; title?: string 
           {named ? <span className="block truncate text-[12.5px] leading-4 text-oa-muted-fg">{named}</span> : null}
         </span>
       </span>
-      <span className="order-last min-w-0 basis-full text-pretty text-[13.5px] leading-5 text-oa-fg sm:order-none sm:flex-1 sm:basis-auto">{stock.line}</span>
+      <span className={`order-last min-w-0 basis-full text-pretty text-oa-fg sm:order-none sm:flex-1 sm:basis-auto ${decide ? "text-[15px] font-semibold leading-[21px]" : "text-[13.5px] leading-5"}`}>{stock.line}</span>
       <span className="ml-auto flex shrink-0 items-center gap-4 sm:ml-0">
-        <CallChip call={stock.call} />
-        <span className="flex flex-col items-end leading-5">
-          {stock.pct != null ? <span className={`oa-mono text-[18px] font-semibold tabular-nums tracking-[-0.01em] ${toneText(toneOf(stock.pct))}`}>{signedPct(stock.pct, 1)}</span> : null}
-          {sharePrice(stock.price) ? <span className="oa-mono text-[12px] tabular-nums text-oa-muted-fg">{sharePrice(stock.price)}</span> : null}
-        </span>
+        <CallChip call={stock.call} quiet={!decide} />
+        <TileQuote stock={stock} decide={decide} />
       </span>
     </Link>
   );
@@ -419,11 +437,11 @@ function TopNews({ stories }: { stories: TopStory[] }) {
             )}
             <span className="min-w-0">
               <span className="block text-pretty text-[14.5px] font-medium leading-[21px] text-oa-fg">{story.headline}</span>
-              {/* A stock's share price, or the index's level in points (no dollar sign), beside its move. */}
+              {/* The move it caused, then the share price, or the index's level in points (no dollar sign), quiet after it. */}
               <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5 tabular-nums text-oa-muted-fg">
                 <span>{story.ticker ?? story.reaction.label}</span>
+                <span className={`font-semibold ${toneText(toneOf(story.reaction.pct))}`}>{signedPct(story.reaction.pct, 1)}</span>
                 {reactionLevel(story) ? <span>{reactionLevel(story)}</span> : null}
-                <span className={`font-medium ${toneText(toneOf(story.reaction.pct))}`}>{signedPct(story.reaction.pct, 1)}</span>
               </span>
             </span>
           </a>
@@ -475,7 +493,7 @@ function Heat({ cells, beside, when, label }: { cells: HeatCell[]; beside: boole
                 <span className="truncate text-[13.5px] font-semibold leading-5">{cell.ticker}</span>
               </span>
               <span className="flex flex-wrap items-baseline justify-between gap-x-2 tabular-nums">
-                <span className="text-[14.5px] font-semibold leading-5">{move}</span>
+                <span className="text-[17px] font-semibold leading-6 tracking-[-0.01em]">{move}</span>
                 {price ? <span className="text-[13px] leading-5">{price}</span> : null}
               </span>
             </Link>
@@ -612,7 +630,7 @@ function Levels({ rows }: { rows: LevelRow[] }) {
   const columns = { sm: 2, lg: gridColumns(cells, [3, 4]), xxl: gridColumns(cells, [3, 4]) };
   const grid = `grid grid-cols-1 gap-3 sm:grid-cols-2 ${LG_COLS[columns.lg]} ${XXL_COLS[columns.xxl]}`;
   return (
-    // Only names at or through their own call's price (lib/briefing-face.ts atYourLevels). The call is said once, in
+    // Only names through their own call's price or within half a percent of it (lib/briefing-face.ts atYourLevels). The call is said once, in
     // the section's title; a card names its own level only when buys and sells are mixed. No two cards say the same.
     <div className="flex min-w-0 flex-col gap-3">
     <FullRows count={cells} columns={columns} label={levelsTitle(rows)} className={grid}>
@@ -621,27 +639,29 @@ function Levels({ rows }: { rows: LevelRow[] }) {
         return (
           <li key={row.ticker} className="min-w-0">
             <Link href={row.href} prefetch={false} className={`${CARD} ${HOVER} ${FOCUS} flex h-full flex-col gap-2.5 px-3.5 py-3`}>
-              <span className="flex items-center justify-between gap-3">
-                <span className="flex min-w-0 items-center gap-2">
+              <span className="flex items-start justify-between gap-3">
+                <span className="flex h-6 min-w-0 items-center gap-2">
                   <StockLogo ticker={row.ticker} size={24} eager />
                   <span className="oa-mono text-[14px] font-semibold text-oa-fg">{row.ticker}</span>
                 </span>
-                <span className="oa-mono flex shrink-0 items-baseline gap-1.5 tabular-nums">
-                  {sharePrice(row.price) ? <span className="text-[15px] font-semibold text-oa-fg">{sharePrice(row.price)}</span> : null}
-                  {row.pct != null ? <span className={`text-[12.5px] ${toneText(toneOf(row.pct))}`}>{signedPct(row.pct, 1)}</span> : null}
+                {/* The price is at the level, through it or within half a percent, so it is the card's figure. The day's move
+                    is smaller under it and keeps its green or red. */}
+                <span className="oa-mono flex shrink-0 flex-col items-end tabular-nums">
+                  {sharePrice(row.price) ? <span className="text-[20px] font-semibold leading-6 tracking-[-0.02em] text-oa-fg">{sharePrice(row.price)}</span> : null}
+                  {row.pct != null ? <span className={`text-[13px] leading-[18px] ${toneText(toneOf(row.pct))}`}>{signedPct(row.pct, 1)}</span> : null}
                 </span>
               </span>
               {/* The price against its level, as a ruler whose marks say what they are (judge92, owner rule 4). */}
               <span title={levelWords(row, mixed)}>
                 <LevelRuler row={row} span={gapSpan} mixed={mixed} />
               </span>
-              {/* One measured fact: a big figure and what it is. The card already says the level and the price, so the
+              {/* One measured fact, in plain ink and smaller than the price: a figure and what it is. The card already says the level and the price, so the
                   fact's own context line ("$5.38 expected, reported on Oct 29.") is the hover, not a third thing to
                   read (owner rule 8, judge 89). */}
               <span title={fact.line ?? undefined} className="flex min-w-0 flex-col gap-0.5 border-t border-oa-border pt-2.5">
                 {/* A narrow card puts the label under the figure rather than cut either. */}
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  <span className={`oa-mono whitespace-nowrap text-[22px] font-semibold leading-7 tabular-nums tracking-[-0.02em] ${toneText(fact.tone)}`}>{fact.figure}</span>
+                  <span className="oa-mono whitespace-nowrap text-[15px] font-semibold leading-5 tabular-nums text-oa-fg">{fact.figure}</span>
                   <span className="text-[12.5px] leading-4 text-oa-muted-fg">{fact.label}</span>
                 </span>
               </span>
@@ -699,7 +719,7 @@ function ListedLevel({ row, span, mixed, withFact = false }: { row: LevelRow; sp
             vanish when it moves into the list); beside the cards it stays the hover so the list is no taller than them. */}
         {withFact ? (
           <span className="flex min-w-0 items-baseline gap-1.5 text-[12.5px] leading-4">
-            <span className={`oa-mono shrink-0 font-semibold tabular-nums ${toneText(fact.tone)}`}>{fact.figure}</span>
+            <span className="oa-mono shrink-0 font-medium tabular-nums text-oa-fg">{fact.figure}</span>
             <span className="truncate text-oa-muted-fg">{fact.label}</span>
           </span>
         ) : null}
@@ -732,24 +752,32 @@ function DayStocks({ day, across = false, narrow = false }: { day: WeekDay; acro
     <ul className={across ? grid : "flex flex-col gap-1"}>
       {day.stocks.map((stock) => {
         const result = stock.result;
+        const price = sharePrice(stock.price);
+        // The day's move, or the reaction when there is no move of its own: never two percents.
+        const move = stock.pct ?? result?.pct ?? null;
         return (
           <li key={stock.ticker}>
-            <Link href={stock.href} prefetch={false} className={`${FOCUS} -mx-1.5 flex h-9 items-center justify-between gap-2 rounded px-1.5 transition-colors hover:bg-oa-accent`}>
-              <span className="flex min-w-0 items-center gap-1.5">
-                <StockLogo ticker={stock.ticker} size={20} eager />
-                <span className={`oa-mono text-[13px] font-semibold ${stock.held ? "text-oa-fg" : "text-oa-muted-fg"}`}>{stock.ticker}</span>
-                {/* Its price and today's move, as every stock on the page shows them. */}
-                {sharePrice(stock.price) ? <span className="oa-mono ml-1 text-[12.5px] tabular-nums text-oa-muted-fg">{sharePrice(stock.price)}</span> : null}
-                {stock.pct != null ? <span className={`oa-mono text-[12.5px] font-medium tabular-nums ${toneText(toneOf(stock.pct))}`}>{signedPct(stock.pct, 1)}</span> : null}
-              </span>
-              {result ? (
-                <span className="flex shrink-0 items-baseline gap-1.5 text-[12px]">
-                  {result.verdict ? <span className={result.verdict === "Beat" ? "text-signal-bullish" : result.verdict === "Miss" ? "text-signal-bearish" : "text-oa-muted-fg"}>{result.verdict}</span> : null}
-                  {/* The reaction only when the row has no move of its own beside the price: never two percents. */}
-                  {result.pct != null && stock.pct == null ? <span className={`oa-mono tabular-nums ${toneText(toneOf(result.pct))}`}>{signedPct(result.pct, 1)}</span> : null}
+            <Link href={stock.href} prefetch={false} className={`${FOCUS} -mx-1.5 flex min-h-9 flex-col justify-center rounded px-1.5 py-1 transition-colors hover:bg-oa-accent`}>
+              {/* The report leads: whose, then how it went or when it lands. */}
+              <span className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <StockLogo ticker={stock.ticker} size={20} eager />
+                  <span className={`oa-mono text-[14px] font-semibold leading-5 ${stock.held ? "text-oa-fg" : "text-oa-muted-fg"}`}>{stock.ticker}</span>
                 </span>
-              ) : stock.when ? (
-                <span className="shrink-0 text-[12px] text-oa-muted-fg">{stock.when === "before the open" ? "Before open" : "After close"}</span>
+                {result ? (
+                  result.verdict ? (
+                    <span className={`shrink-0 text-[13.5px] font-semibold leading-5 ${result.verdict === "Beat" ? "text-signal-bullish" : result.verdict === "Miss" ? "text-signal-bearish" : "text-oa-fg"}`}>{result.verdict}</span>
+                  ) : null
+                ) : stock.when ? (
+                  <span className="shrink-0 text-[13px] leading-5 text-oa-fg">{stock.when === "before the open" ? "Before open" : "After close"}</span>
+                ) : null}
+              </span>
+              {/* Its quote on a quiet line of its own, in plain ink, so a red move never argues with a green Beat. */}
+              {price || move != null ? (
+                <span className="oa-mono flex items-baseline justify-between gap-2 pl-[26px] text-[12.5px] leading-[18px] tabular-nums text-oa-muted-fg">
+                  <span>{price}</span>
+                  {move != null ? <span>{signedPct(move, 1)}</span> : null}
+                </span>
               ) : null}
             </Link>
           </li>
@@ -1007,10 +1035,10 @@ export function BriefingFace(props: BriefingFaceProps) {
               {doCards.length === 1 ? (
                 <>
                   <ul aria-label="Stocks that need a decision" className="sm:hidden">
-                    <StockTile stock={doCards[0]!} line={doCards[0]!.line} />
+                    <StockTile stock={doCards[0]!} line={doCards[0]!.line} fit />
                   </ul>
                   <div className="hidden sm:block">
-                    <SlimTile stock={doCards[0]!} />
+                    <SlimTile stock={doCards[0]!} decide />
                   </div>
                 </>
               ) : (

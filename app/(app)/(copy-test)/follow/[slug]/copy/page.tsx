@@ -169,14 +169,14 @@ function stats(record: CopyRecordFull): StatItem[] {
   return items;
 }
 
-/** The test's figures in a row, on the page itself. Five of them leave the last one two columns wide on a phone, where its line is the longest. */
+/** The test's figures in a row, on the page itself: what the copy became leads, the rest step down beside it. Five of them leave the last one two columns wide on a phone, where its line is the longest. */
 function Figures({ items }: { items: StatItem[] }) {
   return (
     <dl className="mx-2 mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-oa-border pt-5 sm:mx-0 sm:grid-cols-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
       {items.map((item, index) => (
         <div key={index} className="min-w-0 max-sm:last:odd:col-span-2">
           <dt className="text-[13px] leading-5 text-oa-muted-fg">{item.label}</dt>
-          <dd className="oa-figure mt-0.5 text-[26px] leading-8 text-oa-fg sm:text-[30px] sm:leading-9">{item.value}</dd>
+          <dd className={`oa-figure mt-0.5 leading-9 text-oa-fg ${index === 0 ? "text-[30px] sm:text-[34px]" : "text-[20px] sm:text-[22px]"}`}>{item.value}</dd>
           {item.sub ? <dd className="mt-1 text-pretty text-[13px] leading-[18px] text-oa-muted-fg">{item.sub}</dd> : null}
         </div>
       ))}

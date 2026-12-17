@@ -11,7 +11,7 @@ import { MEMO_CARD } from "./rows";
 
 /**
  * Who moved the week, as small stock cards (owner rule 3): the logo and ticker, the holding's share of the
- * portfolio's move in points as the big figure, its own move over the week, and the reason when the memo has one
+ * portfolio's move in points as the big figure, its own move over the week in plain ink, and the reason when the memo has one
  * (a report, or a move with a confirmed cause); with none, nothing is written. The ones that helped most come
  * first, the ones that hurt most last. The card opens the page with the evidence.
  */
@@ -63,7 +63,7 @@ export function Movers({
                   <span className="ml-1 text-[13px] font-normal text-oa-muted-fg">pts</span>
                 </span>
                 <span className="mt-0.5 block text-[13px] leading-[18px] text-oa-muted-fg">
-                  <span className={`${NUM} ${mover.pct >= 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>{signedPct(mover.pct)}</span> {when}
+                  <span className={`${NUM} text-oa-fg`}>{signedPct(mover.pct)}</span> {when}
                 </span>
                 {explain.text ? <span className="mt-2 block text-pretty text-[13px] leading-[19px] text-oa-fg">{explain.text}</span> : null}
               </Link>

@@ -107,7 +107,7 @@ function DesktopRow({ item, tracked, showLive, liveBare }: { item: StrategySumma
       <td className="px-3 text-right">
         {test ? (
           <span className="inline-flex flex-col items-end leading-tight">
-            <span className={`oa-mono whitespace-nowrap text-[15px] font-medium tabular-nums ${toneOf(test.strategy.annualized_return ?? test.strategy.total_return)}`}>
+            <span className={`oa-mono whitespace-nowrap text-[17px] font-semibold tracking-[-0.02em] tabular-nums ${toneOf(test.strategy.annualized_return ?? test.strategy.total_return)}`}>
               {signedPct(test.strategy.annualized_return ?? test.strategy.total_return)}
             </span>
             {test.strategy.annualized_return === null ? (
@@ -119,7 +119,7 @@ function DesktopRow({ item, tracked, showLive, liveBare }: { item: StrategySumma
         )}
       </td>
       <td className="px-3 text-right">
-        <Num value={gapText(gap)} tone={toneOf(gap)} />
+        <Num value={gapText(gap)} />
       </td>
       <td className="px-3 text-right">{test ? <Num value={signedPct(test.strategy.max_drawdown)} mark={fallMark(test.strategy.max_drawdown) ?? null} /> : <Num value="–" mark={null} />}</td>
       <td className="px-3 text-right">{test ? <Num value={ratio(test.strategy.sharpe)} mark={markFor("sharpe", test.strategy.sharpe) ?? null} /> : <Num value="–" mark={null} />}</td>
@@ -152,20 +152,21 @@ function MobileCard({ item, tracked, showLive, liveBare }: { item: StrategySumma
         {test ? <Sparkline strategy={test.spark.strategy} benchmark={test.spark.benchmark} width={84} height={34} /> : null}
       </div>
       {test ? (
-        <dl className="mt-3 grid grid-cols-3 gap-2">
+        // The return leads; what it is held against and the fall behind it are plain figures beside it.
+        <dl className="mt-3 grid grid-cols-3 items-end gap-2">
           <div>
             <dt className="oa-caption">{test.strategy.annualized_return === null ? `${yearsWords(test.period.years)} total` : "Per year"}</dt>
-            <dd className={`oa-figure text-[20px] leading-7 ${toneOf(test.strategy.annualized_return ?? test.strategy.total_return)}`}>
+            <dd className={`oa-figure text-[26px] leading-8 ${toneOf(test.strategy.annualized_return ?? test.strategy.total_return)}`}>
               {signedPct(test.strategy.annualized_return ?? test.strategy.total_return)}
             </dd>
           </div>
           <div>
             <dt className="oa-caption">vs S&amp;P 500</dt>
-            <dd className={`oa-figure text-[20px] leading-7 ${toneOf(gap)}`}>{gapText(gap)}</dd>
+            <dd className="oa-mono text-[15px] font-medium leading-7 tabular-nums text-oa-fg">{gapText(gap)}</dd>
           </div>
           <div>
             <dt className="oa-caption">Worst fall</dt>
-            <dd className="oa-figure flex items-center gap-1.5 text-[20px] leading-7 text-oa-fg">
+            <dd className="oa-mono flex items-center gap-1.5 text-[15px] font-medium leading-7 tabular-nums text-oa-fg">
               {signedPct(test.strategy.max_drawdown)}
               <FallGlyph fall={test.strategy.max_drawdown} />
             </dd>

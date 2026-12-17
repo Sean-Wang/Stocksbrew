@@ -22,6 +22,7 @@ import {
   FOCUS,
   NUM,
   Pct,
+  QuietPct,
   SectionTitle,
   signTone,
 } from "@/components/portfolio/parts";
@@ -42,7 +43,6 @@ import {
   fmtDay,
   fmtMoney,
   fmtSignedMoney,
-  fmtSignedPct,
   type Portfolio,
   type PortfolioPosition,
   type PortfolioTab,
@@ -165,7 +165,7 @@ function IdeasList({ ideas }: { ideas: IdeaCard[] }) {
                 />
                 <span className="min-w-0">
                   <span className="flex items-baseline gap-2">
-                    <span className="oa-mono text-[13px] font-medium text-oa-fg">
+                    <span className="oa-mono text-[14px] font-semibold text-oa-fg">
                       {idea.ticker}
                     </span>
                     {idea.tag ? (
@@ -182,13 +182,16 @@ function IdeasList({ ideas }: { ideas: IdeaCard[] }) {
                 </span>
               </span>
               <span className="text-right">
+                {/* The move leads where there is one; the price is quiet under it. */}
+                {idea.dayChangePct !== null ? (
+                  <span className="block text-[15px] font-semibold leading-5">
+                    <Pct value={idea.dayChangePct} />
+                  </span>
+                ) : null}
                 <span
-                  className={`${NUM} block text-[13px] leading-4 text-oa-fg`}
+                  className={`${NUM} block ${idea.dayChangePct !== null ? "text-[13px] leading-4 text-oa-muted-fg" : "text-[15px] font-semibold leading-5 text-oa-fg"}`}
                 >
                   {idea.price !== null ? fmtMoney(idea.price) : <Dash />}
-                </span>
-                <span className="block text-[12px] leading-4">
-                  <Pct value={idea.dayChangePct} />
                 </span>
               </span>
             </Link>
@@ -396,7 +399,7 @@ export function PortfolioView({
                   label={pricesAsOf && pricesAsOf !== today ? changeLabel(pricesAsOf, today) || `Change on ${fmtDay(pricesAsOf)}` : "Today"}
                   note={
                     totals.dayPct !== null ? (
-                      <Pct value={totals.dayPct} />
+                      <QuietPct value={totals.dayPct} digits={2} />
                     ) : undefined
                   }
                 >
@@ -413,9 +416,7 @@ export function PortfolioView({
                   note={
                     totals.gain !== null && totals.gainPct !== null ? (
                       <>
-                        <span className={`${NUM} ${signTone(totals.gainPct)}`}>
-                          {fmtSignedPct(totals.gainPct)}
-                        </span>
+                        <QuietPct value={totals.gainPct} digits={2} />
                         {totals.withCost < totals.valued
                           ? ` on ${totals.withCost} of ${totals.valued} with a cost`
                           : ` on ${fmtMoney(totals.cost ?? 0, 0)} cost`}

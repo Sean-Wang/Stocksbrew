@@ -302,6 +302,8 @@ export function FollowDirectory({
                         versus={excess(card, window.key)}
                         drawdown={window.key === "max_drawdown"}
                         compact
+                        // The window the list is sorted by leads the row; the other five are there to compare.
+                        rank={window.key === mobileKey ? "lead" : "quiet"}
                         className={window.key === mobileKey ? undefined : "max-lg:hidden"}
                         // Only the phone's one window shows the words; on a desktop the note above says it once.
                         vsLabel={window.key === mobileKey}

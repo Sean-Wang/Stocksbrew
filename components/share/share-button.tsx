@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { OG_VERSION } from "@/lib/og/url";
 import { MAX_SHARES_PER_USER, pickVariant, type ShareCandidate, type ShareKind } from "@/lib/share/types";
 
 import { ShareCardView } from "./share-card";
@@ -306,7 +307,7 @@ export function ShareButton({ kind, week = null, className }: { kind: ShareKind;
                 <div className="flex flex-col gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={`/api/og/share/${stage.id}`}
+                    src={`/api/og/share/${stage.id}?v=${OG_VERSION}`}
                     alt="The shared card"
                     width={1200}
                     height={630}

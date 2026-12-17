@@ -10,7 +10,7 @@ import { allBlogPosts, indexableBlogPosts, isIndexableBlogPost } from "@/lib/blo
 import { movedCompareHref } from "@/lib/docs/compare";
 import { SITE_URL } from "@/lib/docs/site";
 import { getBlogCompareLinks } from "@/lib/seo/compare-links";
-import { ogImage } from "@/lib/og/url";
+import { ogImage, ogImageUrl } from "@/lib/og/url";
 import Link from "next/link";
 import { AppLink } from "@/components/oa/app-link";
 
@@ -72,7 +72,7 @@ export default function BlogPostPage({ params }: Props) {
             "@type": "BlogPosting",
             headline: post.title,
             description: post.description,
-            image: [`${SITE_URL}/api/og`],
+            image: [ogImageUrl(["blog", post.slug])],
             author: { "@type": "Person", name: "Tarun Tomar", url: `${SITE_URL}${AUTHOR_PATH}` },
             publisher: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "stocksbrew", url: SITE_URL },
             isPartOf: { "@id": `${SITE_URL}/#website` },

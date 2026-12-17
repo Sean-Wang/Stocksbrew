@@ -25,7 +25,10 @@ export type MoveRow = {
 
 const toneText = (pct: number) => (Number(Math.abs(pct).toFixed(1)) === 0 ? "text-oa-fg" : pct > 0 ? "text-signal-bullish" : "text-signal-bearish");
 
-/** Flat rows on a hairline: logo, ticker and name (then its line), the month as a line, the price and the move. */
+/**
+ * Flat rows on a hairline: logo, ticker and name (then its line), the month as a line, then the quote. The move is why the
+ * stock is listed, so it leads in size and colour; the price sits quietly under it, with the session that dates both.
+ */
 export function MoveRows({ rows, label }: { rows: readonly MoveRow[]; label: string }) {
   const trends = rows.some((row) => row.trend && row.trend.length > 1);
   return (
@@ -41,7 +44,7 @@ export function MoveRows({ rows, label }: { rows: readonly MoveRow[]; label: str
               prefetch={false}
               title={row.title ?? undefined}
               className={`-mx-2 grid min-h-[68px] grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-2 py-3 outline-none transition-colors hover:bg-oa-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_60%,transparent)] ${
-                trends ? "sm:grid-cols-[36px_minmax(0,1fr)_7rem_5.75rem_4.5rem]" : "sm:grid-cols-[36px_minmax(0,1fr)_5.75rem_4.5rem]"
+                trends ? "sm:grid-cols-[36px_minmax(0,1fr)_7rem_6.5rem]" : "sm:grid-cols-[36px_minmax(0,1fr)_6.5rem]"
               } sm:gap-x-4`}
             >
               <StockLogo ticker={row.ticker} size={36} eager className="max-sm:!size-8" />
@@ -59,13 +62,11 @@ export function MoveRows({ rows, label }: { rows: readonly MoveRow[]; label: str
               {trends ? (
                 <span className="hidden sm:block">{row.trend && row.trend.length > 1 ? <Sparkline values={row.trend} width={112} height={30} className="h-[30px] w-full" /> : null}</span>
               ) : null}
-              {/* Stacked on a phone; from sm each takes its own column. */}
-              <span className="flex flex-col items-end sm:contents">
-                <span className="text-right text-[15px] font-semibold leading-5 tabular-nums text-oa-fg">
-                  {price}
-                  {row.session ? <span className="block whitespace-nowrap text-[12px] font-normal leading-4 text-oa-muted-fg">{row.session}</span> : null}
-                </span>
-                <span className={`text-right text-[14px] font-medium leading-5 tabular-nums ${row.pct != null ? toneText(row.pct) : ""}`}>{row.pct != null ? signedPct(row.pct, 1) : null}</span>
+              <span className="flex flex-col items-end whitespace-nowrap text-right tabular-nums">
+                {row.pct != null ? <span className={`text-[18px] font-semibold leading-6 tracking-[-0.01em] ${toneText(row.pct)}`}>{signedPct(row.pct, 1)}</span> : null}
+                {/* With no move, the price is the row's figure. */}
+                {price ? <span className={row.pct != null ? "text-[13px] leading-[18px] text-oa-muted-fg" : "text-[15px] font-semibold leading-5 text-oa-fg"}>{price}</span> : null}
+                {row.session ? <span className="text-[13px] leading-[18px] text-oa-muted-fg">{row.session}</span> : null}
               </span>
             </Link>
           </li>

@@ -35,17 +35,20 @@ export function Stat({
   label,
   value,
   hint,
+  lead = false,
 }: {
   label: string;
   value: React.ReactNode;
   hint?: React.ReactNode;
+  /** The strip's one main figure; the others step down a size beside it, on the same line. */
+  lead?: boolean;
 }) {
   return (
     <div className="min-w-0 px-4 py-3">
       <p className="text-[13px] leading-5 text-oa-muted-fg">
         {label}
       </p>
-      <p className="oa-mono tabular-nums mt-0.5 truncate text-[22px] font-semibold leading-8 tracking-[-0.035em] text-oa-fg">
+      <p className={`oa-mono tabular-nums mt-0.5 truncate leading-8 text-oa-fg ${lead ? "text-[26px] font-semibold tracking-[-0.045em]" : "text-[17px] font-medium tracking-[-0.02em]"}`}>
         {value}
       </p>
       {hint ? (
@@ -57,8 +60,9 @@ export function Stat({
   );
 }
 
-/** The six windows of a record, each with the gap to the S&P 500. */
+/** The six windows of a record, each with the gap to the S&P 500. The whole record leads; the shorter windows are quiet. */
 export function PerfTiles({ card }: { card: PerfCard }) {
+  const leadKey = card.fund.r_since != null ? "r_since" : "r_1y";
   return (
     <div className="grid grid-cols-3 border-b border-oa-border sm:grid-cols-6">
       {PERF_WINDOWS.map((window, index) => (
@@ -80,6 +84,7 @@ export function PerfTiles({ card }: { card: PerfCard }) {
               versus={excess(card, window.key)}
               drawdown={window.key === "max_drawdown"}
               align="left"
+              rank={window.key === leadKey ? "lead" : "quiet"}
             />
           </div>
         </div>

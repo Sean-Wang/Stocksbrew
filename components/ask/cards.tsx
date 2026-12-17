@@ -127,6 +127,9 @@ function Table({ children }: { children: React.ReactNode }) {
 const ROW = "border-b border-oa-border last:border-b-0";
 /** About eight rows, then the list scrolls inside with no visible bar (owner rule for every long list). */
 const SCROLL_8 = "scrollbar-hide max-h-[22rem] overflow-y-auto";
+/** A signed change in plain ink, where another figure is the one the card is about. */
+const PLAIN = "!text-oa-fg";
+const QUIET = "!text-oa-muted-fg";
 const na = <span className="text-oa-muted-fg">n/a</span>;
 
 function ratio(value: number | null, suffix = "x") {
@@ -242,12 +245,16 @@ function Returns({ card }: { card: ReturnsCard }) {
       }
       source={<SourceLine source={card.source} asOf={card.as_of} />}
     >
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 [.oa-ask-panel_&]:grid-cols-2">
-        <Stat label="Total return" sub={`${fmtMoney(card.from.close)} to ${fmtMoney(card.to.close)}`}>
-          <Delta value={card.return_pct} />
-        </Stat>
+      {/* The return is the answer; what it is held against, the fall and the range are plain figures under it. */}
+      <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <Delta value={card.return_pct} className="text-[26px] font-semibold leading-8 tracking-[-0.03em]" />
+        <span className="text-[13px] text-oa-muted-fg">
+          total return, <span className={NUM}>{`${fmtMoney(card.from.close)} to ${fmtMoney(card.to.close)}`}</span>
+        </span>
+      </p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 [.oa-ask-panel_&]:grid-cols-2">
         <Stat label={card.benchmark ? `${card.benchmark.ticker}, same dates` : "Per year"}>
-          {card.benchmark ? <Delta value={card.benchmark.return_pct} /> : card.annualized_pct === null ? na : <Delta value={card.annualized_pct} />}
+          {card.benchmark ? <Delta value={card.benchmark.return_pct} className={PLAIN} /> : card.annualized_pct === null ? na : <Delta value={card.annualized_pct} className={PLAIN} />}
         </Stat>
         <Stat label="Worst fall" sub="from a high in the period">
           <Fall value={card.max_drawdown_pct} />
@@ -468,7 +475,7 @@ function Movers({ title, rows }: { title: string; rows: MoverRow[] }) {
                 <TickerLink symbol={row.ticker} />
                 <span className="ml-2 text-[13px] text-oa-muted-fg">{row.name}</span>
               </span>
-              <Delta value={row.day_change_pct} className="text-[13.5px]" />
+              <Delta value={row.day_change_pct} className="text-[16px] font-semibold" />
             </div>
             {row.reason ? <p className="mt-0.5 text-pretty text-[12.5px] leading-4 text-oa-muted-fg">{row.reason}</p> : null}
           </li>
@@ -652,8 +659,8 @@ function Earnings({ card }: { card: EarningsCard }) {
 function Backtest({ card }: { card: BacktestCard }) {
   const [open, setOpen] = React.useState(false);
   const rows: Array<{ label: string; mine: React.ReactNode; theirs: React.ReactNode }> = [
-    { label: "Total return", mine: <Delta value={card.strategy.total_return_pct} digits={1} />, theirs: <Delta value={card.benchmark_stats.total_return_pct} digits={1} /> },
-    { label: "Per year", mine: <Delta value={card.strategy.annualized_pct} digits={1} />, theirs: <Delta value={card.benchmark_stats.annualized_pct} digits={1} /> },
+    { label: "Total return", mine: <Delta value={card.strategy.total_return_pct} digits={1} className="text-[17px] font-semibold" />, theirs: <Delta value={card.benchmark_stats.total_return_pct} digits={1} className={QUIET} /> },
+    { label: "Per year", mine: <Delta value={card.strategy.annualized_pct} digits={1} className={PLAIN} />, theirs: <Delta value={card.benchmark_stats.annualized_pct} digits={1} className={QUIET} /> },
     { label: "Worst fall", mine: <Fall value={card.strategy.max_drawdown_pct} digits={1} />, theirs: <Fall value={card.benchmark_stats.max_drawdown_pct} digits={1} /> },
     {
       label: "Volatility",
@@ -770,7 +777,7 @@ function Fund({ card }: { card: FundCard }) {
           <Stat label="Positions">{card.positions_count ?? na}</Stat>
           {card.record ? (
             <>
-              <Stat label={`Since ${fmtDay(card.record.since, true)}`} sub={card.record.spy_return_pct !== null ? <>S&amp;P 500 <Delta value={card.record.spy_return_pct} digits={1} className="text-[12px]" /></> : undefined}>
+              <Stat label={`Since ${fmtDay(card.record.since, true)}`} sub={card.record.spy_return_pct !== null ? <>S&amp;P 500 <Delta value={card.record.spy_return_pct} digits={1} className={`text-[12px] ${QUIET}`} /></> : undefined}>
                 <Delta value={card.record.fund_return_pct} digits={1} />
               </Stat>
               <Stat label="Worst fall">
@@ -1743,18 +1750,17 @@ function IdeaBasket({ card }: { card: IdeaBasketCard }) {
             className={`min-w-0 border-oa-border px-3.5 py-2.5 ${index > 0 ? "border-t" : ""} ${index === 1 ? "sm:border-t-0" : ""} ${index % 2 === 0 ? "sm:border-r" : ""}`}
             title={`Your reason: ${company.reason}`}
           >
+            {/* The verdict is the card's one colour; the price and its move are quiet, at the foot. */}
             <div className="flex min-w-0 items-center justify-between gap-2">
-              <span className="flex min-w-0 items-baseline gap-2">
-                <TickerLink symbol={company.ticker} />
-                {company.price !== null ? (
-                  <span className={`${NUM} text-[12.5px] text-oa-muted-fg`}>
-                    {fmtMoney(company.price)} <Delta value={company.day_change_pct} className="text-[12.5px]" />
-                  </span>
-                ) : null}
-              </span>
+              <TickerLink symbol={company.ticker} className="!text-[15px] !font-semibold" />
               <Verdict tone={BASKET_TONE[company.verdict]}>{company.verdict_words}</Verdict>
             </div>
-            <p className="mt-1 text-pretty text-[13px] leading-5 text-oa-muted-fg">{company.verdict !== "holds" && company.line ? company.line : company.reason}</p>
+            <p className="mt-1 text-pretty text-[14px] leading-5 text-oa-fg">{company.verdict !== "holds" && company.line ? company.line : company.reason}</p>
+            {company.price !== null ? (
+              <p className={`${NUM} mt-1 text-[12.5px] leading-[18px] text-oa-muted-fg`}>
+                {fmtMoney(company.price)} <Delta value={company.day_change_pct} className={QUIET} />
+              </p>
+            ) : null}
           </li>
         ))}
       </ul>

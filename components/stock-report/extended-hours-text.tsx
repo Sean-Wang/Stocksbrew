@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { extendedDropAt, extendedMoveWords, extendedPct, extendedTime, sessionLabel, sessionWords, type ExtendedSession } from "@/lib/extended-quotes";
 
-import { NUM, TONE_COLOR } from "./primitives";
+import { NUM } from "./primitives";
 
 export type ExtendedLine = {
   session: ExtendedSession;
@@ -44,27 +44,22 @@ export function ExtendedHoursText({ line }: { line: ExtendedLine }) {
   }, [line]);
   if (gone) return null;
 
-  const rounded = Math.round(line.changePct * 10) / 10;
-  const tone = rounded > 0 ? "up" : rounded < 0 ? "down" : "flat";
   const time = extendedTime(line.asOf, Date.now(), line.timeWithDay);
   const title = line.reported && line.reason ? `Reported ${line.reported}: ${line.reason}. ${line.title}` : line.title;
+  // In ink, never green or red: the one coloured move is above it (price-panel.tsx), and the sign or the word says which
+  // way this one went.
   // Plain inline text, so a phone wraps it between words; the price and the time never break inside.
   return (
     <p className="mt-1 min-w-0 text-pretty text-[13px] leading-5 text-oa-muted-fg" title={title} data-extended-hours={line.session}>
       {line.reported ? (
-        <span className="text-oa-fg">
-          Reported {line.reported};{" "}
-          <span className="font-medium" style={{ color: TONE_COLOR[tone] }}>
-            {extendedMoveWords(line.changePct)}
-          </span>{" "}
-          {sessionWords(line.session)} at <span className={`${NUM} whitespace-nowrap`}>{money(line.price)}</span>
-        </span>
+        <>
+          Reported {line.reported}; <span className="font-semibold text-oa-fg">{extendedMoveWords(line.changePct)}</span> {sessionWords(line.session)} at{" "}
+          <span className={`${NUM} whitespace-nowrap text-oa-fg`}>{money(line.price)}</span>
+        </>
       ) : (
         <>
-          {sessionLabel(line.session)} <span className={`${NUM} whitespace-nowrap font-medium text-oa-fg`}>{money(line.price)}</span>{" "}
-          <span className={`${NUM} whitespace-nowrap font-medium`} style={{ color: TONE_COLOR[tone] }}>
-            {extendedPct(line.changePct)}
-          </span>
+          {sessionLabel(line.session)} <span className={`${NUM} whitespace-nowrap text-oa-fg`}>{money(line.price)}</span>{" "}
+          <span className={`${NUM} whitespace-nowrap font-medium text-oa-fg`}>{extendedPct(line.changePct)}</span>
         </>
       )}
       {time ? (

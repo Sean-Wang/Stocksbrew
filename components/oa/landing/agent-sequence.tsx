@@ -7,7 +7,7 @@ import { StockLogo } from "@/components/stock-logo";
 import type { AgentSequence, SequenceFigure } from "@/lib/agent-sequence";
 import { absoluteDay, dayWords, daysFromToday, etDayOf, etToday, stampWords, weekdayName } from "@/lib/day-words";
 
-import { fmtPrice } from "./shared";
+import { QuietQuote } from "./shared";
 
 /**
  * The agent at work, start to finish, on one real proposal: the proposal engine run over the example portfolio on
@@ -64,8 +64,9 @@ function quoteDay(at: string): string {
 
 const ET_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 
-/** "3:59 PM ET". */
+/** "3:59 PM ET", or "" for a plain day (a daily close), which has no time to say. */
 function quoteTime(at: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(at)) return "";
   const date = new Date(at);
   return Number.isNaN(date.getTime()) ? "" : `${ET_TIME.format(date)} ET`;
 }
@@ -217,14 +218,16 @@ function Header({ sequence }: { sequence: AgentSequence }) {
     <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border py-2">
       <div className="flex min-w-0 items-center gap-2.5">
         <StockLogo ticker={sequence.ticker} size={28} eager />
-        <span className="oa-mono text-[15px] font-semibold text-oa-fg">{sequence.ticker}</span>
+        <span className="oa-mono text-[16px] font-semibold text-oa-fg">{sequence.ticker}</span>
         {price !== null ? (
-          <span className="oa-mono flex min-w-0 items-baseline gap-2 text-[14px] tabular-nums" title={at ? `Price as of ${absoluteDay(etDayOf(at) ?? at, sequence.today)}, ${stampWords(at)}` : undefined}>
-            <span className="text-oa-fg">{fmtPrice(price)}</span>
-            {dayPct !== null ? <span className={toneOf(dayPct < 0 ? "down" : dayPct > 0 ? "up" : null)}>{signed(dayPct)}</span> : null}
-            {/* The move's day beside it ("today"), so it reads apart from the event's move; the time from sm. */}
-            {at ? <span className="truncate text-[12.5px] text-oa-muted-fg">{quoteDay(at)}<span className="hidden sm:inline">, {quoteTime(at)}</span></span> : null}
-          </span>
+          <QuietQuote
+            className="ml-2"
+            price={price}
+            move={dayPct !== null ? signed(dayPct) : null}
+            title={at ? `Price as of ${absoluteDay(etDayOf(at) ?? at, sequence.today)}, ${stampWords(at)}` : undefined}
+            // The quote's day ("today"), so it reads apart from the event's move; the time from sm.
+            day={at && quoteDay(at) ? <>{quoteDay(at)}{quoteTime(at) ? <span className="hidden sm:inline">, {quoteTime(at)}</span> : null}</> : null}
+          />
         ) : null}
       </div>
       <ExampleLabel />

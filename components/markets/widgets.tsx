@@ -335,7 +335,17 @@ function AssetMark({ asset }: { asset: MarketAsset }) {
  * One row of a class section: what it is, a year as a line, the level over the day's move. A fund or a coin leads with
  * its ticker; an index, a yield, a metal or a currency with its name, since nobody says "GC=F".
  */
-export function AssetRow({ asset, marks = false }: { asset: MarketAsset; /** A kind icon on rows without a logo: a list that mixes kinds. */ marks?: boolean }) {
+export function AssetRow({
+  asset,
+  marks = false,
+  moveFirst = false,
+}: {
+  asset: MarketAsset;
+  /** A kind icon on rows without a logo: a list that mixes kinds. */
+  marks?: boolean;
+  /** In a list ranked by its moves, the move is the big figure and the level sits quietly under it. */
+  moveFirst?: boolean;
+}) {
   // A yield's day is coloured by what it means for stocks (a rise is red), the same as the strip above it.
   const tone = asset.class === "rate" ? tileTone(asset) : signalTone(asset.change.d1, asset.change_mode);
   // (tileTone reads only yields that way; a spread such as 2s10s keeps its sign colour.)
@@ -356,8 +366,17 @@ export function AssetRow({ asset, marks = false }: { asset: MarketAsset; /** A k
         <Sparkline values={asset.spark} width={ROW_SPARK_WIDTH} height={22} />
       </span>
       <span className="flex min-w-[4.75rem] shrink-0 flex-col items-end">
-        <span className="whitespace-nowrap text-[14px] font-semibold leading-[18px] tabular-nums text-oa-fg">{formatLevel(asset.price, asset.unit)}</span>
-        <span className={`whitespace-nowrap text-[13px] font-medium leading-4 tabular-nums ${toneText(tone)}`}>{formatChange(asset.change.d1, asset.change_mode) ?? "·"}</span>
+        {moveFirst ? (
+          <>
+            <span className={`whitespace-nowrap text-[16px] font-semibold leading-5 tabular-nums ${toneText(tone)}`}>{formatChange(asset.change.d1, asset.change_mode) ?? "·"}</span>
+            <span className="whitespace-nowrap text-[13px] leading-4 tabular-nums text-oa-muted-fg">{formatLevel(asset.price, asset.unit)}</span>
+          </>
+        ) : (
+          <>
+            <span className="whitespace-nowrap text-[15px] font-semibold leading-[18px] tabular-nums text-oa-fg">{formatLevel(asset.price, asset.unit)}</span>
+            <span className={`whitespace-nowrap text-[13px] leading-4 tabular-nums ${toneText(tone)}`}>{formatChange(asset.change.d1, asset.change_mode) ?? "·"}</span>
+          </>
+        )}
       </span>
     </Link>
   );
@@ -374,6 +393,7 @@ export function AssetClassCard({
   emptyText = "Nothing to show for this class right now.",
   className = "",
   icon,
+  moveFirst = false,
 }: {
   title: React.ReactNode;
   /** Null hides the header link. */
@@ -388,6 +408,8 @@ export function AssetClassCard({
   className?: string;
   /** The kind's icon beside the title (owner VISUALS CHECK). */
   icon?: KindIconName;
+  /** The rows are ranked by their moves (AssetRow `moveFirst`). */
+  moveFirst?: boolean;
 }) {
   const rows = assets.slice(0, limit);
   const latest = latestAsOf(rows);
@@ -407,7 +429,7 @@ export function AssetClassCard({
           <ul className="divide-y divide-oa-border">
             {rows.map((asset) => (
               <li key={asset.id}>
-                <AssetRow asset={asset} marks={mixed} />
+                <AssetRow asset={asset} marks={mixed} moveFirst={moveFirst} />
               </li>
             ))}
           </ul>
@@ -744,7 +766,7 @@ export function OutcomeRow({ outcome, lead }: { outcome: PredictionOutcome; lead
         {outcome.label}
       </span>
       <span className={`${MONO} text-right text-[12.5px] leading-4 ${toneText(tone)}`}>{change ?? ""}</span>
-      <span className={`${MONO} text-right text-[14px] leading-4 ${lead ? "font-medium text-oa-fg" : "text-oa-muted-fg"}`}>
+      <span className={`${MONO} text-right ${lead ? "text-[17px] font-semibold leading-5 text-oa-fg" : "text-[14px] leading-4 text-oa-muted-fg"}`}>
         {formatProbability(outcome.probability)}
       </span>
       <span className="col-span-3">
@@ -835,7 +857,8 @@ const READING_ICON: Record<string, KindIconName> = {
   odds: "target",
 };
 
-/** The sentence's first "up 1.10%" or "down 0.4%" in its colour, so the list scans by its moves. */
+/** The sentence's first "up 1.10%" or "down 0.4%" in its colour, so the list scans by its moves.
+ * Not used beside a good-or-bad chip, which is that line's colour. */
 function withMove(text: string): React.ReactNode {
   const match = /\b(up|down) \d[\d,.]*%/.exec(text);
   if (!match) return text;
@@ -873,6 +896,8 @@ export function MarketReadings({
           {readings.map((reading) => {
             // The first sentence is the news; the ones after it are its context.
             const parts = /^(.*?[.!?])\s+(?=[A-Z])([\s\S]*)$/.exec(reading.text);
+            const news = parts ? parts[1] : reading.text;
+            const chip = reading.verdict && reading.verdict.tone !== "flat" ? reading.verdict : null;
             return (
               <li key={reading.key}>
                 <AppLink href={reading.href} className={`${ROW_WASH} grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]`}>
@@ -882,12 +907,12 @@ export function MarketReadings({
                   </span>
                   <span className="min-w-0">
                     <span className="block text-pretty text-[15px] font-medium leading-[22px] text-oa-fg">
-                      {reading.verdict && reading.verdict.tone !== "flat" ? (
-                        <Verdict tone={reading.verdict.tone} className="mr-2 align-[-3px]">
-                          {reading.verdict.word}
+                      {chip ? (
+                        <Verdict tone={chip.tone} className="mr-2 align-[-3px]">
+                          {chip.word}
                         </Verdict>
                       ) : null}
-                      {withMove(parts ? parts[1] : reading.text)}
+                      {chip ? news : withMove(news)}
                     </span>
                     {parts ? <span className="mt-0.5 block text-pretty text-[14px] leading-5 text-oa-muted-fg">{parts[2]}</span> : null}
                   </span>

@@ -20,6 +20,10 @@ describe("og image URLs", () => {
     expect(ogImageUrl("compare/NVDA,AMD")).toBe(`https://www.stocksbrew.online/api/og/compare/NVDA,AMD?v=${OG_VERSION}`);
   });
 
+  it("versions a saved share card's image too, so a redesign reaches links already posted", () => {
+    expect(ogImage(["share", "AbC123xyz789"], "My week").url).toBe(`https://www.stocksbrew.online/api/og/share/AbC123xyz789?v=${OG_VERSION}`);
+  });
+
   it("escapes what could break out of the path", () => {
     const url = ogImageUrl(["stock", "BRK B?x=1#y"]);
     expect(url).toContain("/api/og/stock/BRK%20B%3Fx%3D1%23y?v=");

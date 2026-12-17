@@ -40,11 +40,23 @@ export function Pct({ value, digits = 2, className = "" }: { value: number | nul
   return <span className={`${NUM} ${signTone(value)} ${className}`}>{fmtSignedPct(value, digits)}</span>;
 }
 
+/** A percentage in plain ink, muted unless told otherwise, for one that backs up a coloured figure or call beside it. */
+export function QuietPct({ value, digits = 1, className = "text-oa-muted-fg" }: { value: number | null; digits?: number; className?: string }) {
+  if (value === null) return <Dash />;
+  return <span className={`${NUM} ${className}`}>{fmtSignedPct(value, digits)}</span>;
+}
+
 function stanceTone(stance: string): Tone {
-  const lower = stance.toLowerCase();
-  if (lower === "accumulate") return "bull";
-  if (lower === "trim" || lower === "avoid") return "bear";
-  return "neutral";
+  const word = callWord(stance);
+  return word === "Add" ? "bull" : word === "Trim" ? "bear" : "neutral";
+}
+
+/**
+ * The row's call is coloured: the price is inside the zone of a Buy more or a Sell some. It is then the one thing to act
+ * on, so every other figure in the row stays in plain ink (owner rule 6b: one colour with a meaning per row).
+ */
+export function callLeads(position: Pick<PortfolioPosition, "stance" | "needsAttention">): boolean {
+  return position.needsAttention && stanceTone(position.stance ?? "") !== "neutral";
 }
 
 const TONE_TEXT: Record<Tone, string> = {
@@ -59,15 +71,18 @@ function plainCall(stance: string): string {
   return call ? CALL_PLAIN[call] : stance;
 }
 
-/** Our call and the one price that goes with it: "Buy more" and "Below $180". */
+/**
+ * Our call and the one price that goes with it: "Buy more" and "Below $180". It takes its colour only while the price is
+ * inside the call's zone, so the calls to act on stand out of a column of them.
+ */
 export function CallCell({ position }: { position: Pick<PortfolioPosition, "stance" | "zone" | "needsAttention"> }) {
   if (!position.stance) return <Dash />;
   const tone = stanceTone(position.stance);
   return (
     <span className="inline-flex items-center gap-2">
       <span
-        className={`inline-flex h-6 items-center rounded-md border px-2 text-[12px] font-medium whitespace-nowrap ${TONE_TEXT[tone]} ${
-          position.needsAttention ? "border-current" : "border-oa-border"
+        className={`inline-flex h-6 items-center rounded-md border px-2 text-[12px] font-medium whitespace-nowrap ${
+          position.needsAttention ? `border-current ${TONE_TEXT[tone]}` : "border-oa-border text-oa-fg"
         }`}
         title={position.needsAttention ? "The price is inside this call's zone now" : undefined}
       >
@@ -86,7 +101,8 @@ const TIME_LABEL: Record<NonNullable<EarningsDate["time"]>, string> = {
   during: "",
 };
 
-export function EarningsCell({ next, today }: { next: EarningsDate | null; today: string }) {
+/** `quiet` keeps a report this week in plain ink, for a row whose call already has the colour. */
+export function EarningsCell({ next, today, quiet = false }: { next: EarningsDate | null; today: string; quiet?: boolean }) {
   if (!next) return <Dash />;
   const days = Math.round((Date.parse(`${next.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
   // The same line the tables use to lift a row to the top (lib/portfolio-attention.ts).
@@ -95,7 +111,7 @@ export function EarningsCell({ next, today }: { next: EarningsDate | null; today
   // Within the week the day in words alone ("Today", "Tuesday"), owner rule 4; further out the date and how far.
   const words = days >= 0 && days <= 6 ? capitalize(dayWords(next.date, today)) : "";
   return (
-    <span className={`${NUM} text-[12px] ${soon ? "text-oa-primary" : "text-oa-fg"}`} title={[fmtDay(next.date), time ? `reports ${time}` : ""].filter(Boolean).join(", ")}>
+    <span className={`${NUM} text-[12px] ${soon && !quiet ? "text-oa-primary" : "text-oa-fg"}`} title={[fmtDay(next.date), time ? `reports ${time}` : ""].filter(Boolean).join(", ")}>
       {words || (
         <>
           {fmtDay(next.date)}

@@ -149,20 +149,21 @@ function dollars(value: number | null | undefined): string | null {
 }
 
 /**
- * The stock's price and today's move, from one quote (owner rule 4: every stock card shows its price beside its move).
+ * The stock's price with today's move under it, from one quote (owner rule 4: every stock card shows both), in quiet ink:
+ * the card is read for the weight and what to do about it. `inline` keeps the two on one line, for a row of chips.
  * A price with no move today (a stored close) shows alone; an older figure is never labelled as today's.
  */
-function Price({ data }: { data: CardData }) {
+function Price({ data, inline = false }: { data: CardData; inline?: boolean }) {
   const shown = dollars(data?.price);
   if (!shown) return null;
   const day = data?.dayPct;
   // Rounded first, so a tiny fall reads "0.0%", never "−0.0%" in red.
   const move = typeof day === "number" && Number.isFinite(day) ? Math.round(day * 10) / 10 || 0 : null;
   return (
-    <span className={`${NUM} ml-auto shrink-0 whitespace-nowrap text-[13.5px] text-oa-muted-fg`}>
+    <span className={`${NUM} ml-auto shrink-0 whitespace-nowrap text-right text-[13px] leading-[18px] text-oa-muted-fg`}>
       {shown}
       {move !== null ? (
-        <span className="ml-1.5" style={{ color: move > 0 ? "var(--signal-bullish)" : move < 0 ? "var(--signal-bearish)" : undefined }}>
+        <span className={inline ? "ml-1.5" : "block"}>
           {move > 0 ? "+" : move < 0 ? "−" : ""}
           {Math.abs(move).toFixed(1)}%
         </span>
@@ -297,7 +298,7 @@ function TrimCard({ trim, data, max, today, example }: { trim: TrimIdea; data: C
             call={trim.call}
             label={trim.kind === "sector" ? `in ${sectorWord(trim.subject)}` : "of the portfolio"}
           />
-          <p className="text-[15px] font-medium leading-[22px] text-oa-fg">
+          <p className="text-[16px] font-semibold leading-[22px] text-oa-fg">
             Sell ~{trim.shares} {trim.shares === 1 ? "share" : "shares"} → <span className={NUM}>{fmtPct(trim.after)}</span>
           </p>
         </>
@@ -361,7 +362,7 @@ function AddCard({ add, data, max }: { add: AddIdea; data: CardData; max: number
         <>
           <CardHead ticker={add.ticker} name={add.name} call={add.call} />
           <Weight data={data} pct={add.before} after={add.after} max={max} call={add.call} label="of the portfolio" />
-          <p className="text-[15px] font-medium leading-[22px] text-oa-fg">
+          <p className="text-[16px] font-semibold leading-[22px] text-oa-fg">
             Add ~{add.shares} {add.shares === 1 ? "share" : "shares"} → <span className={NUM}>{fmtPct(add.after)}</span>
           </p>
         </>
@@ -746,7 +747,7 @@ function LossCard({ loss, max, today, data, shared }: { loss: LossIdea; max: num
             <span className={CHIP}>{termWord(loss)}</span>
             {loss.longTermOn ? <span className={CHIP}>Long term {dayWords(loss.longTermOn, today)}</span> : null}
             {loss.call === "Trim" && !shared.allFit ? <span className={CHIP}>Fits our call</span> : null}
-            <Price data={data} />
+            <Price data={data} inline />
           </div>
           {loss.similar.length > 0 ? (
             <div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 import { AppPage, Delta, Empty, NUM, PageHead } from "@/components/oa/kit";
 import { BASKET_BENCHMARK, BASKET_WINDOWS, getBaskets, type Basket, type BasketWindow } from "@/lib/screener-themes";
@@ -30,12 +31,14 @@ export function generateMetadata(): Metadata {
 
 /** One grid for the head row, the S&P 500 row and every basket, so the numbers line up in columns. */
 // The idea column is capped so the leading names, with their logos, take the room (owner, Nov 12: "reduce first column width and add logos").
-const ROW = "lg:grid lg:grid-cols-[1.75rem_minmax(12rem,17rem)_minmax(0,1fr)_repeat(4,4.75rem)] lg:items-center lg:gap-x-4 xl:grid-cols-[1.75rem_minmax(14rem,20rem)_minmax(0,1fr)_repeat(4,5.25rem)]";
+// This year's column is the wide one: it holds the only bar. The other windows are a figure each.
+const ROW = "lg:grid lg:grid-cols-[1.75rem_11rem_minmax(0,1fr)_repeat(2,3.75rem)_10rem_3.75rem] lg:items-center lg:gap-x-4 xl:grid-cols-[1.75rem_minmax(14rem,18rem)_minmax(12rem,1fr)_repeat(2,4rem)_minmax(11rem,16rem)_4rem]";
 const LEAD_WINDOW: BasketWindow = "ret_ytd";
 
+/** This year's return is the ranking, so it alone is big and coloured; the other windows are plain figures beside it. */
 function Pct({ value, lead = false }: { value: number | null | undefined; lead?: boolean }) {
-  if (value == null) return <span className="text-oa-muted-fg">n/a</span>;
-  return <Delta value={value} digits={1} className={lead ? "text-[15px] font-semibold" : "text-[14px]"} />;
+  if (value == null) return <span className="text-[14px] text-oa-muted-fg">n/a</span>;
+  return <Delta value={value} digits={1} className={lead ? "text-[17px] font-semibold tracking-[-0.02em]" : "!text-oa-muted-fg text-[14px]"} />;
 }
 
 /**
@@ -56,11 +59,17 @@ function SpyKey() {
   );
 }
 
-/** Each window's scale (every basket and the S&P 500 in it) and the S&P 500's own figure, for that column's bars. */
-type Scales = Record<BasketWindow, { domain: [number, number]; spy: number | null }>;
+/** Wide screens: the year's bar with its figure beside it, so the figure sits on one line with the other windows'. */
+function YearCell({ bar, children }: { bar: ReactNode; children: ReactNode }) {
+  return (
+    <span className="hidden items-center gap-3 lg:flex">
+      <span className="min-w-0 flex-1">{bar}</span>
+      <span className="min-w-[4.25rem] shrink-0 whitespace-nowrap text-right">{children}</span>
+    </span>
+  );
+}
 
-function BasketRow({ basket, index, scales }: { basket: Basket; index: number; scales: Scales }) {
-  const { domain, spy } = scales[LEAD_WINDOW];
+function BasketRow({ basket, index, domain, spy }: { basket: Basket; index: number; domain: [number, number]; spy: number | null }) {
   const priced = basket.perf.ret_1m?.priced ?? 0;
   const partial = priced > 0 && priced < basket.size;
   return (
@@ -88,38 +97,40 @@ function BasketRow({ basket, index, scales }: { basket: Basket; index: number; s
             {basket.size > 3 ? <span className="shrink-0">+{basket.size - 3}</span> : null}
             {partial ? <span className="truncate">{`${priced} of ${basket.size} priced`}</span> : null}
           </span>
-          {/* Phone: the other windows side by side, each with its bar on that window's scale (judges, sweep 87). */}
+          {/* Phone: the other windows as plain figures on one line; only this year keeps its bar there (owner, Dec 3 and 17). */}
           <span className={`${NUM} mt-1.5 grid max-w-[22rem] grid-cols-3 gap-x-4 text-[12.5px] leading-[18px] text-oa-muted-fg lg:hidden`}>
             {BASKET_WINDOWS.filter((window) => window.id !== LEAD_WINDOW).map((window) => (
-              <span key={window.id} className="flex min-w-0 flex-col gap-1">
-                <span className="whitespace-nowrap">
-                  {window.label} <Pct value={basket.perf[window.id]?.pct} />
-                </span>
-                <YearBar value={basket.perf[window.id]?.pct} domain={scales[window.id].domain} spy={scales[window.id].spy} />
+              <span key={window.id} className="whitespace-nowrap">
+                {window.label} <Pct value={basket.perf[window.id]?.pct} />
               </span>
             ))}
           </span>
         </span>
-        <span className={`${NUM} hidden min-w-0 items-center gap-x-3 overflow-hidden text-[13px] text-oa-muted-fg lg:flex`}>
-          {/* Two names up to wide screens, three there: whole names only, never one cut off at the edge (judges, ship 71:
-              a third name was cut at 1280). */}
+        {/* One line tall and wrapping: whatever does not fit drops to the hidden second line whole, so no ticker is ever cut
+            mid-letter. One name on small desktops, two from xl, three from 2xl, each with its own count of the rest. */}
+        <span className={`${NUM} hidden h-5 min-w-0 flex-wrap content-start items-center gap-x-3 overflow-hidden text-[13px] leading-5 text-oa-muted-fg lg:flex`}>
           {basket.lead.slice(0, 3).map((item, i) => (
-            <span key={item.ticker} className={`shrink-0 items-center gap-1.5 text-oa-fg ${i < 2 ? "flex" : "hidden 2xl:flex"}`}>
+            <span key={item.ticker} className={`h-5 shrink-0 items-center gap-1.5 whitespace-nowrap text-oa-fg ${["flex", "hidden xl:flex", "hidden 2xl:flex"][i]}`}>
               <StockLogo ticker={item.ticker} size={18} circle eager />
               {item.ticker}
             </span>
           ))}
-          {basket.size > 2 ? <span className="shrink-0 2xl:hidden">+{basket.size - 2}</span> : null}
+          {basket.size > 1 ? <span className="shrink-0 xl:hidden">+{basket.size - 1}</span> : null}
+          {basket.size > 2 ? <span className="hidden shrink-0 xl:inline 2xl:hidden">+{basket.size - 2}</span> : null}
           {basket.size > 3 ? <span className="hidden shrink-0 2xl:inline">+{basket.size - 3}</span> : null}
           {partial ? <span className="shrink-0">{`${priced}/${basket.size} priced`}</span> : null}
         </span>
-        {BASKET_WINDOWS.map((window) => (
-          <span key={window.id} className="hidden text-right lg:block">
-            <Pct value={basket.perf[window.id]?.pct} lead={window.id === LEAD_WINDOW} />
-            {/* Every window gets its bar on its own column's scale, with a tick at the S&P 500 (judges, sweep 87). */}
-            <YearBar value={basket.perf[window.id]?.pct} domain={scales[window.id].domain} spy={scales[window.id].spy} className="mt-1.5" />
-          </span>
-        ))}
+        {BASKET_WINDOWS.map((window) =>
+          window.id === LEAD_WINDOW ? (
+            <YearCell key={window.id} bar={<YearBar value={basket.perf[window.id]?.pct} domain={domain} spy={spy} />}>
+              <Pct value={basket.perf[window.id]?.pct} lead />
+            </YearCell>
+          ) : (
+            <span key={window.id} className="hidden whitespace-nowrap text-right lg:block">
+              <Pct value={basket.perf[window.id]?.pct} />
+            </span>
+          ),
+        )}
       </Link>
     </li>
   );
@@ -132,13 +143,8 @@ export default async function ThemesPage() {
   const benchmark = baskets[0]?.benchmark ?? null;
   const lines = baskets.reduce((sum, basket) => sum + basket.size, 0);
   // One scale for every basket's year and the S&P 500's, so the bars read as one chart down the column.
-  const scales = Object.fromEntries(
-    BASKET_WINDOWS.map(({ id }) => {
-      const mark = benchmark?.[id] ?? null;
-      return [id, { domain: barDomain([...baskets.map((basket) => basket.perf[id]?.pct), mark]), spy: mark }];
-    }),
-  ) as Scales;
-  const { domain, spy } = scales[LEAD_WINDOW];
+  const spy = benchmark?.[LEAD_WINDOW] ?? null;
+  const domain = barDomain([...baskets.map((basket) => basket.perf[LEAD_WINDOW]?.pct), spy]);
 
   const itemList = {
     "@context": "https://schema.org",
@@ -164,21 +170,27 @@ export default async function ThemesPage() {
           <>
             <div className={`oa-caption hidden h-10 border-b border-oa-border px-2 ${ROW}`}>
               <span />
-              <span className="flex items-center gap-3">
+              <span>
                 {baskets.length} ideas, {lines} lines
-                {benchmark ? <SpyKey /> : null}
               </span>
               <span className="hidden lg:block">Leading names</span>
-              {BASKET_WINDOWS.map((window) => (
-                <span key={window.id} className={`text-right ${window.id === LEAD_WINDOW ? "text-oa-fg" : ""}`}>
-                  {window.label}
-                  {window.id === LEAD_WINDOW ? " ↓" : ""}
-                </span>
-              ))}
+              {BASKET_WINDOWS.map((window) =>
+                window.id === LEAD_WINDOW ? (
+                  // The tick's key sits over the bars it explains.
+                  <span key={window.id} className="flex items-center justify-between gap-2 whitespace-nowrap">
+                    {spy !== null ? <SpyKey /> : <span />}
+                    <span className="text-oa-fg">{window.label} ↓</span>
+                  </span>
+                ) : (
+                  <span key={window.id} className="text-right">
+                    {window.label}
+                  </span>
+                ),
+              )}
             </div>
             <p className="oa-caption flex items-center justify-between gap-3 border-b border-oa-border px-2 py-2.5 lg:hidden">
               <span>{baskets.length} ideas, best this year first</span>
-              {benchmark ? <SpyKey /> : null}
+              {spy !== null ? <SpyKey /> : null}
             </p>
             {benchmark ? (
               <div className={`border-b border-oa-border px-2 py-3 text-[14px] text-oa-muted-fg ${ROW}`}>
@@ -194,17 +206,22 @@ export default async function ThemesPage() {
                   </span>
                 </span>
                 <span className="hidden lg:block" />
-                {BASKET_WINDOWS.map((window) => (
-                  <span key={window.id} className={`${NUM} hidden text-right lg:block`}>
-                    {benchmark[window.id] == null ? "n/a" : `${benchmark[window.id]! > 0 ? "+" : benchmark[window.id]! < 0 ? "−" : ""}${Math.abs(benchmark[window.id]!).toFixed(1)}%`}
-                    <SignedBar value={benchmark[window.id]} domain={scales[window.id].domain} color="var(--oa-muted-fg)" strongZero className="mt-1.5 h-1.5" />
-                  </span>
-                ))}
+                {BASKET_WINDOWS.map((window) =>
+                  window.id === LEAD_WINDOW ? (
+                    <YearCell key={window.id} bar={<SignedBar value={spy} domain={domain} color="var(--oa-muted-fg)" strongZero className="h-1.5" />}>
+                      <Pct value={spy} />
+                    </YearCell>
+                  ) : (
+                    <span key={window.id} className="hidden whitespace-nowrap text-right lg:block">
+                      <Pct value={benchmark[window.id]} />
+                    </span>
+                  ),
+                )}
               </div>
             ) : null}
             <ol>
               {ranked.map((basket, index) => (
-                <BasketRow key={basket.slug} basket={basket} index={index} scales={scales} />
+                <BasketRow key={basket.slug} basket={basket} index={index} domain={domain} spy={spy} />
               ))}
             </ol>
           </>

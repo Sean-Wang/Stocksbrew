@@ -22,6 +22,7 @@ import { ColumnPicker, FilterBar, type SectorOption } from "@/components/screene
 import { Menu, MenuLabel } from "@/components/screener/menu";
 import { MyScreens, SaveScreen } from "@/components/screener/save-screen";
 import { HeatLegend, SectorHeatGrid, SectorMap } from "@/components/screener/sector-map";
+import { shortSectorName } from "@/components/markets/sector-heatmap";
 import { SectorIcon } from "@/components/oa/sector-icon";
 import { SelectAllCheck, SelectionBar, SelectionProvider } from "@/components/screener/selection";
 import { ScreenerResults, type ResultRow } from "@/components/screener/results";
@@ -216,6 +217,7 @@ function describeScreen(view: ScreenerView, sectors: SectorOption[]): string[] {
   return parts;
 }
 
+/** One sector's figures over its screen. The day's move is the strip's one colour; the longer returns stay in ink. */
 function SectorStrip({ stat, dayLabel }: { stat: SectorStat; dayLabel: string }) {
   return (
     <StatStrip
@@ -224,8 +226,8 @@ function SectorStrip({ stat, dayLabel }: { stat: SectorStat; dayLabel: string })
         { label: stat.name, value: `${stat.count}`, sub: "stocks" },
         { label: "Market value", value: fmtCompact(stat.marketCap, "$") },
         { label: dayLabel, value: <Delta value={stat.change.day_pct} />, sub: stat.advancing === null ? undefined : `${stat.advancing.toFixed(0)}% of names up` },
-        { label: "1 month", value: <Delta value={stat.change.ret_1m} /> },
-        { label: "This year", value: <Delta value={stat.change.ret_ytd} /> },
+        { label: "1 month", value: <Delta value={stat.change.ret_1m} className="!text-oa-fg" /> },
+        { label: "This year", value: <Delta value={stat.change.ret_ytd} className="!text-oa-fg" /> },
       ]}
     />
   );
@@ -308,55 +310,87 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
     const sectorHref = (slug: string) => viewHref({ ...view, tab: "screen", preset: null, filters: { ...EMPTY_FILTERS, sectors: [slug] }, sort: DEFAULT_SORT });
     const periodLabelOf = (id: string, label: string) => (id === "day_pct" ? dayLabel : label);
     const periodLabel = periodLabelOf(view.period, SECTOR_PERIODS.find((item) => item.id === view.period)?.label ?? "Today");
+    // The period picked above the map is the table's lead: the one column of returns in colour and weight. It is on
+    // screen at every width, and where there is room for only so many, a period nobody picked makes way for it.
+    const periodMove = (key: string, id: typeof view.period, value: number | null | undefined) =>
+      id === view.period ? (
+        <span key={key} className="font-semibold">
+          <Delta value={value} />
+        </span>
+      ) : (
+        <Delta key={key} value={value} className="!text-oa-muted-fg" />
+      );
     const sectorColumns: DataColumn[] = [
       { id: "sector", label: "Sector" },
       // Stocks and 1W only on very wide screens: at 1280 all ten columns ran past the card and cut off Worst.
       { id: "count", label: "Stocks", align: "right", wideOnly: true },
       { id: "cap", label: "Mkt value", align: "right", hideOnMobile: true },
-      { id: "day", label: dayLabel, align: "right" },
-      { id: "week", label: "1W", align: "right", wideOnly: true },
-      { id: "month", label: "1M", align: "right" },
-      { id: "ytd", label: "YTD", align: "right", hideOnMobile: true },
+      {
+        id: "day",
+        // The narrowest phones have no room for "Wednesday" beside "Communication"; the chips above name the day.
+        label: (
+          <>
+            <span className="min-[360px]:hidden">Day</span>
+            <span className="max-[359px]:hidden">{dayLabel}</span>
+          </>
+        ),
+        align: "right",
+        hideOnMobile: view.period === "ret_ytd",
+      },
+      { id: "week", label: "1W", align: "right", wideOnly: view.period !== "ret_1w" },
+      { id: "month", label: "1M", align: "right", wideOnly: view.period === "ret_1w" },
+      { id: "ytd", label: "YTD", align: "right", hideOnMobile: view.period !== "ret_ytd" },
       { id: "adv", label: upLabel, align: "right", hideOnMobile: true, hint: `Share of the sector's stocks that are ${upLabel.charAt(0).toLowerCase()}${upLabel.slice(1)}` },
       { id: "best", label: "Best", hideOnMobile: true, sortable: false },
       { id: "worst", label: "Worst", hideOnMobile: true, sortable: false },
     ];
-    const sectorRows: DataRow[] = stats.map((stat) => ({
-      key: stat.slug,
-      href: sectorHref(stat.slug),
-      sort: [stat.name, stat.count, stat.marketCap, stat.change.day_pct ?? null, stat.change.ret_1w ?? null, stat.change.ret_1m ?? null, stat.change.ret_ytd ?? null, stat.advancing, null, null],
-      cells: [
-        <Link prefetch={false} key="s" href={sectorHref(stat.slug)} className="inline-flex items-center gap-2 font-medium text-oa-fg hover:underline">
-          <SectorIcon id={stat.name} size={15} />
-          {stat.name}
-        </Link>,
-        <span key="c" className={NUM}>{stat.count}</span>,
-        <span key="m" className={NUM}>{fmtCompact(stat.marketCap, "$")}</span>,
-        <Delta key="d" value={stat.change.day_pct} />,
-        <Delta key="w" value={stat.change.ret_1w} />,
-        <Delta key="mo" value={stat.change.ret_1m} />,
-        <Delta key="y" value={stat.change.ret_ytd} />,
-        stat.advancing === null ? <Unknown key="a" /> : <span key="a" className={NUM}>{stat.advancing.toFixed(0)}%</span>,
-        stat.best ? (
-          <span key="b" className="inline-flex items-center gap-2">
-            <Link prefetch={false} href={`/stock/${stat.best.symbol}`} className={`${NUM} inline-flex items-center gap-1.5 text-[13px] font-medium text-oa-fg hover:underline`}>
-              <StockLogo ticker={stat.best.symbol} size={16} />
-              {stat.best.symbol}
-            </Link>
-            <Delta value={stat.best.pct} digits={1} className="text-[12.5px]" />
-          </span>
-        ) : null,
-        stat.worst ? (
-          <span key="wo" className="inline-flex items-center gap-2">
-            <Link prefetch={false} href={`/stock/${stat.worst.symbol}`} className={`${NUM} inline-flex items-center gap-1.5 text-[13px] font-medium text-oa-fg hover:underline`}>
-              <StockLogo ticker={stat.worst.symbol} size={16} />
-              {stat.worst.symbol}
-            </Link>
-            <Delta value={stat.worst.pct} digits={1} className="text-[12.5px]" />
-          </span>
-        ) : null,
-      ],
-    }));
+    const sectorRows: DataRow[] = stats.map((stat) => {
+      // A long name is its short one on a phone ("Communication"), so the picked period fits on screen.
+      const short = stat.name.length > 14 ? shortSectorName(stat.name) : stat.name;
+      return {
+        key: stat.slug,
+        href: sectorHref(stat.slug),
+        sort: [stat.name, stat.count, stat.marketCap, stat.change.day_pct ?? null, stat.change.ret_1w ?? null, stat.change.ret_1m ?? null, stat.change.ret_ytd ?? null, stat.advancing, null, null],
+        cells: [
+          <Link prefetch={false} key="s" href={sectorHref(stat.slug)} className="inline-flex items-center gap-2 font-medium text-oa-fg hover:underline">
+            <SectorIcon id={stat.name} size={15} />
+            {short === stat.name ? (
+              stat.name
+            ) : (
+              <>
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{stat.name}</span>
+              </>
+            )}
+          </Link>,
+          <span key="c" className={NUM}>{stat.count}</span>,
+          <span key="m" className={NUM}>{fmtCompact(stat.marketCap, "$")}</span>,
+          periodMove("d", "day_pct", stat.change.day_pct),
+          periodMove("w", "ret_1w", stat.change.ret_1w),
+          periodMove("mo", "ret_1m", stat.change.ret_1m),
+          periodMove("y", "ret_ytd", stat.change.ret_ytd),
+          stat.advancing === null ? <Unknown key="a" /> : <span key="a" className={NUM}>{stat.advancing.toFixed(0)}%</span>,
+          stat.best ? (
+            <span key="b" className="inline-flex items-center gap-2">
+              <Link prefetch={false} href={`/stock/${stat.best.symbol}`} className={`${NUM} inline-flex items-center gap-1.5 text-[13px] font-medium text-oa-fg hover:underline`}>
+                <StockLogo ticker={stat.best.symbol} size={16} />
+                {stat.best.symbol}
+              </Link>
+              <Delta value={stat.best.pct} digits={1} className="text-[13px] !text-oa-muted-fg" />
+            </span>
+          ) : null,
+          stat.worst ? (
+            <span key="wo" className="inline-flex items-center gap-2">
+              <Link prefetch={false} href={`/stock/${stat.worst.symbol}`} className={`${NUM} inline-flex items-center gap-1.5 text-[13px] font-medium text-oa-fg hover:underline`}>
+                <StockLogo ticker={stat.worst.symbol} size={16} />
+                {stat.worst.symbol}
+              </Link>
+              <Delta value={stat.worst.pct} digits={1} className="text-[13px] !text-oa-muted-fg" />
+            </span>
+          ) : null,
+        ],
+      };
+    });
 
     return (
       <AppPage>
@@ -388,7 +422,11 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
           label="Sectors"
           right={<span className="hidden sm:inline">Weighted by market value. Best and worst: {periodLabel.toLowerCase()}</span>}
         >
-          <DataTable columns={sectorColumns} rows={sectorRows} initialSort={{ id: "cap", dir: "desc" }} stickyHeader={false} />
+          {/* The table's own 16px end padding sits on its last column, hidden on a phone: this makes it up, or the panel's
+              clipped edge cuts the last figure. */}
+          <div className="max-sm:pr-2">
+            <DataTable columns={sectorColumns} rows={sectorRows} initialSort={{ id: "cap", dir: "desc" }} stickyHeader={false} />
+          </div>
         </Panel>
       </AppPage>
     );
@@ -485,8 +523,10 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
       </span>
       <span className="w-11 text-center normal-case tracking-normal max-[359px]:hidden">3 mo</span>
       <span className="flex items-center gap-2">
-        <SortLabel said={said} view={{ ...view, sort }} id="price" numeric>Price</SortLabel>
-        <SortLabel said={said} view={{ ...view, sort }} id="day_pct" numeric>Day</SortLabel>
+        {/* In the order each row stacks them: sorted by the day, its move sits over the price. */}
+        {(sort.id === "day_pct" ? ["day_pct", "price"] : ["price", "day_pct"]).map((id) => (
+          <SortLabel key={id} said={said} view={{ ...view, sort }} id={id} numeric>{id === "price" ? "Price" : "Day"}</SortLabel>
+        ))}
       </span>
       <span className="w-[4.75rem] text-right">Our call</span>
     </div>
@@ -634,7 +674,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Sea
             </Empty>
           ) : (
             <>
-              <ScreenerResults rows={resultRows} columns={columns} columnIds={view.columns} phoneHead={phoneHead} phoneExtra={phoneExtra} />
+              <ScreenerResults rows={resultRows} columns={columns} columnIds={view.columns} sortId={sort.id} phoneHead={phoneHead} phoneExtra={phoneExtra} />
               {firstList && remaining > 0 ? (
                 <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-oa-border px-4 py-3 text-[14px]">
                   <span className="text-oa-muted-fg">The {shown.length} biggest companies we follow, by company value.</span>

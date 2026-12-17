@@ -31,8 +31,9 @@ import { HINDSIGHT_DISCOUNT, discounted } from "@/lib/goal/series";
 import type { TheRead } from "@/lib/insights";
 import { loadExampleMemo } from "@/lib/memo/server";
 import { loadLogos } from "@/lib/og/logos";
-import { etDay } from "@/lib/insight-format";
+import { commonSession, newestQuote, quoteWhen } from "@/lib/og/quote";
 import { holdingsTotal } from "@/lib/og/rules";
+import { quoteSessionDay } from "@/lib/quote-session";
 import { signedPct, toneOfPct, weekdayOf } from "@/lib/og/pieces";
 import { EXAMPLE_HOLDING_TICKERS, FUNDS_SECTOR, loadExamplePortfolio, newYorkToday } from "@/lib/portfolio-data";
 import { loadExampleIdeas } from "@/lib/portfolio-ideas/server";
@@ -186,7 +187,7 @@ async function memoCard(): Promise<OgCard | null> {
   };
 }
 
-/** A sector's tint mixed into the card colour, the way the page mixes it (Satori has no color-mix). */
+/** A sector's tint mixed into a plate's white, the way the page mixes it (Satori has no color-mix). */
 function blend(hex: string, into: string, share: number): string {
   const read = (value: string) => [1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16));
   const [a, b] = [read(hex), read(into)];
@@ -211,8 +212,8 @@ async function xrayCard(): Promise<OgCard | null> {
       eyebrow: ogEyebrow("Analysis", "Example portfolio"),
       path: PORTFOLIO_TOOL_PAGES.xray.path,
       tiles: [
-        ...tiles.map((tile) => ({ ticker: tile.ticker, logo: logos[tile.ticker] ?? null, weight: tile.weight, tint: blend(sectorTint(tile.sector), "#fffdf9", 0.28) })),
-        ...(100 - placed >= 1 ? [{ ticker: null, logo: null, weight: 100 - placed, tint: blend(OTHER_TINT, "#fffdf9", 0.16) }] : []),
+        ...tiles.map((tile) => ({ ticker: tile.ticker, logo: logos[tile.ticker] ?? null, weight: tile.weight, tint: blend(sectorTint(tile.sector), "#ffffff", 0.28) })),
+        ...(100 - placed >= 1 ? [{ ticker: null, logo: null, weight: 100 - placed, tint: blend(OTHER_TINT, "#ffffff", 0.16) }] : []),
       ],
       holdings: checkup.holdings,
       unit: checkup.unit,
@@ -320,7 +321,7 @@ function dayChange(move: number | null, pct: number | null): string | null {
 async function homeCard(): Promise<OgCard | null> {
   const example = await within(loadExamplePortfolio(), SLOW_MS);
   if (!example) return null;
-  const { portfolio, pricesAsOf, quotedAt } = example;
+  const { portfolio, quotedAt } = example;
   // Stocks only: the example's index funds carry no call and would crowd out the names it is about.
   const held = portfolio.positions
     .filter((position) => position.kind === "holding" && position.sector !== FUNDS_SECTOR && position.price !== null)
@@ -330,27 +331,25 @@ async function homeCard(): Promise<OgCard | null> {
   const tickers = held.map((position) => position.ticker);
   // Our call is open to everyone; a slow read only leaves the chips off.
   const [rows, logos] = await Promise.all([within(getScreenerRows(tickers), 3000), loadLogos(tickers)]);
-  // Each holding's price day; the example's session is the day most of them are priced on (pricesAsOf).
-  const dayOf = (ticker: string) => etDay(quotedAt[ticker] ?? null);
+  // Each holding's session (a 7 AM price is still the day before); the card's is the one most prices are from.
+  const now = new Date();
+  const dayOf = (ticker: string) => quoteSessionDay(quotedAt[ticker], now);
+  const session = commonSession(Object.keys(quotedAt).map(dayOf));
   // A total only when every holding the example has is valued and priced in that one session; otherwise how many
   // are, never a subtotal or a sum across days as the total (lib/og/rules.ts holdingsTotal).
   const holdings = portfolio.positions.filter((position) => position.kind === "holding");
   const sum = holdingsTotal(
     holdings.map((position) => ({ value: position.value, dayMove: position.dayMove, day: dayOf(position.ticker) })),
     EXAMPLE_HOLDING_TICKERS.length,
-    pricesAsOf,
+    session,
   );
   // Said only when the prices' day is known; the footnote dates them either way.
-  const dayWords = !pricesAsOf ? null : pricesAsOf === newYorkToday() ? "today" : `on ${ogDayLabel(pricesAsOf)}`;
+  const dayWords = !session ? null : session === newYorkToday() ? "today" : `on ${ogDayLabel(session, now)}`;
   // The footnote's time is the newest price from the session; a row from another day carries its own day.
-  const pricedAt = held
-    .filter((position) => pricesAsOf !== null && dayOf(position.ticker) === pricesAsOf)
-    .map((position) => quotedAt[position.ticker]!)
-    .filter((at) => Number.isFinite(Date.parse(at)))
-    .reduce<string | null>((newest, at) => (newest === null || Date.parse(at) > Date.parse(newest) ? at : newest), null);
+  const newest = newestQuote(held.map(({ ticker }) => (session && dayOf(ticker) === session ? { at: quotedAt[ticker]!, session } : null)));
   return {
     kind: "holdings",
-    eyebrow: ogEyebrow("Holdings", ogDayLabel(pricesAsOf)),
+    eyebrow: ogEyebrow("Holdings", ogDayLabel(session, now)),
     path: PORTFOLIO_TOOL_PAGES.home.path,
     title: "My stocks: example portfolio",
     total: sum.kind === "total" ? { value: dollars(sum.value), change: dayChange(sum.dayMove, sum.dayPct), dayPct: sum.dayPct, label: dayWords } : null,
@@ -361,9 +360,9 @@ async function homeCard(): Promise<OgCard | null> {
       price: ogPrice(position.price),
       dayPct: position.dayPct,
       call: asCall(rows?.get(position.ticker)?.call),
-      day: dayOf(position.ticker) === pricesAsOf ? null : ogDayLabel(dayOf(position.ticker)) ?? "date unknown",
+      day: session && dayOf(position.ticker) === session ? null : ogDayLabel(dayOf(position.ticker), now) ?? "date unknown",
     })),
-    footnote: ogFootnote(pricedAt ? `Prices ${ogStamp(pricedAt)}` : null, "made-up share counts"),
+    footnote: ogFootnote(newest ? `Prices ${quoteWhen(newest, now)}` : null, "made-up share counts"),
   };
 }
 

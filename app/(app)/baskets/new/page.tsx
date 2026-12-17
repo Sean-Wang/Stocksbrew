@@ -39,7 +39,7 @@ async function YourBaskets({ uid }: { uid: string }) {
           const since = sinceFollow(entry, rows, bench);
           const gap = since.pct !== null && since.benchmarkPct !== null ? since.pct - since.benchmarkPct : null;
           return (
-            <li key={entry.slug} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-oa-border px-2 py-3.5 last:border-0 sm:px-0">
+            <li key={entry.slug} className="flex items-center justify-between gap-x-4 border-b border-oa-border px-2 py-3.5 last:border-0 sm:px-0">
               <div className="min-w-0">
                 <Link prefetch={false} href={`/baskets/${entry.slug}`} className="text-[15px] font-semibold text-oa-fg hover:underline">
                   {entry.title}
@@ -49,9 +49,9 @@ async function YourBaskets({ uid }: { uid: string }) {
                   {since.priced < since.total ? `; ${since.total - since.priced} no longer ${since.total - since.priced === 1 ? "has a price" : "have prices"}, so the change counts ${since.priced}` : ""}
                 </p>
               </div>
-              <p className={`${NUM} text-[13.5px] text-oa-muted-fg`}>
-                <Delta value={since.pct} digits={1} className="text-[15px]" />
-                {gap !== null ? ` · ${gap >= 0 ? "+" : "−"}${Math.abs(gap).toFixed(1)} pts vs S&P 500` : ""}
+              <p className={`${NUM} shrink-0 text-right text-[12.5px] leading-[18px] text-oa-muted-fg`}>
+                <Delta value={since.pct} digits={1} className="block text-[18px] font-semibold leading-6" />
+                {gap !== null ? `${gap >= 0 ? "+" : "−"}${Math.abs(gap).toFixed(1)} pts vs S&P 500` : ""}
               </p>
             </li>
           );

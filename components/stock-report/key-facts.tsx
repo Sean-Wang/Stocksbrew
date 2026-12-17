@@ -5,7 +5,8 @@ import { RangeBar } from "@/components/oa/kit";
 import { NUM } from "./primitives";
 
 /**
- * The stock's key facts beside the chart, unboxed: a small label, the figure large, and what it is set against (the
+ * The stock's key facts beside the chart, unboxed: a small label, the figure (a step under
+ * the price and the call, which lead the page), and what it is set against (the
  * sector's P/E, the market's 1.0×). The day's and the year's range follow as two thin bars with where the price sits,
  * in words. Server and client safe.
  */
@@ -34,7 +35,7 @@ export function KeyFactTiles({ facts, ranges }: { facts: KeyFact[]; ranges: Arra
           {facts.map((fact) => (
             <div key={fact.label} title={fact.title} className="min-w-0">
               <dt className="text-[13px] leading-[19px] text-oa-muted-fg">{fact.label}</dt>
-              <dd className={`${NUM} mt-0.5 text-[21px] font-semibold leading-[1.45] tracking-[-0.04em] text-oa-fg lg:text-[23px]`}>{fact.value}</dd>
+              <dd className={`${NUM} mt-0.5 text-[18px] font-medium leading-[26px] tracking-[-0.03em] text-oa-fg`}>{fact.value}</dd>
               {fact.meaning ? <dd className="text-pretty text-[13px] leading-[18px] text-oa-muted-fg">{fact.meaning}</dd> : null}
             </div>
           ))}

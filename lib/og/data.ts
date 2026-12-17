@@ -18,7 +18,8 @@ import { getScreenerRows, getScreenerSnapshot } from "@/lib/screener";
 import { getDailySeries } from "@/lib/screener-series";
 import { getGroupMove, getMarketDay, getStockGroup } from "@/lib/insight-data";
 import { buildStockRead as buildStockInsightRead } from "@/lib/stock-insights";
-import { etDay } from "@/lib/insight-format";
+import { etToday } from "@/lib/day-words";
+import { quoteSessionDay } from "@/lib/quote-session";
 import { loadLogo, loadLogos } from "@/lib/og/logos";
 import { loadMovers, loadPolicy, loadReddit } from "@/lib/signals";
 import { buildMoversRead, buildSignalsTodayRead } from "@/lib/signals-insights";
@@ -60,7 +61,7 @@ import { US_PRO_MONTHLY, US_PRO_YEARLY } from "@/lib/pricing";
 import { DOC_COMPARISONS, docCompareHref, getDocComparison } from "@/lib/docs/compare";
 import { getLegalDoc } from "@/lib/docs/company";
 import { GLOSSARY } from "@/lib/docs";
-import { HERO_HEADLINE, HERO_SUBHEAD } from "@/lib/brand-copy";
+import { CALL_COVERAGE } from "@/lib/brand-copy";
 import { getPremarketMovers } from "@/lib/premarket";
 import { getPremarketOpeningReport } from "@/lib/premarket-opening";
 import { futuresCues, premarketInputFrom, premarketRead, premarketWhen } from "@/lib/premarket-read";
@@ -83,11 +84,11 @@ import {
   ogStamp,
   ogThin,
   ogTone,
-  ogWindow,
   levelFree,
   withoutCallSentence,
 } from "@/lib/og/format";
-import type { OgCall, OgCard, OgFact, OgLine, OgReadCard, OgRecordCard, OgStat, OgTextCard } from "@/lib/og/types";
+import { closesThrough, newestQuote, pickSessionQuote, quoteLine, quoteWhen } from "@/lib/og/quote";
+import type { OgCall, OgCard, OgFact, OgLandingCard, OgLine, OgReadCard, OgRecordCard, OgStat, OgTextCard } from "@/lib/og/types";
 import type { OgPageKey } from "@/lib/og/url";
 
 /**
@@ -118,16 +119,6 @@ async function liveQuotes(symbols: readonly string[], ms = 1500): Promise<Map<st
     out.set(symbol, { price: summary.price, dayPct: finite(summary.day_change_pct) ? summary.day_change_pct : null, at: summary.captured_at ?? null });
   });
   return out;
-}
-
-/** The newest of some ISO times (compared as times, so "Z" and "+00:00" stamps mix safely), or null. */
-function newestOf(times: Array<string | null | undefined>): string | null {
-  let best: string | null = null;
-  for (const time of times) {
-    if (typeof time !== "string" || !Number.isFinite(Date.parse(time))) continue;
-    if (best === null || Date.parse(time) > Date.parse(best)) best = time;
-  }
-  return best;
 }
 
 /** Resolve within `ms` or give up with null, so one slow source never stalls a card. */
@@ -166,38 +157,60 @@ export { loadLogo };
 
 /* ── landing ────────────────────────────────────────────────────────────── */
 
+/** The question on the home card, as it is set. X prints the page title under it ("know exactly what to do with each stock you own"), so the card asks instead of saying that twice. */
+const HOME_LINES = ["Buy more,", "keep, or", "sell some?"] as const;
+const HOME_SUB = `Our call on ${CALL_COVERAGE}.`;
+
+/** The home card with no stock on it: the question beside our mark. */
+function wordsHome(): OgLandingCard {
+  return { kind: "landing", lines: HOME_LINES, sub: HOME_SUB, row: null };
+}
+
 export async function landingCard(): Promise<OgCard> {
   const snapshot = await within(getScreenerSnapshot(), 2500);
   const rows = snapshot?.rows ?? [];
   const showcase = new Set<string>(LANDING_HERO_BREW_TICKERS);
-  const usable = (row: ScreenerRow) => asCall(row.call) && finite(row.day_pct) && finite(row.price) && Boolean(callNote(row));
-  // A name people know, with a call and a reason: the biggest mover among the showcase names first.
+  const usable = (row: ScreenerRow) => asCall(row.call) && finite(row.day_pct) && finite(row.price) && row.price > 0;
+  // A name people know, with a call: the biggest mover among the showcase names first.
   const pick =
     rows.filter((row) => showcase.has(row.symbol) && usable(row)).sort((a, b) => Math.abs(b.day_pct!) - Math.abs(a.day_pct!))[0] ??
     rows.filter(usable).sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))[0] ??
     null;
-  if (!pick) {
-    return { kind: "landing", eyebrow: null, headline: HERO_HEADLINE, sub: HERO_SUBHEAD, row: null, footnote: "Our call is free on every stock" };
-  }
-  const [live, logo] = await Promise.all([within(getQuoteCached(pick.symbol), 1500), within(loadLogo(pick.symbol), 2500)]);
-  const livePrice = live && finite(live.price) && live.price > 0 ? live : null;
-  const price = livePrice ? livePrice.price : pick.price!;
-  const dayPct = livePrice && finite(livePrice.day_change_pct) ? livePrice.day_change_pct : pick.day_pct!;
-  const priceAt = livePrice?.captured_at ?? pick.price_at ?? null;
+  // The snapshot was slow or empty: kept a few minutes only, so the next share shows a stock again.
+  if (!pick) return { ...wordsHome(), transient: true };
+  const [live, logo, seriesSet] = await Promise.all([
+    within(getQuoteCached(pick.symbol), 1500),
+    within(loadLogo(pick.symbol), 2500),
+    within(getDailySeries([pick.symbol]), 2500),
+  ]);
+  const now = new Date();
+  // A symbol whose history could not be read is left out of the set, so look for its own series.
+  const series = seriesSet?.series[pick.symbol] ?? null;
+  // The live quote, else the snapshot's: each with its own move and time, never a mix of the two.
+  const quote = pickSessionQuote(
+    [live && live.source !== "none" ? { price: live.price, dayPct: live.day_change_pct, at: live.captured_at } : null, { price: pick.price, dayPct: pick.day_pct, at: pick.price_at }],
+    now,
+  );
   return {
     kind: "landing",
-    eyebrow: ogEyebrow("Today's call", ogDayLabel(etDay(priceAt) ?? null)),
-    headline: HERO_HEADLINE,
-    sub: HERO_SUBHEAD,
+    lines: HOME_LINES,
+    sub: HOME_SUB,
     row: {
       ticker: pick.symbol,
       logo,
-      price: ogPrice(price),
-      dayPct,
-      call: asCall(pick.call),
-      reason: callNote(pick)!,
+      call: asCall(pick.call)!,
+      quote: {
+        // Neither read had a usable time: no price and no move, rather than undated ones.
+        level: ogPrice(quote?.price),
+        change: ogSignedPct(quote?.dayPct),
+        dayPct: quote?.dayPct ?? null,
+        // Always the day itself, never "today": the picture outlives the day it was drawn on.
+        changeLabel: ogDayLabel(quote?.session, now),
+        ...quoteLine(series, quote, now),
+      },
     },
-    footnote: ogFootnote(priceAt ? `${pick.symbol} price ${ogStamp(priceAt)}` : null, pick.call_at ? `call ${ogDayLabel(pick.call_at)}` : null),
+    // The price, the line or the logo was not in time: drawn again in a few minutes.
+    ...(quote === null || series === null || logo === null ? { transient: true } : {}),
   };
 }
 
@@ -219,32 +232,36 @@ export async function stockCard(raw: string): Promise<OgCard | null> {
   const name = live?.name ?? row?.name ?? null;
   if (!row && !live) return null;
 
-  const price = live && finite(live.price) && live.price > 0 ? live.price : finite(row?.price) ? row!.price! : null;
-  const dayPct = live && finite(live.day_change_pct) ? live.day_change_pct : finite(row?.day_pct) ? row!.day_pct! : null;
-  const priceAt = (live ? live.captured_at : null) ?? row?.price_at ?? null;
-  const quoteDay = etDay(priceAt);
-  const today = todayET();
+  const now = new Date();
+  // The live quote, else the screener row's: each with its own move and time, never a mix of the two.
+  const quote = pickSessionQuote(
+    [live ? { price: live.price, dayPct: live.day_change_pct, at: live.captured_at } : null, row ? { price: row.price, dayPct: row.day_pct, at: row.price_at } : null],
+    now,
+  );
+  // The session the price and its move belong to: a 7 AM read is still the day before.
+  const quoteDay = quote?.session ?? null;
+  const today = etToday(now);
 
   const [group, logo] = await Promise.all([
-    groupRef ? within(getGroupMove(groupRef.kind, groupRef.name, quoteDay, symbol), 1500) : Promise.resolve(null),
+    groupRef && quoteDay ? within(getGroupMove(groupRef.kind, groupRef.name, quoteDay, symbol), 1500) : Promise.resolve(null),
     within(loadLogo(symbol, live?.logo_url), 2500),
   ]);
 
   const series = seriesSet?.series[symbol] ?? null;
   const mover = movers?.movers.find((item) => item.ticker === symbol && item.explained && item.headline) ?? null;
-  const moveReason = mover && movers?.day === quoteDay ? mover.headline : null;
+  const moveReason = mover && quoteDay && movers?.day === quoteDay ? mover.headline : null;
   const call = asCall(row?.call);
 
   const read = buildStockInsightRead({
     ticker: symbol,
     today,
     quoteDay,
-    price,
-    dayPct,
+    price: quote?.price ?? null,
+    dayPct: quote?.dayPct ?? null,
     group: group ? { label: group.name, medianPct: group.medianPct, count: group.count } : null,
-    marketPct: marketDay && marketDay.day === quoteDay ? marketDay.pct : null,
-    series,
-    benchmark: seriesSet?.series.SPY ?? null,
+    marketPct: marketDay && quoteDay && quoteSessionDay(marketDay.capturedAt, now) === quoteDay ? marketDay.pct : null,
+    series: series ? closesThrough(series, quoteDay) : null,
+    benchmark: seriesSet?.series.SPY ? closesThrough(seriesSet.series.SPY, quoteDay) : null,
     moveReason,
     nextEarnings: row?.earnings_date ? { date: row.earnings_date, time: row.earnings_time ?? null } : null,
     pastEarnings: [],
@@ -255,17 +272,13 @@ export async function stockCard(raw: string): Promise<OgCard | null> {
   });
   const headline = read?.headline ? withoutCallSentence(read.headline) : null;
   // Beside the call: why we hold that view. Without a call, the read's next insight.
-  const note = (call ? callNote(row) : null) ?? read?.insights[0]?.text ?? null;
+  // "Today's 5% move" is only for a move from today.
+  const insight = read?.insights.find((item) => quoteDay === today || !item.text.startsWith("Today's "));
+  const note = (call ? callNote(row) : null) ?? insight?.text ?? null;
 
-  // The line ends on the day the price is from, so its last point is the price on the card.
-  const history = (series ?? []).filter((point) => !quoteDay || point.date.slice(0, 10) <= quoteDay);
-  const closes = history.map((point) => point.close);
-  const lastDay = history.length ? history[history.length - 1]!.date.slice(0, 10) : null;
-  if (price !== null && quoteDay && lastDay && lastDay < quoteDay) closes.push(price);
-  const window = ogWindow(closes, 63);
   return {
     kind: "quote",
-    eyebrow: ogEyebrow("Stock report", ogDayLabel(quoteDay)),
+    eyebrow: ogEyebrow("Stock report", ogDayLabel(quoteDay, now)),
     path: `/stock/${symbol}`,
     symbol,
     name,
@@ -275,15 +288,13 @@ export async function stockCard(raw: string): Promise<OgCard | null> {
     call,
     note,
     quote: {
-      level: ogPrice(price),
-      change: ogSignedPct(dayPct),
-      dayPct,
-      changeLabel: quoteDay && quoteDay !== today ? `on ${ogDayLabel(quoteDay)}` : "today",
-      spark: window.values.length > 1 ? window.values : null,
-      sparkLabel: window.values.length > 1 ? "3 months" : null,
-      sparkPct: window.pct,
+      level: ogPrice(quote?.price),
+      change: ogSignedPct(quote?.dayPct),
+      dayPct: quote?.dayPct ?? null,
+      changeLabel: quoteDay ? (quoteDay === today ? "today" : `on ${ogDayLabel(quoteDay, now)}`) : null,
+      ...quoteLine(series, quote, now),
     },
-    footnote: ogFootnote(priceAt ? `Price ${ogStamp(priceAt)}` : null, call && row?.call_at ? `call ${ogDayLabel(row.call_at)}` : null),
+    footnote: ogFootnote(quote ? `Price ${quoteWhen(quote, now)}` : null, call && row?.call_at ? `call ${ogDayLabel(row.call_at)}` : null),
   };
 }
 
@@ -313,17 +324,16 @@ export async function compareCard(raw: string): Promise<OgCard | null> {
   });
   // A symbol we know nothing about (no row, no price) gets no column, and the link leaves it out too.
   const kept = symbols.map((_, index) => index).filter((index) => present[index] || quotes[index]!.price !== null);
-  // An undated price is left off; when the prices are from different days, each column carries its own day and the
+  // An undated price is left off; when the prices are from different sessions, each column carries its own day and the
   // footnote gives no single time (lib/og/rules.ts sessionPrices).
   const session = sessionPrices(kept.map((index) => quotes[index]!));
   const priced = new Map(kept.map((index, at) => [index, session.columns[at]!]));
-  const priceAt = session.newestAt;
-  const priceDay = etDay(priceAt);
+  const { newestAt, newestSession } = session;
   const columns = kept.map((index) => {
     const symbol = symbols[index]!;
     const row = present[index];
     const quote = priced.get(index)!;
-    // Each figure with its raw number, so its bar can be drawn on one scale across the stocks below.
+    // Each figure with its raw number, so it can be ranked across the stocks below.
     const stats: Array<OgStat & { raw: number }> = [];
     if (finite(row?.ret_1y)) stats.push({ label: "1 year", value: ogSignedPct(row!.ret_1y)!, tone: ogTone(row!.ret_1y), raw: row!.ret_1y });
     if (finite(row?.fwd_pe) && row!.fwd_pe! > 0) stats.push({ label: "Forward P/E", value: row!.fwd_pe!.toFixed(1), raw: row!.fwd_pe! });
@@ -340,8 +350,8 @@ export async function compareCard(raw: string): Promise<OgCard | null> {
       stats,
     };
   });
-  // Owner rule 4: a comparison of numbers gets bars. Returns and growth grow from a shared zero line, P/E from the
-  // left edge with the lowest best; a figure only one stock has (or forward P/E beside trailing) gets no bar.
+  // Which stock is best at each figure, for the card to mark: the highest return and growth, the lowest P/E. A figure
+  // only one stock has (or forward P/E beside trailing) has no best.
   for (const [label, mode] of [["1 year", "signed"], ["Revenue growth", "signed"], ["Forward P/E", "lower"], ["P/E", "lower"]] as const) {
     const bars = compareBars(
       columns.map((column) => column.stats.find((stat) => stat.label === label)?.raw ?? null),
@@ -354,11 +364,11 @@ export async function compareCard(raw: string): Promise<OgCard | null> {
   }
   return {
     kind: "compare",
-    eyebrow: ogEyebrow("Compare", ogDayLabel(priceDay)),
+    eyebrow: ogEyebrow("Compare", ogDayLabel(newestSession)),
     path: `/compare?symbols=${kept.map((index) => symbols[index]).join(",")}`,
     headline: read?.headline ?? null,
     columns: columns.map((column) => ({ ...column, stats: column.stats.map(({ raw: _raw, ...stat }) => stat) })),
-    footnote: session.oneSession && priceAt ? `Prices ${ogStamp(priceAt)}` : null,
+    footnote: session.oneSession && newestAt && newestSession ? `Prices ${quoteWhen({ at: newestAt, session: newestSession })}` : null,
   };
 }
 
@@ -428,7 +438,7 @@ async function exploreCard(): Promise<OgCard | null> {
   const today = todayET();
   // The same read the page shows (lib/explore-insights.ts marketTodayRead): the brief's three points, no tone lines.
   const [brief, wire] = await Promise.all([within(loadMarketBrief(today), 4000), within(loadWireRead(today), 4000)]);
-  return readCard("explore", "Market today", "/explore", marketTodayRead(brief?.read, wire, brief?.marketsLine ?? null), { day: ogDayLabel(today) });
+  return readCard("explore", "Market today", "/explore", marketTodayRead(brief?.read, wire, brief?.marketsLine ?? null));
 }
 
 /**
@@ -478,22 +488,18 @@ async function newsCard(): Promise<OgCard | null> {
   const picked = topCovered(reading.buzz, 3);
   if (picked.length === 0 || reading.today.length === 0) return null;
   const [live, logos] = await Promise.all([liveQuotes(picked.map((row) => row.ticker)), loadLogos(picked.map((row) => row.ticker))]);
-  // An undated quote cannot be placed on a day, so it counts as no quote.
-  const quoteOf = (ticker: string) => {
-    const quote = live.get(ticker);
-    return quote && etDay(quote.at) ? quote : null;
-  };
-  const today = todayET();
-  const pricesAt = newestOf(picked.map((row) => quoteOf(row.ticker)?.at ?? null));
+  // Each quote with the session it belongs to; one that cannot be placed in a session counts as no quote.
+  const pricedNow = new Date();
+  const quotes = picked.map((row) => pickSessionQuote([live.get(row.ticker)], pricedNow));
+  const today = etToday(pricedNow);
+  const newest = newestQuote(quotes);
   const stories = reading.today.length.toLocaleString("en-US");
   // Which day each move is from. "today" on every tile would repeat (owner rule 1), so the days are said only when
   // some move is from another day ("on Nov 11", before the open), and then on every tile; the footnote dates the
   // newest price either way.
-  const dayLabels = picked.map((row) => {
-    const quote = quoteOf(row.ticker);
+  const dayLabels = quotes.map((quote) => {
     if (!quote || quote.dayPct === null) return null;
-    const day = etDay(quote.at)!;
-    return day === today ? "today" : `on ${ogDayLabel(day)}`;
+    return quote.session === today ? "today" : `on ${ogDayLabel(quote.session, pricedNow)}`;
   });
   const allToday = dayLabels.every((label) => label === null || label === "today");
   return {
@@ -504,7 +510,7 @@ async function newsCard(): Promise<OgCard | null> {
     // about" is the News page's own name for this list, ranked by the feed's weighted score, not by count alone.
     headline: `${stories} stories in a day. The most talked about:`,
     rows: picked.map((row, index) => {
-      const move = tileMove(quoteOf(row.ticker));
+      const move = tileMove(quotes[index] ?? null);
       const facts: OgFact[] = [{ value: row.count.toLocaleString("en-US"), label: row.count === 1 ? "story" : "stories" }];
       const tone = toneFact(row.tones, row.count);
       if (tone) facts.push(tone);
@@ -523,7 +529,7 @@ async function newsCard(): Promise<OgCard | null> {
       };
     }),
     footnote: ogFootnote(
-      pricesAt ? `Prices ${ogStamp(pricesAt)}` : null,
+      newest ? `Prices ${quoteWhen(newest, pricedNow)}` : null,
       wire.freshness.newestAt ? `newest headline ${ogStamp(wire.freshness.newestAt)}` : null,
     ),
   };
@@ -573,7 +579,11 @@ async function calendarCard(): Promise<OgCard | null> {
   if (!data || data.failed) return null;
   const context = data.items.length ? (await within(loadReportContext(readTickers(data.items, today, null), today), 2000)) ?? {} : {};
   const read = buildCalendarRead({ items: data.items, today, period: "this week", mine: null, context });
-  return readCard("calendar", "Calendar", "/calendar", read, { day: `Week of ${ogDayLabel(monday)}` });
+  return readCard("calendar", "Calendar", "/calendar", read, {
+    day: `Week of ${ogDayLabel(monday)}`,
+    // The read says "today" and "tomorrow", so the card says which day that was.
+    footnote: `as of ${ogDayLabel(today)}`,
+  });
 }
 
 async function screenerCard(): Promise<OgCard | null> {
@@ -1127,12 +1137,12 @@ export async function pageCard(key: OgPageKey): Promise<OgCard> {
   if (text) return text;
   const fallback = PAGE_FALLBACK[key];
   if (fallback) return { kind: "text", eyebrow: fallback.eyebrow, path: `/${key}`, title: fallback.title, sub: fallback.sub, footnote: null };
-  return { kind: "landing", eyebrow: null, headline: HERO_HEADLINE, sub: HERO_SUBHEAD, row: null, footnote: "Our call is free on every stock" };
+  return wordsHome();
 }
 
 /** The card for a stock, compare or other lookup that found nothing: the words-only home card. */
 export function notFoundCard(): OgCard {
-  return { kind: "landing", eyebrow: null, headline: HERO_HEADLINE, sub: HERO_SUBHEAD, row: null, footnote: "Our call is free on every stock" };
+  return wordsHome();
 }
 
 /**

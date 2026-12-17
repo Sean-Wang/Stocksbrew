@@ -8,9 +8,9 @@ import { DataTable, type DataColumn, type DataRow } from "@/components/oa/kit/da
 import { ShowMore } from "@/components/oa/kit/more";
 import { SectorIcon } from "@/components/oa/sector-icon";
 import { RowCheck } from "@/components/screener/selection";
-import { CallTag, EarningsDate, FieldValue, Unknown, ZoneTag } from "@/components/screener/shared";
+import { CallTag, EarningsDate, FieldValue, Unknown, ZoneTag, fieldHasMark } from "@/components/screener/shared";
 import { StockLogo } from "@/components/stock-logo";
-import { ZONE_COLUMN_IDS, isFiniteNumber, type ScreenerRow } from "@/lib/screener-shared";
+import { FIELD_BY_ID, ZONE_COLUMN_IDS, isFiniteNumber, type ScreenerRow } from "@/lib/screener-shared";
 
 /**
  * The screener's results: the desktop table and the phone list, drawn here
@@ -22,8 +22,28 @@ import { ZONE_COLUMN_IDS, isFiniteNumber, type ScreenerRow } from "@/lib/screene
 /** A screener row cut down to what the shown columns print. `short` is the company name as rows print it. */
 export type ResultRow = Partial<ScreenerRow> & { symbol: string; short: string; also?: string };
 
-/** One table cell for a column, the same markup the page used to render on the server. */
-export function cellFor(id: string, row: Partial<ScreenerRow>): React.ReactNode {
+/**
+ * A signed move, the only kind of figure FieldValue prints in green or red. Judged figures (growth, the worst fall,
+ * upside) carry a mark instead, and the distance to our zones has no good end, so both stay in ink.
+ */
+function isMove(id: string): boolean {
+  const field = FIELD_BY_ID.get(id);
+  if (!field || field.call || fieldHasMark(id)) return false;
+  return field.unit === "signed_pct" || field.unit === "count_change";
+}
+
+/**
+ * The one column of moves in colour. None when our call is in the row: the call is its colour, and a green move beside
+ * a red call is two answers (owner, Dec 17). Without the call it is the sorted move when its column is shown, else the
+ * day's.
+ */
+export function colouredMove(columnIds: readonly string[], sortId: string): string | null {
+  if (columnIds.includes("call")) return null;
+  return columnIds.includes(sortId) && isMove(sortId) ? sortId : "day_pct";
+}
+
+/** One table cell for a column. `quiet` prints a signed move in plain ink; its sign still says which way. */
+export function cellFor(id: string, row: Partial<ScreenerRow>, quiet = false): React.ReactNode {
   switch (id) {
     case "sector":
       return row.sector ? (
@@ -37,7 +57,7 @@ export function cellFor(id: string, row: Partial<ScreenerRow>): React.ReactNode 
     case "industry":
       return row.industry ? <span className="block max-w-[12rem] truncate text-oa-muted-fg">{row.industry}</span> : <Unknown />;
     case "spark":
-      return row.spark && row.spark.length > 1 ? <Sparkline values={row.spark} width={72} height={22} className="inline-block align-middle" /> : <Unknown />;
+      return row.spark && row.spark.length > 1 ? <Sparkline values={row.spark} width={72} height={22} tone="flat" className="inline-block align-middle" /> : <Unknown />;
     case "earnings_date":
       return <EarningsDate row={row as ScreenerRow} />;
     case "analyst_label":
@@ -49,7 +69,7 @@ export function cellFor(id: string, row: Partial<ScreenerRow>): React.ReactNode 
     default: {
       const value = (row as Record<string, unknown>)[id];
       if (ZONE_COLUMN_IDS.has(id) && !isFiniteNumber(value)) return null;
-      return <FieldValue id={id} value={value} row={row as ScreenerRow} />;
+      return <FieldValue id={id} value={value} row={row as ScreenerRow} className={quiet && isMove(id) ? "!text-oa-fg" : ""} />;
     }
   }
 }
@@ -73,8 +93,11 @@ function StockCell({ row }: { row: ResultRow }) {
   );
 }
 
-/** Phone: a list, not a squeezed table. Ticker and name, price over the day's change, our call. */
-function PhoneRow({ row, extra }: { row: ResultRow; extra: string | null }) {
+/** Phone: a list, not a squeezed table. Ticker and name, price over the day's change, our call (the row's one colour). The sorted figure leads. */
+function PhoneRow({ row, extra, sortId }: { row: ResultRow; extra: string | null; sortId: string }) {
+  const price = <FieldValue id="price" value={row.price} className={sortId === "price" ? "font-semibold" : ""} />;
+  const byDay = sortId === "day_pct";
+  const day = <FieldValue id="day_pct" value={row.day_pct} className={byDay ? "font-semibold !text-oa-fg" : "!text-oa-muted-fg"} />;
   return (
     // Phone row styles are .sp-* in app/globals.css.
     <li className="sp-row">
@@ -83,9 +106,9 @@ function PhoneRow({ row, extra }: { row: ResultRow; extra: string | null }) {
         <StockLogo ticker={row.symbol} size={28} />
         <span className="min-w-0 flex-1">
           {/* The sorted-by figure sits beside the ticker, so the name keeps the second line to itself. */}
-          <span className="sp-top">
+          <span className="sp-top flex-wrap">
             <span className="oa-mono sp-sym">{row.symbol}</span>
-            {extra ? <span className="sp-extra">{cellFor(extra, row)}</span> : null}
+            {extra ? <span className={FIELD_BY_ID.has(extra) ? "shrink-0 text-[14px] font-semibold text-oa-fg" : "sp-extra"}>{cellFor(extra, row, true)}</span> : null}
           </span>
           {/* One line, cut with an ellipsis if it must (owner, Nov 11); the full name is on hover. */}
           <span className="sp-sub">
@@ -97,13 +120,13 @@ function PhoneRow({ row, extra }: { row: ResultRow; extra: string | null }) {
           </span>
         </span>
         {row.spark && row.spark.length > 1 ? (
-          <Sparkline values={row.spark} width={44} height={20} className="max-[359px]:hidden" />
+          <Sparkline values={row.spark} width={44} height={20} tone="flat" className="max-[359px]:hidden" />
         ) : (
           <span aria-hidden="true" className="w-11 shrink-0 max-[359px]:hidden" />
         )}
         <span className="sp-num">
-          <FieldValue id="price" value={row.price} />
-          <FieldValue id="day_pct" value={row.day_pct} />
+          {byDay ? day : price}
+          {byDay ? price : day}
         </span>
         <span className="sp-call">{row.call ? <CallTag call={row.call} /> : null}</span>
       </Link>
@@ -118,6 +141,7 @@ export function ScreenerResults({
   rows,
   columns,
   columnIds,
+  sortId,
   phoneHead,
   phoneExtra,
 }: {
@@ -126,18 +150,30 @@ export function ScreenerResults({
   columns: DataColumn[];
   /** The value columns after Stock, in order. */
   columnIds: string[];
+  /** The column the table is in order of: its figures are in bold, in the table and on a phone. */
+  sortId: string;
   /** The phone list's header row, with its sort links. */
   phoneHead: React.ReactNode;
   /** The sorted-by field a phone row shows beside its ticker, when it is not already in the row. */
   phoneExtra: string | null;
 }) {
+  const coloured = colouredMove(columnIds, sortId);
   const tableRows: DataRow[] = rows.map((row) => ({
     key: row.symbol,
     href: `/stock/${encodeURIComponent(row.symbol)}`,
     cells: [
       <RowCheck key="_select" symbol={row.symbol} />,
       <StockCell key="symbol" row={row} />,
-      ...columnIds.map((id) => <React.Fragment key={id}>{cellFor(id, row)}</React.Fragment>),
+      ...columnIds.map((id) => {
+        const cell = cellFor(id, row, id !== coloured);
+        return id === sortId && FIELD_BY_ID.has(id) ? (
+          <span key={id} className="font-semibold">
+            {cell}
+          </span>
+        ) : (
+          <React.Fragment key={id}>{cell}</React.Fragment>
+        );
+      }),
     ],
   }));
   return (
@@ -153,14 +189,14 @@ export function ScreenerResults({
         {phoneHead}
         <ul>
           {rows.slice(0, PHONE_FIRST).map((row) => (
-            <PhoneRow key={row.symbol} row={row} extra={phoneExtra} />
+            <PhoneRow key={row.symbol} row={row} extra={phoneExtra} sortId={sortId} />
           ))}
         </ul>
         {rows.length > PHONE_FIRST ? (
           <ShowMore label={`Show ${rows.length - PHONE_FIRST} more stocks`} className="pb-3 [&>button]:mx-3 [&>button]:w-[calc(100%-1.5rem)]">
             <ul className="border-t border-oa-border">
               {rows.slice(PHONE_FIRST).map((row) => (
-                <PhoneRow key={row.symbol} row={row} extra={phoneExtra} />
+                <PhoneRow key={row.symbol} row={row} extra={phoneExtra} sortId={sortId} />
               ))}
             </ul>
           </ShowMore>

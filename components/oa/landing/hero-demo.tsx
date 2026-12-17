@@ -157,7 +157,7 @@ export function HeroDemoGhost() {
           </div>
           <div className="mt-5 border-t border-oa-border pt-5 sm:col-span-2 lg:col-span-1 lg:mt-6 lg:pr-9 lg:pt-6">
             <Bar className="h-11 w-44" />
-            <Bar className="mt-2 h-4 w-56" />
+            <Bar className="mt-2 h-5 w-32" />
             <Bar className="mt-4 h-[208px] sm:h-[248px] lg:h-[276px]" />
           </div>
           <div className="mt-6 border-t border-oa-border pt-5 sm:col-span-2 lg:col-span-1 lg:pt-6">
@@ -171,7 +171,7 @@ export function HeroDemoGhost() {
               <Bar className="mt-7 h-4 w-28" />
               <div className="mt-5 grid grid-cols-2 gap-4 border-t border-oa-border pt-5 sm:max-lg:grid-cols-4">
                 {Array.from({ length: 4 }, (_, index) => (
-                  <Bar key={index} className="h-12 w-20" />
+                  <Bar key={index} className="h-11 w-20" />
                 ))}
               </div>
             </div>

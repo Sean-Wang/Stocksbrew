@@ -20,7 +20,7 @@ export function UpcomingRow({ report }: { report: UpcomingLine }) {
           <Link
             href={`/stock/${encodeURIComponent(report.ticker)}`}
             prefetch={false}
-            className={`rounded text-pretty text-[14.5px] leading-[21px] text-oa-fg after:absolute after:inset-0 after:content-[''] ${FOCUS}`}
+            className={`rounded text-pretty text-[15px] leading-[22px] text-oa-fg after:absolute after:inset-0 after:content-[''] ${FOCUS}`}
           >
             {report.text}
           </Link>

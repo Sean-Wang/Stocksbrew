@@ -195,15 +195,14 @@ const ReplayBlock = React.forwardRef<HTMLElement, {
                 <span className={`${NUM} pt-0.5 text-[12px] leading-5 text-oa-muted-fg`}>{row.label}</span>
                 <Logos tickers={own && row.tickers.length === 1 && row.tickers[0] === own ? [] : row.tickers} />
                 <span className="min-w-0">
-                  <span className="block text-pretty text-[13.5px] leading-5 text-oa-fg">{row.headline}</span>
+                  <span className="block text-pretty text-[14px] font-medium leading-5 text-oa-fg">{row.headline}</span>
                   {row.detail ? <span className="block text-pretty text-[12.5px] leading-[18px] text-oa-muted-fg">{row.detail}</span> : null}
                 </span>
                 {row.change_pct != null ? (
                   <span className="text-right leading-[18px]">
                     <span className={`${NUM} block text-[13px] text-oa-fg`}>{money(row.close)}</span>
-                    <span className={`${NUM} block text-[12px] ${row.change_pct > 0 ? "text-signal-bullish" : row.change_pct < 0 ? "text-signal-bearish" : "text-oa-muted-fg"}`}>
-                      {signed(row.change_pct)}
-                    </span>
+                    {/* Neutral: the headline is what it would have sent, and already says which way. */}
+                    <span className={`${NUM} block text-[12px] text-oa-muted-fg`}>{signed(row.change_pct)}</span>
                   </span>
                 ) : (
                   <span />

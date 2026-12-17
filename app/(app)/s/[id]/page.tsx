@@ -6,7 +6,7 @@ import { AppPage } from "@/components/oa/kit";
 import { DeleteShare } from "@/components/share/delete-share";
 import { ShareCardView } from "@/components/share/share-card";
 import { getSessionUser } from "@/lib/auth-server";
-import { OG_HEIGHT, OG_SITE_URL, OG_WIDTH } from "@/lib/og/url";
+import { OG_SITE_URL, ogImage } from "@/lib/og/url";
 import { cardSummary } from "@/lib/share/cards";
 import { isShareOwner, readShare } from "@/lib/share/store";
 import { SHARE_CTA, isShareId, type ShareKind } from "@/lib/share/types";
@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const path = `/s/${share.id}`;
   const title = share.card.topic;
   const description = cardSummary(share.card);
-  const image = { url: `${OG_SITE_URL}/api/og/share/${share.id}`, width: OG_WIDTH, height: OG_HEIGHT, alt: description, type: "image/png" };
+  const image = ogImage(["share", share.id], description);
   return {
     title,
     description,

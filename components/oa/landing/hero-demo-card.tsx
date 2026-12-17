@@ -262,21 +262,24 @@ export function HeroDemoCard({ stocks, notes }: { stocks: DemoStock[]; notes: Qu
           </Link>
 
           <div className={`mt-5 min-w-0 border-t border-oa-border pt-5 sm:col-span-2 lg:mt-6 lg:pt-6 ${charted ? "lg:col-span-1 lg:pr-9" : "lg:col-span-1"}`}>
-            <p className="oa-figure text-[38px] leading-[1.12] text-oa-fg sm:text-[44px]">{fmtPrice(stock.price)}</p>
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-[14px] leading-5">
-              {stock.dayPct != null ? (
-                <span>
-                  <span className={`font-medium tabular-nums ${tone(stock.dayPct)}`}>{signedPct(stock.dayPct)}</span>
-                  {moveDay ? <span className="text-oa-muted-fg"> {moveDay}</span> : null}
-                </span>
-              ) : null}
+            {/* The price leads and the day's move follows it. The chart's own change sits apart over the chart's end, in
+                neutral ink: the line already carries its colour, and two coloured moves side by side read as one muddle. */}
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+              <div className="min-w-0">
+                <p className="oa-figure text-[38px] leading-[1.12] text-oa-fg sm:text-[44px]">{fmtPrice(stock.price)}</p>
+                {stock.dayPct != null ? (
+                  <p className="mt-1 text-[16px] leading-6">
+                    <span className={`font-semibold tabular-nums ${tone(stock.dayPct)}`}>{signedPct(stock.dayPct)}</span>
+                    {moveDay ? <span className="text-[14px] text-oa-muted-fg"> {moveDay}</span> : null}
+                  </p>
+                ) : null}
+              </div>
               {change != null && charted ? (
-                <span>
-                  <span className={`font-medium tabular-nums ${tone(change)}`}>{signedPct(change)}</span>
-                  <span className="text-oa-muted-fg"> {stock.span}</span>
-                </span>
+                <p className="ml-auto text-right text-[13px] leading-[18px] text-oa-muted-fg">
+                  <span className="block font-medium tabular-nums text-oa-fg">{signedPct(change)}</span> {stock.span}
+                </p>
               ) : null}
-            </p>
+            </div>
             {charted ? (
               <div className="mt-4">
                 <DemoChart ticker={stock.ticker} closes={stock.closes} span={stock.span} marks={stock.marks} level={stock.level?.price ?? null} change={change} />
@@ -309,7 +312,7 @@ export function HeroDemoCard({ stocks, notes }: { stocks: DemoStock[]; notes: Qu
                     {stock.facts.map((fact) => (
                       <div key={fact.label} className="min-w-0">
                         <dt className="text-[13px] leading-[19px] text-oa-muted-fg">{fact.label}</dt>
-                        <dd className="oa-figure mt-0.5 text-[22px] leading-[1.4] text-oa-fg">{fact.value}</dd>
+                        <dd className="oa-figure mt-0.5 text-[18px] leading-[1.4] text-oa-fg">{fact.value}</dd>
                       </div>
                     ))}
                   </dl>

@@ -5,10 +5,11 @@
  * is in.
  */
 
-import { etDay } from "@/lib/insight-format";
 import { ogDayLabel, ogPrice, ogSignedPct, ogTone } from "@/lib/og/format";
+import { newestQuote } from "@/lib/og/quote";
 import { fitsLines } from "@/lib/og/text-width";
 import type { OgTone } from "@/lib/og/types";
+import { quoteSessionDay } from "@/lib/quote-session";
 import { isBaitTitle } from "@/lib/wire-companies";
 import type { WireItem } from "@/lib/wire-shared";
 
@@ -17,7 +18,9 @@ export type DatedQuote = { price: number | null; dayPct: number | null; at: stri
 export type SessionPrices = {
   /** The newest price time on the card, for the footnote; null when nothing is dated. */
   newestAt: string | null;
-  /** True when every price shown is from the same New York day, so one date covers them all. */
+  /** The New York session that price belongs to: the day before for one read before the bell. */
+  newestSession: string | null;
+  /** True when every price shown is from the same session, so one date covers them all. */
   oneSession: boolean;
   /** Each column's price, move and, when the days differ, its own day ("Nov 11"). */
   columns: Array<{ price: number | null; dayPct: number | null; dayLabel: string | null }>;
@@ -26,25 +29,22 @@ export type SessionPrices = {
 /**
  * Prices side by side (the compare card). A price with no date is left off: it
  * cannot be placed against the others, and drawing it under another price's
- * time would date it wrongly. When the dated prices come from different days,
+ * time would date it wrongly. When the dated prices come from different sessions,
  * every one of them carries its own day.
  */
 export function sessionPrices(quotes: readonly DatedQuote[], now: Date = new Date()): SessionPrices {
   const dated = quotes.map((quote) => {
-    const day = quote.price !== null && quote.at ? etDay(quote.at) : null;
-    return day ? { ...quote, day } : null;
+    const session = quote.price !== null ? quoteSessionDay(quote.at, now) : null;
+    return session ? { ...quote, at: quote.at!, session } : null;
   });
-  const days = new Set(dated.filter(Boolean).map((quote) => quote!.day));
-  const oneSession = days.size <= 1;
-  let newestAt: string | null = null;
-  for (const quote of dated) {
-    if (quote && (newestAt === null || Date.parse(quote.at!) > Date.parse(newestAt))) newestAt = quote.at;
-  }
+  const oneSession = new Set(dated.filter(Boolean).map((quote) => quote!.session)).size <= 1;
+  const newest = newestQuote(dated);
   return {
-    newestAt,
+    newestAt: newest?.at ?? null,
+    newestSession: newest?.session ?? null,
     oneSession,
     columns: dated.map((quote) =>
-      quote ? { price: quote.price, dayPct: quote.dayPct, dayLabel: oneSession ? null : ogDayLabel(quote.day, now) } : { price: null, dayPct: null, dayLabel: null },
+      quote ? { price: quote.price, dayPct: quote.dayPct, dayLabel: oneSession ? null : ogDayLabel(quote.session, now) } : { price: null, dayPct: null, dayLabel: null },
     ),
   };
 }
@@ -59,11 +59,11 @@ export function topCovered<T>(rows: readonly T[], max = 3): T[] {
 }
 
 /**
- * The room a news tile's headline has (lib/og/cards.tsx StockCards with three tiles): 19px Instrument Sans in a tile
- * about 298px wide inside its padding, one line (owner rule 8: a card's supporting text is at most one line). The
+ * The room a news tile's headline has (lib/og/cards.tsx StockCards with three tiles): 22px Geist in a tile
+ * about 301px wide inside its padding, one line (owner rule 8: a card's supporting text is at most one line). The
  * width keeps about 3% back for kerning and rounding.
  */
-export const TILE_HEADLINE = { fontSize: 19, width: 288, lines: 1 } as const;
+export const TILE_HEADLINE = { fontSize: 22, width: 290, lines: 1 } as const;
 
 /** A headline the publisher already cut ("Why the chip rally…", "What it means..."). */
 const CUT = /(?:…|\.\.\.)\s*$/;

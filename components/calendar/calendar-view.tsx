@@ -238,21 +238,13 @@ function DayStrip({ filters, today, days }: { filters: CalendarFilters; today: s
 export { resultWord };
 
 /**
- * The surprise figure. Signed and coloured like any change, except when the
- * result reads "In line": a green +0.3% beside a gray "In line" chip would
- * contradict it, so a within-the-band surprise stays in normal ink.
+ * The surprise figure, signed and in quiet ink: the result chip beside it carries the colour, and the row's one big
+ * figure is the stock's move.
  */
 export function SurprisePct({ item }: { item: Pick<EarningsItem, "epsActual" | "epsEstimate" | "surprisePct" | "surpriseLabel"> }) {
   // From the two EPS figures when both are there, so a stale stored +9% never sits beside "Missed".
   const value = surprisePctOf(item);
-  if (value === null) return null;
-  if (resultWord(item)?.tone !== "flat") return <Delta value={value} digits={1} />;
-  return (
-    <span className={`${NUM} text-oa-fg`}>
-      {value > 0 ? "+" : value < 0 ? "−" : ""}
-      {Math.abs(value).toFixed(1)}%
-    </span>
-  );
+  return value === null ? null : <Delta value={value} digits={1} className="text-[13px] !text-oa-muted-fg" />;
 }
 
 function SurpriseTag({ item }: { item: EarningsItem }) {
@@ -292,12 +284,13 @@ export function PreReadMark({ className = "" }: { className?: string }) {
 function ResultWord({ item }: { item: EarningsItem }) {
   const result = resultWord(item);
   if (!result || result.tone === "flat") return null;
-  return <Verdict tone={result.tone} className="self-center">{result.word}</Verdict>;
+  return <Verdict tone={result.tone}>{result.word}</Verdict>;
 }
 
 /**
- * A reported result: beat or miss and by how much against the estimate ("Beat 12%", "Miss 5.2%"), coloured by the
- * result; the word alone when there is no estimate to size it against. Nothing for a result in line.
+ * A reported result: beat or miss and by how much against the estimate ("Beat 12%", "Miss 5.2%"); the word alone when
+ * there is no estimate to size it against. Coloured by the result when it is the row's main figure (`big`); under a
+ * move it is quiet, so a green "Beat" never argues with a red move. Nothing for a result in line.
  */
 function ResultFigure({ item, big = false }: { item: EarningsItem; big?: boolean }) {
   const result = resultWord(item);
@@ -307,7 +300,7 @@ function ResultFigure({ item, big = false }: { item: EarningsItem; big?: boolean
   const size = pct === null || !Number.isFinite(pct) ? null : Math.abs(pct) >= 10 ? `${Math.round(Math.abs(pct))}` : Math.abs(pct).toFixed(1).replace(/\.0$/, "");
   return (
     // "Miss", not "Missed", and a size smaller: it has to fit a narrow desktop column beside the moves.
-    <span title={size === null ? `${result.word} the estimate for profit a share` : `${result.word} the estimate for profit a share by ${size}%`} className={`${NUM} whitespace-nowrap ${big ? "text-[14px]" : "text-[12.5px]"} ${result.tone === "up" ? "text-signal-bullish" : "text-signal-bearish"}`}>
+    <span title={size === null ? `${result.word} the estimate for profit a share` : `${result.word} the estimate for profit a share by ${size}%`} className={`${NUM} whitespace-nowrap ${big ? `text-[14px] font-semibold ${result.tone === "up" ? "text-signal-bullish" : "text-signal-bearish"}` : "text-[12.5px] text-oa-muted-fg"}`}>
       {result.tone === "up" ? "Beat" : "Miss"}
       {size === null ? "" : ` ${size}%`}
     </span>
@@ -323,15 +316,15 @@ function LastReport({ item, className = "" }: { item: EarningsItem; className?: 
   return (
     <span title={item.lastReport.note} className={`items-baseline gap-1 text-[12.5px] leading-[18px] ${className}`}>
       <span className="text-oa-muted-fg">last report</span>
-      <Delta value={item.lastReport.pct} digits={1} />
+      <Delta value={item.lastReport.pct} digits={1} className="!text-oa-muted-fg" />
     </span>
   );
 }
 
 /**
- * Today's report, one line in the wide column: the ticker, the company, and once reported the result word, the
- * reported figure against the estimate, and the stock's move; before it, the estimate (said once in the
- * group's heading, so only the number).
+ * Today's report in the wide column: the ticker, the company, and once reported the stock's move with the result and
+ * the reported figure against the estimate quietly under it (the result leads until the stock has moved); before it, the
+ * estimate (said once in the group's heading, so only the number).
  */
 function EarningsLine({ item, quiet, mark }: { item: EarningsItem; quiet: boolean; mark: boolean }) {
   const reported = item.epsActual !== null;
@@ -352,26 +345,24 @@ function EarningsLine({ item, quiet, mark }: { item: EarningsItem; quiet: boolea
         {/* Under the name, so the estimate keeps its place on the line. */}
         {!reported && item.lastReport ? <LastReport item={item} className="flex" /> : null}
       </span>
-      <span className="ml-auto flex shrink-0 items-baseline gap-2 text-[14px]">
-        {mark && !reported && item.hasPreRead ? <PreReadMark className="self-center" /> : null}
-        {reported ? (
-          <>
-            <ResultWord item={item} />
-            <span className={`${NUM} inline-flex items-baseline gap-1.5 text-[12.5px] text-oa-muted-fg ${item.reaction ? "max-[420px]:hidden" : ""}`}>
+      {reported ? (
+        <span className="ml-auto flex shrink-0 flex-col items-end">
+          {item.reaction ? <ReactionValue item={item} className="text-[16px] font-semibold leading-5" /> : <ResultWord item={item} />}
+          <span className="flex items-baseline gap-x-1.5 text-[12.5px] leading-[18px] text-oa-muted-fg">
+            {item.reaction ? <ResultFigure item={item} /> : null}
+            <span className={`${NUM} ${item.reaction ? "max-[420px]:hidden" : ""}`}>
               {fmtEps(item.epsActual)}
-              {item.epsEstimate !== null ? (
-                <span>
-                  {" "}
-                  vs {fmtEps(item.epsEstimate)} est
-                </span>
-              ) : null}
+              {item.epsEstimate !== null ? ` vs ${fmtEps(item.epsEstimate)} est` : ""}
             </span>
-            <ReactionValue item={item} />
-          </>
-        ) : null}
-        {/* A day that has passed (`quiet`) never shows the estimate in the result's place. */}
-        {reported || quiet ? null : item.epsEstimate !== null ? <EstimateValue item={item} /> : null}
-      </span>
+          </span>
+        </span>
+      ) : (
+        <span className="ml-auto flex shrink-0 items-baseline gap-2 text-[14px]">
+          {mark && item.hasPreRead ? <PreReadMark className="self-center" /> : null}
+          {/* A day that has passed (`quiet`) never shows the estimate in the result's place. */}
+          {!quiet && item.epsEstimate !== null ? <EstimateValue item={item} /> : null}
+        </span>
+      )}
     </Link>
   );
 }
@@ -389,7 +380,7 @@ function resultTitle(item: EarningsItem): string {
 /** The estimate alone: the session heading says once what it is ("Expected profit a share"); screen readers get the words. */
 function EstimateValue({ item }: { item: EarningsItem }) {
   return (
-    <span className={`${NUM} text-oa-muted-fg`}>
+    <span className={`${NUM} font-medium text-oa-fg`}>
       <span className="sr-only">expected </span>
       {fmtEps(item.epsEstimate)}
       <span className="sr-only"> a share</span>
@@ -429,7 +420,7 @@ function DayReportLine({ item, quiet }: { item: EarningsItem; quiet: boolean }) 
   // The result in words ("Beat 12%"), with no pair of bars beside it (owner, Dec 3).
   const inLine = flat ? <span className="whitespace-nowrap text-[12.5px] text-oa-muted-fg">In line</span> : null;
   const main = reported ? (
-    item.reaction ? <ReactionValue item={item} narrow /> : (inLine ?? <ResultFigure item={item} big />)
+    item.reaction ? <ReactionValue item={item} narrow className="font-semibold" /> : (inLine ?? <ResultFigure item={item} big />)
   ) : !quiet && item.epsEstimate !== null ? (
     <EstimateValue item={item} />
   ) : null;
@@ -528,7 +519,7 @@ function IpoLine({ item }: { item: IpoItem }) {
     price
       ? { key: "price", text: item.status === "priced" ? `priced ${price}` : price, title: item.status === "priced" ? `Priced at ${price} a share` : `Aiming for ${price} a share` }
       : { key: "price", text: "price not set", title: "Price not set yet", muted: true },
-    ...(item.offerAmount ? [{ key: "size", text: `${fmtCompact(item.offerAmount, "$")} raise`, title: `Raising ${fmtCompact(item.offerAmount, "$")}` }] : []),
+    ...(item.offerAmount ? [{ key: "size", text: `${fmtCompact(item.offerAmount, "$")} raise`, title: `Raising ${fmtCompact(item.offerAmount, "$")}`, muted: true }] : []),
     ...(item.exchange ? [{ key: "exchange", text: shortExchange(item.exchange), title: item.exchange, muted: true }] : []),
   ];
   return (
@@ -542,9 +533,9 @@ function IpoLine({ item }: { item: IpoItem }) {
           {name}
         </p>
         <p className={`${NUM} mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] leading-[18px] text-oa-fg`}>
-          {item.ticker ? <span className="font-medium">{item.ticker}</span> : null}
+          {item.ticker ? <span className="text-oa-muted-fg">{item.ticker}</span> : null}
           {facts.map((fact) => (
-            <span key={fact.key} title={fact.title} className={fact.muted ? "text-oa-muted-fg" : undefined}>
+            <span key={fact.key} title={fact.title} className={fact.muted ? "text-oa-muted-fg" : "font-medium"}>
               {fact.text}
             </span>
           ))}
@@ -1000,7 +991,7 @@ function earningsRows(items: EarningsItem[], mark: boolean): DataRow[] {
       <span key="w" className="text-[12.5px] text-oa-muted-fg">
         {item.session === "unknown" ? "Not given" : SESSION_LABEL[item.session]}
       </span>,
-      <span key="e" className={`${NUM} ${item.epsEstimate === null ? "text-oa-muted-fg" : "text-oa-fg"}`}>{fmtEps(item.epsEstimate) || "n/a"}</span>,
+      <span key="e" className={`${NUM} text-[13px] text-oa-muted-fg`}>{fmtEps(item.epsEstimate) || "n/a"}</span>,
       item.epsActual !== null ? (
         <span key="a" className={`${NUM} text-oa-fg`}>{fmtEps(item.epsActual)}</span>
       ) : (
@@ -1018,8 +1009,8 @@ function earningsRows(items: EarningsItem[], mark: boolean): DataRow[] {
       ) : (
         <span key="s" />
       ),
-      item.reaction ? <ReactionValue key="m" item={item} /> : <span key="m" />,
-      <span key="c" className={`${NUM} text-oa-muted-fg`}>
+      item.reaction ? <ReactionValue key="m" item={item} className="text-[15px] font-semibold" /> : <span key="m" />,
+      <span key="c" className={`${NUM} text-[13px] text-oa-muted-fg`}>
         {item.marketCap ? fmtCompact(item.marketCap, "$") : ""}
       </span>,
     ],

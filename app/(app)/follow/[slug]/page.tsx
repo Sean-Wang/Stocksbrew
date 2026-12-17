@@ -228,12 +228,12 @@ function PortfolioRows({
             ) : null}
           </td>
           <td className={`${TD} w-[7.5rem]`}>
-            <span className="oa-mono block text-right text-[14px] font-medium tabular-nums text-oa-fg">
+            <span className="oa-mono block text-right text-[15px] font-semibold tabular-nums text-oa-fg">
               {fmtWeight(position.weight)}
             </span>
           </td>
           <td
-            className={`${TD} oa-mono hidden text-right text-[12.5px] text-oa-fg sm:table-cell`}
+            className={`${TD} oa-mono hidden text-right text-[12.5px] text-oa-muted-fg sm:table-cell`}
           >
             {fmtUsd(position.value)}
           </td>
@@ -321,7 +321,7 @@ function ChangeList({
                   {alsoClassesLabel(also, row.ticker) ? <span className="oa-mono"> · {alsoClassesLabel(also, row.ticker)}</span> : null}
                 </span>
               </span>
-              <span className="oa-mono shrink-0 text-[12px] text-oa-muted-fg">
+              <span className="oa-mono shrink-0 text-[13px] font-medium text-oa-fg">
                 {detail(row)}
               </span>
             </li>
@@ -472,6 +472,7 @@ function FundView({
           </div>
           <div className="grid grid-cols-2 border-t border-oa-border sm:grid-cols-4 [&>*+*]:border-l [&>*:nth-child(3)]:border-l-0 [&>*:nth-child(n+3)]:border-t sm:[&>*:nth-child(3)]:border-l sm:[&>*:nth-child(n+3)]:border-t-0 [&>*]:border-oa-border">
             <Stat
+              lead
               label="Stocks reported"
               value={fmtUsd(latest.stock_value)}
               // the date is in the line above ("for holdings on Jun 30"): said once (owner rule 1)
@@ -816,7 +817,7 @@ function CongressView({
               >
                 {buy ? "Bought" : trade.partial ? "Sold part" : "Sold"}
               </span>{" "}
-              {fmtBracket(trade.amount_low, trade.amount_high)} · traded{" "}
+              <span className="font-medium text-oa-fg">{fmtBracket(trade.amount_low, trade.amount_high)}</span> · traded{" "}
               {fmtDate(trade.transaction_date, false)}
             </p>
           </td>
@@ -826,7 +827,7 @@ function CongressView({
             {buy ? "Bought" : trade.partial ? "Sold part" : "Sold"}
           </td>
           <td
-            className={`${TD} oa-mono hidden whitespace-nowrap text-right text-[12.5px] text-oa-fg sm:table-cell`}
+            className={`${TD} oa-mono hidden whitespace-nowrap text-right text-[14px] font-semibold text-oa-fg sm:table-cell`}
           >
             {fmtBracket(trade.amount_low, trade.amount_high)}
           </td>
@@ -836,10 +837,11 @@ function CongressView({
             {fmtDate(trade.transaction_date, false)}
           </td>
           <td
-            className={`${TD} oa-mono hidden whitespace-nowrap text-right text-[12px] sm:table-cell ${late ? DOWN : "text-oa-muted-fg"}`}
+            className={`${TD} oa-mono hidden whitespace-nowrap text-right text-[12px] sm:table-cell ${late ? "font-medium text-oa-fg" : "text-oa-muted-fg"}`}
             title={late ? "Past the 45-day deadline" : undefined}
           >
-            {trade.lag_days != null ? `${trade.lag_days}d` : ""}
+            {/* Late is said, not coloured: red here means a sale. */}
+            {trade.lag_days != null ? `${trade.lag_days}d${late ? " late" : ""}` : ""}
           </td>
           <td
             className={`${TD} hidden whitespace-nowrap text-right text-[12px] text-oa-muted-fg md:table-cell`}
@@ -939,6 +941,7 @@ function CongressView({
           </div>
           <div className="grid grid-cols-2 border-t border-oa-border sm:grid-cols-4 [&>*+*]:border-l [&>*:nth-child(3)]:border-l-0 [&>*:nth-child(n+3)]:border-t sm:[&>*:nth-child(3)]:border-l sm:[&>*:nth-child(n+3)]:border-t-0 [&>*]:border-oa-border">
             <Stat
+              lead
               label="Trades reported"
               value={stats.trades.toLocaleString("en-US")}
               hint={`${stats.buys} ${stats.buys === 1 ? "buy" : "buys"}, ${stats.sells} ${stats.sells === 1 ? "sale" : "sales"}`}

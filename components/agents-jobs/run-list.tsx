@@ -43,7 +43,8 @@ export const StockNamesContext = React.createContext<Readonly<Record<string, str
 
 /**
  * The stocks a run found, one row each and the row is the link: logo, ticker and name, one short line (the level it
- * reached or when it reports), and on the right the close with the move into it. The run's date is said once, in the
+ * reached or when it reports), and on the right the move with its close under it. A stock at one of our levels leads with
+ * that line, so its move is quiet; on the others the move is the one figure that stands out. The run's date is said once, in the
  * line under the list (asOf), so no row carries one. About eight rows show, then the list scrolls.
  */
 function StockRows({ view }: { view: RunView }) {
@@ -71,17 +72,23 @@ function StockRows({ view }: { view: RunView }) {
                   {names[row.ticker] ? <span className="min-w-0 truncate text-[12.5px] text-oa-muted-fg">{names[row.ticker]}</span> : null}
                 </span>
                 {row.line ? (
-                  <span className={`block text-pretty text-[12.5px] leading-[17px] ${row.zone ? "font-medium text-oa-primary" : "text-oa-muted-fg"}`}>{row.line}</span>
+                  <span className={`block text-pretty ${row.zone ? "text-[14px] font-medium leading-5 text-oa-primary" : "text-[12.5px] leading-[17px] text-oa-muted-fg"}`}>{row.line}</span>
                 ) : null}
               </span>
               {row.close != null || row.change_pct != null ? (
-                <span className="text-right leading-[18px]">
-                  <span className={`${NUM} block text-[13.5px] text-oa-fg`}>{money(row.close)}</span>
+                <span className="text-right">
                   {row.change_pct != null ? (
-                    <span className={`${NUM} block text-[12.5px] ${row.change_pct > 0 ? "text-signal-bullish" : row.change_pct < 0 ? "text-signal-bearish" : "text-oa-muted-fg"}`}>
+                    <span
+                      className={`${NUM} block leading-5 ${
+                        row.zone
+                          ? "text-[14px] text-oa-fg"
+                          : `text-[16px] font-semibold ${row.change_pct > 0 ? "text-signal-bullish" : row.change_pct < 0 ? "text-signal-bearish" : "text-oa-muted-fg"}`
+                      }`}
+                    >
                       {signedPct(row.change_pct)}
                     </span>
                   ) : null}
+                  {row.close != null ? <span className={`${NUM} block text-[12.5px] leading-[18px] text-oa-muted-fg`}>{money(row.close)}</span> : null}
                 </span>
               ) : (
                 <span />

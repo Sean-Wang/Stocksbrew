@@ -257,23 +257,24 @@ export function StockReport({
   const linkClass = "inline-flex min-h-8 items-center text-[13px] font-medium text-oa-primary outline-none hover:underline focus-visible:underline";
 
   const quote = <p className="oa-figure text-[34px] leading-[1.15] text-oa-fg lg:text-[42px]">{money(stock.price)}</p>;
-  // The day's own move and after-hours trading. With a chart they sit under the picked range's move, so each says its day.
+  // The day's own move and after-hours trading. With a chart they sit under the picked range's move, so each starts with
+  // its own period and is in ink; with no range move to lead, the day's change takes its colour back.
   const quoteNote = (
-    <>
+    <div className="mt-2">
       {dayPct != null ? (
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5">
-          <span className={`${NUM} font-medium`} style={{ color: TONE_COLOR[dayPct >= 0 ? "up" : "down"] }}>
-            {dayAbs != null ? `${dayAbs >= 0 ? "+" : "−"}${currency}${Math.abs(dayAbs).toFixed(2)}  ` : ""}
+        <p className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-5 text-oa-muted-fg">
+          <span>{priceDay?.label ?? "Last session"}</span>
+          <span className={`${NUM} font-medium`} style={{ color: `var(--day-move, ${TONE_COLOR[dayPct >= 0 ? "up" : "down"]})` }}>
             {signedPct(dayPct, 2)}
           </span>
-          <span className="text-oa-muted-fg">{priceDay?.label ?? "Last session"}</span>
+          {dayAbs != null ? <span className={NUM}>{`${dayAbs >= 0 ? "+" : "−"}${currency}${Math.abs(dayAbs).toFixed(2)}`}</span> : null}
         </p>
       ) : null}
       {/* After hours or pre-market, the one line under the price (owner, Nov 30: no clock or exchange line under it). */}
       <Suspense fallback={null}>
         <ExtendedHoursLine ticker={stock.ticker} market={market} regularAt={stock.captured_at ?? null} premarket={data.premarketQuote} nowIso={nowIso} />
       </Suspense>
-    </>
+    </div>
   );
 
   // Beside the chart on a wide screen; on a phone every block joins one column, in the order set on each block.

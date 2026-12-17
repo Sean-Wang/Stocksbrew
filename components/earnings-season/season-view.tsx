@@ -18,7 +18,8 @@ import {
   type SeasonWeek,
 } from "@/lib/earnings-season";
 import type { ResultSummary } from "@/lib/results/types";
-import { ResultLine } from "@/components/results/result-line";
+import { pctWords } from "@/lib/results/words";
+import { ResultLine, resultParts } from "@/components/results/result-line";
 import { isNum, signedPct, weekdayOf } from "@/lib/read-format";
 
 /**
@@ -167,15 +168,11 @@ function Timeline({ season }: { season: Season }) {
 
 /* ── Report by report ──────────────────────────────────────────────────── */
 
-const RESULT_WORD: Record<NonNullable<PastReport["result"]>, { text: string; tone: string }> = {
-  beat: { text: "Beat", tone: "text-signal-bullish" },
-  miss: { text: "Missed", tone: "text-signal-bearish" },
-  "in-line": { text: "In line", tone: "text-oa-fg" },
-};
+const RESULT_WORD: Record<NonNullable<PastReport["result"]>, string> = { beat: "Beat", miss: "Missed", "in-line": "In line" };
 
 /**
- * The last report's result against the estimate, in words: "Beat estimates by 6.1%". Nothing when we do not hold
- * its figures (an older report's result would read as the latest one).
+ * The last report's result against the estimate, in quiet words under the moves: "Beat estimates by 6.1%". Nothing
+ * when we do not hold its figures (an older report's result would read as the latest one).
  */
 function LastResult({ stock }: { stock: SeasonStock }) {
   const last = stock.past[0];
@@ -183,37 +180,100 @@ function LastResult({ stock }: { stock: SeasonStock }) {
   const word = RESULT_WORD[last.result];
   const by = last.result !== "in-line" && isNum(last.surprisePct) ? ` by ${Math.abs(last.surprisePct).toFixed(1)}%` : "";
   return (
-    <span className={`block text-[12.5px] leading-5 ${word.tone}`}>
-      {last.result === "in-line" ? "In line with estimates" : `${word.text} estimates${by}`}
+    <span className="block text-[12.5px] leading-5 text-oa-muted-fg">
+      {last.result === "in-line" ? "In line with estimates" : `${word} estimates${by}`}
     </span>
   );
 }
 
+function measuredReports(stock: SeasonStock): Array<PastReport & { move: number }> {
+  return stock.past.filter((report): report is PastReport & { move: number } => isNum(report.move));
+}
+
+/** The colour of a move as it is written: one that rounds to 0.0% has none. */
+function moveTone(move: number): string {
+  const shown = Number(move.toFixed(1));
+  return shown > 0 ? "text-signal-bullish" : shown < 0 ? "text-signal-bearish" : "text-oa-muted-fg";
+}
+
+const TWO_DAYS = "over two days";
+
 /**
- * The moves after the last four reports as plain numbers, newest first and in bold (owner, Nov 11: the dot strip was
- * unreadable). When the newest is the last report's, it is dated so it reads as that report's result.
+ * Whether a result's own words for the move ("up 25% yesterday", lib/results/words.ts `moveShort`) are this report's
+ * measured move: the same figure over the same window. A pre-market or after-hours print is another figure, even when
+ * the number is the same.
  */
-function LastMoves({ stock, today }: { stock: SeasonStock; today: string }) {
-  const moves = stock.past.filter((report): report is PastReport & { move: number } => isNum(report.move)).slice(0, 4);
+function saysMove(words: string, report: PastReport & { move: number }): boolean {
+  const said = Math.abs(report.move) < 0.05 ? "flat " : `${report.move > 0 ? "up" : "down"} ${pctWords(report.move)} `;
+  if (!words.startsWith(said)) return false;
+  const when = words.slice(said.length);
+  if (when === "before the open" || when.startsWith("after hours")) return false;
+  return (when === TWO_DAYS) === (report.basis === "2d");
+}
+
+/**
+ * The moves after the last four reports as plain numbers, newest first (owner, Nov 11: the dot strip was
+ * unreadable): the newest big and in colour, the older ones quiet. When the newest is the last report's, it is dated
+ * so it reads as that report's result. `older`: a newer result leads the cell, so every move here is quiet and the first
+ * one is dated. `note` is said after the newest move ("over two days").
+ */
+function LastMoves({ stock, today, older = false, note }: { stock: SeasonStock; today: string; older?: boolean; note?: string | null }) {
+  const moves = measuredReports(stock).slice(0, 4);
+  // Under a result with its own move, "no past moves" would read as wrong; the usual-move column says there is no history.
+  if (moves.length === 0 && older) return null;
   if (moves.length === 0) return <span className="block text-[12.5px] leading-5 text-oa-muted-fg">No past moves on record</span>;
   return (
     <span
       role="img"
-      aria-label={`After its last ${moves.length === 1 ? "report" : `${moves.length} reports`}: ${moves.map((report) => `${signedPct(report.move)} after the ${fmtDay(report.date, true)} report`).join(", ")}`}
-      className={`${NUM} flex flex-wrap gap-x-3 text-[13.5px] leading-5`}
+      aria-label={`After ${older ? (moves.length === 1 ? "an earlier report" : "earlier reports") : `its last ${moves.length === 1 ? "report" : `${moves.length} reports`}`}: ${moves.map((report) => `${signedPct(report.move)} after the ${fmtDay(report.date, true)} report`).join(", ")}`}
+      className={`${NUM} flex flex-wrap items-baseline gap-x-3 text-[13px] leading-5`}
     >
       {moves.map((report, index) => (
         <span
           key={report.date}
           aria-hidden="true"
           title={`${signedPct(report.move)} after the ${fmtDay(report.date, true)} report`}
-          className={`${report.move > 0 ? "text-signal-bullish" : report.move < 0 ? "text-signal-bearish" : "text-oa-muted-fg"} ${index === 0 ? "font-semibold" : "opacity-80"}`}
+          className={index === 0 && !older ? `text-[16px] font-semibold ${moveTone(report.move)}` : "text-oa-muted-fg"}
         >
-          {index === 0 && report === stock.past[0] ? <span className="mr-1.5 font-normal text-oa-muted-fg">{fmtDay(report.date, report.date.slice(0, 4) !== today.slice(0, 4))}</span> : null}
+          {index === 0 && (older || report === stock.past[0]) ? <span className="mr-1.5 text-[13px] font-normal text-oa-muted-fg">{fmtDay(report.date, report.date.slice(0, 4) !== today.slice(0, 4))}</span> : null}
           {signedPct(report.move)}
+          {index === 0 && note ? <span className="ml-1.5 text-[13px] font-normal text-oa-muted-fg">{note}</span> : null}
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * The row's history cell, with one thing leading it. A result newer than the last measured move leads, over the older
+ * moves. Once that report's own move is measured the move leads, and the result sits under it in quiet words, without
+ * the move when it is the same one.
+ */
+function History({ stock, today, result }: { stock: SeasonStock; today: string; result?: ResultSummary }) {
+  if (!result) {
+    return (
+      <>
+        <LastMoves stock={stock} today={today} />
+        <LastResult stock={stock} />
+      </>
+    );
+  }
+  const newest = measuredReports(stock)[0];
+  if (!newest || result.reportDate > newest.date) {
+    return (
+      <>
+        <ResultLine result={result} today={today} weight="primary" />
+        <LastMoves stock={stock} today={today} older />
+      </>
+    );
+  }
+  // Only the move LastMoves dates can stand in for the result's own.
+  const same = newest === stock.past[0] && newest.date === result.reportDate && saysMove(resultParts(result.fact).rest, newest);
+  return (
+    <>
+      <LastMoves stock={stock} today={today} note={same && newest.basis === "2d" ? TWO_DAYS : null} />
+      <ResultLine result={result} today={today} weight="quiet" resultOnly={same} />
+    </>
   );
 }
 
@@ -253,21 +313,20 @@ function StockRow({ stock, today, result }: { stock: SeasonStock; today: string;
       {/* On a phone these three read as one line; from sm up they are columns. */}
       <span className="col-span-2 flex flex-wrap items-baseline gap-x-2 text-[12.5px] leading-5 text-oa-muted-fg max-sm:order-3 sm:contents">
         <span className="sm:block">
-          <span className={`${NUM} font-medium text-oa-fg sm:block sm:text-[13.5px]`}>{dayLabel(next.date, today)}</span>
+          <span className={`${NUM} font-semibold text-oa-fg sm:block sm:text-[14px]`}>{dayLabel(next.date, today)}</span>
           <span className="sm:block sm:text-[12px] sm:leading-4"> {TIME_SHORT[next.session]}</span>
         </span>
-        <span className={`${NUM} sm:text-right sm:text-[13.5px] ${stock.kind === "watching" ? "" : "sm:text-oa-fg"}`}>
+        <span className={`${NUM} sm:text-right sm:text-[13px]`}>
           <span aria-hidden="true" className="sm:hidden">· </span>
           {stock.kind === "watching" ? "Watching" : stock.weight !== null ? <>{pctOf(stock.weight)}<span className="sm:hidden"> of portfolio</span></> : "Holding"}
         </span>
-        <span className={`${NUM} sm:text-right sm:text-[13.5px] ${eps ? "sm:text-oa-fg" : ""}`}>
+        <span className={`${NUM} sm:text-right sm:text-[13px]`}>
           <span aria-hidden="true" className="sm:hidden">· </span>
-          {next.reported ? (next.result ? `Reported: ${RESULT_WORD[next.result].text.toLowerCase()}` : "Reported") : eps ? <><span className="sm:hidden">EPS est. </span>{eps}</> : <span className="text-oa-muted-fg">no estimate</span>}
+          {next.reported ? (next.result ? `Reported: ${RESULT_WORD[next.result].toLowerCase()}` : "Reported") : eps ? <><span className="sm:hidden">EPS est. </span>{eps}</> : <span className="text-oa-muted-fg">no estimate</span>}
         </span>
       </span>
       <span className="min-w-0 max-sm:order-4">
-        <LastMoves stock={stock} today={today} />
-        {result ? <ResultLine result={result} today={today} /> : <LastResult stock={stock} />}
+        <History stock={stock} today={today} result={result} />
       </span>
       <span className="text-right max-sm:order-5">
         <span className={`${NUM} block text-[13px] leading-4 ${usual.sub.length ? "text-oa-fg" : "text-oa-muted-fg"}`}>{usual.main}</span>

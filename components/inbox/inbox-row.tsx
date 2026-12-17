@@ -52,14 +52,15 @@ function money(value: number): string {
 }
 
 /**
- * The stock's price now, at the row's right beside the move its sentence reports (owner rule 4); an earlier session's
- * quote says its day under it.
+ * The stock's price now, at the row's right beside the move its sentence reports (owner rule 4), smaller and quieter
+ * than the sentence. An earlier session's quote says its day under it, unless the list says it once for every row
+ * (`sayDay` off); the hover always has it.
  */
-function PriceNow({ price, compact }: { price: RowPrice; compact: boolean }) {
+function PriceNow({ price, sayDay }: { price: RowPrice; sayDay: boolean }) {
   return (
-    <span className="oa-mono shrink-0 pt-px text-right tabular-nums leading-5" title={price.day ? `Last price, ${price.day}` : "Price now"}>
-      <span className={`block text-oa-fg ${compact ? "text-[13px]" : "text-[14px]"}`}>{money(price.price)}</span>
-      {price.day ? <span className="block text-[12px] text-oa-muted-fg">{price.day}</span> : null}
+    <span className="oa-mono shrink-0 pt-px text-right text-[12.5px] leading-5 tabular-nums text-oa-muted-fg" title={price.day ? `Last price, ${price.day}` : "Price now"}>
+      <span className="block">{money(price.price)}</span>
+      {price.day && sayDay ? <span className="block leading-4">{price.day}</span> : null}
     </span>
   );
 }
@@ -74,11 +75,14 @@ export function InboxRow({
   showDetail = true,
   showMeta = true,
   price = null,
+  priceDay = true,
   onOpen,
 }: {
   item: InboxItem;
   /** The stock's price now, when the row reports its move. */
   price?: RowPrice | null;
+  /** Say an earlier session's day under the price; off when the list says it once. */
+  priceDay?: boolean;
   unread: boolean;
   today: string;
   /** Say the day as well as the time (the popover has no day headings). */
@@ -96,7 +100,7 @@ export function InboxRow({
   const lead = item.tickers[0] ?? null;
   const when = whenWords(item, today, withDay);
   const sentence = item.text;
-  const linkClass = `rounded text-pretty text-oa-fg after:absolute after:inset-0 after:content-[''] ${FOCUS} ${compact ? "text-[13.5px] leading-[19px]" : "text-[14.5px] leading-[21px]"} ${unread ? "font-medium" : ""}`;
+  const linkClass = `rounded text-pretty text-oa-fg after:absolute after:inset-0 after:content-[''] ${FOCUS} ${compact ? "text-[13.5px] leading-[19px]" : "text-[15px] leading-[22px]"} ${unread ? "font-medium" : ""}`;
   return (
     <li
       data-inbox-id={item.id}
@@ -145,7 +149,7 @@ export function InboxRow({
           </p>
         ) : null}
       </div>
-      {price ? <PriceNow price={price} compact={compact} /> : null}
+      {price ? <PriceNow price={price} sayDay={priceDay} /> : null}
     </li>
   );
 }
@@ -198,11 +202,14 @@ export function InboxGroupRow({
   compact = false,
   showDetail = true,
   price = null,
+  priceDay = true,
   onOpen,
 }: {
   group: InboxGroup;
   /** The stock's price now, when the row reports its move. */
   price?: RowPrice | null;
+  /** Say an earlier session's day under the price; off when the list says it once. */
+  priceDay?: boolean;
   /** Which of the group's items are new. */
   unread: (item: InboxItem) => boolean;
   today: string;
@@ -218,14 +225,16 @@ export function InboxGroupRow({
   const [first, ...more] = group.items;
   if (!first) return null;
   if (more.length === 0) {
-    return <InboxRow item={first} unread={unread(first)} today={today} lockMark={lockMark} showMeta={showMeta} withDay={withDay} compact={compact} showDetail={showDetail} price={price} onOpen={onOpen} />;
+    return <InboxRow item={first} unread={unread(first)} today={today} lockMark={lockMark} showMeta={showMeta} withDay={withDay} compact={compact} showDetail={showDetail} price={price} priceDay={priceDay} onOpen={onOpen} />;
   }
   const anyUnread = group.items.some(unread);
   const { href, external } = groupHref(group);
   // Who reported it, each once ("Your agent · SEC Form 4"), and the newest clock time.
   const { sources, when } = groupMeta(group, today, withDay);
   const locked = group.items.some((item) => item.locked);
-  const size = compact ? "text-[13.5px] leading-[19px]" : "text-[14.5px] leading-[21px]";
+  // The first thing leads; what else happened to the stock that day follows a step smaller.
+  const size = compact ? "text-[13.5px] leading-[19px]" : "text-[15px] leading-[22px]";
+  const moreSize = compact ? size : "text-[14px] leading-5";
   const linkClass = `rounded text-pretty text-oa-fg after:absolute after:inset-0 after:content-[''] ${FOCUS} ${size} ${unread(first) ? "font-medium" : ""}`;
   const lead = (
     <>
@@ -254,7 +263,7 @@ export function InboxGroupRow({
         {showDetail && first.detail ? <p className="mt-0.5 text-pretty text-[13.5px] leading-[19px] text-oa-muted-fg">{first.detail}</p> : null}
         {more.map((item) => (
           <React.Fragment key={item.id}>
-            <p className={`mt-1 text-pretty ${size} text-oa-fg ${unread(item) ? "font-medium" : ""}`}>{item.text}</p>
+            <p className={`mt-1 text-pretty ${moreSize} text-oa-fg ${unread(item) ? "font-medium" : ""}`}>{item.text}</p>
             {showDetail && item.detail ? <p className="mt-0.5 text-pretty text-[13.5px] leading-[19px] text-oa-muted-fg">{item.detail}</p> : null}
           </React.Fragment>
         ))}
@@ -271,7 +280,7 @@ export function InboxGroupRow({
           </p>
         ) : null}
       </div>
-      {price ? <PriceNow price={price} compact={compact} /> : null}
+      {price ? <PriceNow price={price} sayDay={priceDay} /> : null}
     </li>
   );
 }

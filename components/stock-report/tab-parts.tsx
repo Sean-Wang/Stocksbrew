@@ -394,7 +394,8 @@ export function PriceTrendChart({
 
 /**
  * The stock's return over a period, big, with the S&P 500's over the same period small and whether it beat the market,
- * in words. The S&P line is left out when we have no figure for that period.
+ * in words. The return is the card's one coloured figure: a red "lagged" under a green return read as two answers. The
+ * S&P line is left out when we have no figure for that period.
  */
 export function ReturnCard({ label, value, market, title }: { label: string; value: number; market?: number | null; title?: string }) {
   const up = value >= 0;
@@ -402,7 +403,7 @@ export function ReturnCard({ label, value, market, title }: { label: string; val
   return (
     <div title={title} className="flex min-w-0 flex-col border-t border-oa-border pt-4 text-oa-fg">
       <p className="text-[12.5px] leading-4 text-oa-muted-fg sm:text-[13px] sm:leading-5">{label}</p>
-      <p className={`${NUM} mt-0.5 text-[19px] font-medium leading-7 sm:text-[24px] sm:leading-8 ${up ? "text-signal-bullish" : "text-signal-bearish"}`}>
+      <p className={`${NUM} mt-0.5 text-[19px] font-semibold leading-7 sm:text-[24px] sm:leading-8 ${up ? "text-signal-bullish" : "text-signal-bearish"}`}>
         {value >= 0 ? "+" : "−"}
         {Math.abs(value).toFixed(Math.abs(value) >= 100 ? 0 : 1)}%
       </p>
@@ -415,7 +416,7 @@ export function ReturnCard({ label, value, market, title }: { label: string; val
           </span>
           <span className="block sm:inline">
             <span className="hidden sm:inline"> · </span>
-            <span style={{ color: beat ? "var(--signal-bullish)" : "var(--signal-bearish)" }}>{beat ? "beat the market" : "lagged the market"}</span>
+            <span className="font-medium text-oa-fg">{beat ? "beat the market" : "lagged the market"}</span>
           </span>
         </p>
       ) : null}

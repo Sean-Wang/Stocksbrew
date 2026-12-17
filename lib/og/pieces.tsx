@@ -8,26 +8,28 @@
 
 import { LOGO_FALLBACK_INK, logoFallbackColor, logoInitials } from "@/lib/stock-logo-sources";
 
-/** The brew palette, light: cream paper, espresso ink, one copper accent. Green and red only mean a gain or a loss. */
+/**
+ * Studio, the site's light palette (app/globals.css): white, ink, one copper accent. It is what a white plate is drawn
+ * with; the canvas around it is Night (`N` in lib/og/frame.tsx). Green and red only mean a gain or a loss.
+ */
 export const C = {
-  page: "#f0eadd",
-  card: "#fffdf9",
-  well: "#f4efe4",
-  ink: "#1c1915",
-  muted: "#564f44",
-  faint: "#8a8173",
-  border: "#dcd4c4",
-  copper: "#9a4816",
-  copperSoft: "#d9b79c",
-  copperTint: "#f3e4d6",
-  up: "#1f6b45",
-  upTint: "#e2eee5",
-  down: "#b3261e",
-  downTint: "#f6e1dd",
+  card: "#ffffff",
+  well: "#eef0ef",
+  ink: "#171b20",
+  muted: "#59626a",
+  faint: "#8b9398",
+  border: "#dfe3e3",
+  copper: "#a54a23",
+  copperSoft: "#e3b494",
+  copperTint: "#f7e6dc",
+  up: "#067554",
+  upTint: "#e0f3ea",
+  down: "#ba393f",
+  downTint: "#fdeae8",
 } as const;
 
-export const SANS = "Instrument Sans";
-export const MONO = "Geist Mono";
+/** The one face on every card (lib/og/fonts.ts). */
+export const SANS = "Geist";
 
 export type Tone = "up" | "down" | "flat";
 
@@ -45,16 +47,6 @@ export function signedPct(value: number, digits = 1): string {
   const abs = Math.abs(value).toFixed(digits);
   if (Number(abs) === 0) return `${(0).toFixed(digits)}%`;
   return `${value > 0 ? "+" : "−"}${abs}%`;
-}
-
-/** The stocksbrew mark. */
-export function Mark({ size = 36, color = C.ink }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 56 56" fill="none" style={{ display: "flex" }}>
-      <path d="M38 10C26.5 10 17.4 14.8 15.6 23.3C14.1 30.1 16.8 35.8 22.2 38.2" stroke={color} strokeWidth="7.5" strokeLinecap="round" />
-      <path d="M27.3 22.4C31.2 18.2 36.9 20.8 39 26.2C42.8 36.1 35.5 45.2 24.3 46C21 46.2 18 46 14.8 45.5" stroke={color} strokeWidth="7.5" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 /**
@@ -83,7 +75,7 @@ export function LogoTile({ ticker, src, size }: { ticker: string; src: string | 
         color: LOGO_FALLBACK_INK,
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: MONO,
+        fontWeight: 600,
         fontSize: Math.round(size * (letters.length > 1 ? 0.36 : 0.48)),
         flexShrink: 0,
       }}
@@ -116,15 +108,14 @@ export function MoverChip({
         alignItems: "center",
         gap: Math.round(size * 0.5),
         background: C.card,
-        border: `1.5px solid ${C.border}`,
-        borderRadius: 16,
+        borderRadius: 15,
         padding: `${Math.round(size * 0.36)}px ${Math.round(size * 0.7)}px ${Math.round(size * 0.36)}px ${Math.round(size * 0.4)}px`,
         flexShrink: 0,
       }}
     >
       {ticker ? <LogoTile ticker={ticker} src={logo} size={Math.round(size * 1.7)} /> : null}
-      <span style={{ fontFamily: ticker ? MONO : SANS, fontSize: size, color: C.ink, paddingLeft: ticker ? 0 : Math.round(size * 0.3) }}>{label}</span>
-      <span style={{ fontFamily: MONO, fontSize: size, color: toneColor(tone) }}>{display}</span>
+      <span style={{ fontSize: size, fontWeight: 500, lineHeight: 1.2, color: C.ink, paddingLeft: ticker ? 0 : Math.round(size * 0.3) }}>{label}</span>
+      <span style={{ fontSize: size, fontWeight: 500, lineHeight: 1.2, color: toneColor(tone) }}>{display}</span>
     </div>
   );
 }
@@ -160,7 +151,7 @@ export function LineChart({
 }) {
   const labelW = 150;
   const plotW = width - labelW;
-  const axisH = labels ? 30 : 0;
+  const axisH = labels ? 34 : 0;
   const plotH = height - axisH;
   const all = [...mine, ...(market ?? []), 0];
   const lo = Math.min(...all);
@@ -173,10 +164,10 @@ export function LineChart({
   const mineEnd = mine[mine.length - 1]!;
   const marketEnd = market ? market[market.length - 1]! : null;
   const mineColor = toneColor(toneOfPct(mineEnd)) === C.ink ? C.copper : toneColor(toneOfPct(mineEnd));
-  // End labels sit beside each line's last point, kept at least 56px apart (a label is about 47px tall) and inside the plot.
-  const GAP = 56;
+  // End labels sit beside each line's last point, kept at least 64px apart (a label is about 56px tall) and inside the plot.
+  const GAP = 64;
   const top = 18;
-  const bottom = plotH - 18;
+  const bottom = plotH - 34;
   let mineY = Math.max(top, Math.min(bottom, y(mineEnd)));
   let marketY = marketEnd !== null ? Math.max(top, Math.min(bottom, y(marketEnd))) : 0;
   if (marketEnd !== null && Math.abs(mineY - marketY) < GAP) {
@@ -207,13 +198,13 @@ export function LineChart({
         {market && marketEnd !== null ? <circle cx={x(market.length - 1, market.length)} cy={y(marketEnd)} r={5.5} fill={C.faint} /> : null}
       </svg>
       <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: plotW + 8, top: mineY - 17 }}>
-        <span style={{ fontFamily: MONO, fontSize: 25, color: mineColor, lineHeight: 1 }}>{signedPct(mineEnd)}</span>
-        <span style={{ fontSize: 16, color: C.muted, marginTop: 3 }}>{mineLabel}</span>
+        <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", color: mineColor, lineHeight: 1 }}>{signedPct(mineEnd)}</span>
+        <span style={{ fontSize: 20, lineHeight: 1.1, color: C.muted, marginTop: 3 }}>{mineLabel}</span>
       </div>
       {marketEnd !== null ? (
         <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: plotW + 8, top: marketY - 17 }}>
-          <span style={{ fontFamily: MONO, fontSize: 21, color: C.muted, lineHeight: 1 }}>{signedPct(marketEnd)}</span>
-          <span style={{ fontSize: 16, color: C.muted, marginTop: 3 }}>{"S&P 500"}</span>
+          <span style={{ fontSize: 26, fontWeight: 500, letterSpacing: "-0.02em", color: C.muted, lineHeight: 1 }}>{signedPct(marketEnd)}</span>
+          <span style={{ fontSize: 20, lineHeight: 1.1, color: C.muted, marginTop: 3 }}>{"S&P 500"}</span>
         </div>
       ) : null}
       {labels ? (
@@ -221,7 +212,7 @@ export function LineChart({
           {labels.map((label, index) => (
             <span
               key={index}
-              style={{ position: "absolute", left: x(index, labels.length) - 30, width: 60, top: 4, display: "flex", justifyContent: "center", fontFamily: MONO, fontSize: 16, color: C.faint }}
+              style={{ position: "absolute", left: x(index, labels.length) - 30, width: 60, top: 8, display: "flex", justifyContent: "center", fontSize: 20, lineHeight: 1.2, color: C.muted }}
             >
               {label}
             </span>

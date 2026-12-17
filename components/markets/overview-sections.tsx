@@ -41,7 +41,7 @@ export function MarketsMovedSection({ data, overview = buildMarketsOverview(data
   return (
     <div className="grid gap-x-8 gap-y-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:gap-x-12">
       <MarketReadings readings={overview.readings} asOf={data.as_of} />
-      <AssetClassCard title="Biggest moves" icon="movers" assets={movers} limit={7} note={moversTakeaway(movers, { figures: false })} emptyText="No moves to rank yet." />
+      <AssetClassCard title="Biggest moves" icon="movers" assets={movers} limit={7} note={moversTakeaway(movers, { figures: false })} emptyText="No moves to rank yet." moveFirst />
     </div>
   );
 }
@@ -67,6 +67,7 @@ export function StocksAndFundsSection({ data, sectors = true, label = true }: { 
           assets={themes}
           limit={5}
           note={listTakeaway(themes, "theme funds", themes.slice(0, 5))}
+          moveFirst
         />
       </div>
     </>

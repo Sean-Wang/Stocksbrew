@@ -1,9 +1,15 @@
 /**
  * The share cards, drawn with Satori (`next/server` ImageResponse) at
- * 1200x630 in the brew style: cream paper, espresso ink, one copper accent,
- * Instrument Sans for words and Geist Mono for numbers, tickers and labels.
- * Green and red only ever mean a gain or a loss. No coloured edges or strips:
+ * 1200x630: a Night ink canvas with the words on it, and the real data on
+ * white Studio plates (lib/og/frame.tsx). Geist throughout, copper and sage
+ * from our own mark. Green and red mean a gain or a loss, our call, or how the
+ * news leans, and one thing on a plate has the colour: beside our call or a
+ * stock's news, the price and its move are grey. No coloured edges or strips:
  * the owner does not want them on any card. Stocks show their logos.
+ *
+ * Timelines show these at 330 to 500 pixels wide, so each card has one thing
+ * that still reads there, and nothing that matters sits in the bottom 90px,
+ * where X prints the page title.
  *
  * Every card is a pure function of an `OgCard` spec built in `lib/og/data.ts`
  * from real data. A field the data cannot fill is null, and the card leaves
@@ -11,562 +17,476 @@
  *
  * Satori notes: every element with more than one child needs `display: flex`,
  * there are no CSS variables, and text is not clamped for us, so long text is
- * cut in `fit()` before it gets here.
+ * cut in `fit()` before it gets here. Inside an `<svg>` only plain elements
+ * work, no components or fragments.
  */
 
-import type * as React from "react";
-
+import { fit, headlineSize, ogTone, whole } from "@/lib/og/format";
+import {
+  Address,
+  BODY_H,
+  BODY_W,
+  Canvas,
+  EDGE,
+  Frame,
+  Lockup,
+  N,
+  PAD_X,
+  Plate,
+  Poster,
+  PriceLine,
+  Relief,
+  StockName,
+  WordChips,
+  blockH,
+  clipTo,
+  keep,
+  lineH,
+  nightTone,
+  oneLineSize,
+  runWidth,
+  saysDay,
+  sizeToFit,
+} from "@/lib/og/frame";
+import { C, LineChart, LogoTile, signedPct, toneColor } from "@/lib/og/pieces";
+import { textWidth } from "@/lib/og/text-width";
 import type {
-  OgListRow,
+  OgCall,
   OgCard,
   OgCheckupCard,
-  OgMapTile,
-  OgVerdict,
   OgCompareCard,
   OgHoldingsCard,
   OgLandingCard,
   OgLine,
   OgListCard,
+  OgListRow,
+  OgMapTile,
   OgQuote,
   OgQuoteCard,
   OgReadCard,
   OgRecordCard,
   OgStat,
-  OgStatBar,
   OgTextCard,
   OgTone,
+  OgVerdict,
 } from "@/lib/og/types";
-import { squarify } from "@/lib/portfolio-analysis/money-map";
 import { CALL_PLAIN } from "@/lib/plain-copy";
-import { C, LineChart, LogoTile, Mark, MoverChip } from "@/lib/og/pieces";
-import { OG_HEIGHT, OG_WIDTH } from "@/lib/og/url";
+import { squarify } from "@/lib/portfolio-analysis/money-map";
 
-export { C, Mark };
+export { fit };
 
-const SANS = "Instrument Sans";
-const MONO = "Geist Mono";
-const PAD_X = 64;
+/* ── pieces on a plate ──────────────────────────────────────────────────── */
 
-/* ── text helpers ───────────────────────────────────────────────────────── */
-
-/**
- * Cut text to `max` characters, preferring a whole sentence or clause so a
- * card never ends mid-thought: "A. B." keeps "A." when both do not fit, and
- * "A; B" keeps "A." Only when even the first clause is too long does it cut on
- * a word with an ellipsis.
- */
-export function fit(text: string | null | undefined, max: number): string {
-  const clean = (text ?? "").replace(/\s+/g, " ").trim();
-  if (clean.length <= max) return clean;
-  const head = clean.slice(0, max + 1);
-  // The last sentence end (". ", "! ", "? ") or clause break ("; ") inside the limit.
-  let best = -1;
-  for (const match of head.matchAll(/[.!?](?=\s)|;(?=\s)/g)) {
-    if (match.index !== undefined && match.index >= max * 0.45 && match.index < max) best = match.index;
-  }
-  if (best > 0) return `${clean.slice(0, best).replace(/[\s,;:]+$/, "")}.`;
-  const cut = clean.slice(0, max - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.–-]+$/, "")}…`;
-}
-
-/** A headline size that keeps long text inside the card. */
-export function headlineSize(text: string, steps: Array<[number, number]>, smallest: number): number {
-  for (const [maxChars, size] of steps) if (text.length <= maxChars) return size;
-  return smallest;
-}
-
-function toneColor(tone: OgTone | undefined): string {
-  return tone === "up" ? C.up : tone === "down" ? C.down : C.ink;
-}
-
-/* ── pieces ─────────────────────────────────────────────────────────────── */
-
-function ToneGlyph({ tone, size = 22 }: { tone: OgTone; size?: number }) {
+function ToneGlyph({ tone, size }: { tone: OgTone; size: number }) {
   if (tone === "flat") {
     return (
-      <div style={{ display: "flex", width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <div style={{ display: "flex", width: size, height: size, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
         <div style={{ display: "flex", width: size * 0.5, height: size * 0.5, borderRadius: 999, background: C.copper }} />
       </div>
     );
   }
-  const d = tone === "up" ? "M12 4 L21 19 L3 19 Z" : "M3 5 L21 5 L12 20 Z";
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" style={{ display: "flex", flexShrink: 0 }}>
-      <path d={d} fill={toneColor(tone)} />
+      <path d={tone === "up" ? "M12 4 L21 19 L3 19 Z" : "M3 5 L21 5 L12 20 Z"} fill={toneColor(tone)} />
     </svg>
   );
 }
 
-function Label({ children, color = C.copper, size = 20 }: { children: React.ReactNode; color?: string; size?: number }) {
-  return (
-    <span style={{ fontFamily: MONO, fontSize: size, letterSpacing: "0.08em", textTransform: "uppercase", color, fontWeight: 500 }}>
-      {children}
-    </span>
-  );
-}
-
-function Chip({ children, tone }: { children: React.ReactNode; tone?: OgTone }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        fontFamily: MONO,
-        fontSize: 22,
-        color: tone ? toneColor(tone) : C.ink,
-        background: C.card,
-        border: `1.5px solid ${C.border}`,
-        borderRadius: 8,
-        padding: "4px 12px",
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-const CALL_STYLE: Record<string, { bg: string; fg: string }> = {
+const CALL_STYLE: Record<OgCall, { bg: string; fg: string }> = {
   Add: { bg: C.upTint, fg: C.up },
   Trim: { bg: C.downTint, fg: C.down },
   Hold: { bg: C.copperTint, fg: C.copper },
 };
 
 /** Our call in the words people read (Buy more / Keep / Sell some), in its tone. */
-export function CallPill({ call, size = 26, prefix = "Our call" }: { call: string; size?: number; prefix?: string | null }) {
-  const style = CALL_STYLE[call] ?? CALL_STYLE.Hold;
-  const words = (CALL_PLAIN as Record<string, string>)[call] ?? call;
+function CallPill({ call, size }: { call: OgCall; size: number }) {
+  const style = CALL_STYLE[call];
   return (
     <div
       style={{
         display: "flex",
-        alignItems: "center",
-        gap: 10,
         background: style.bg,
         color: style.fg,
         borderRadius: 999,
-        padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.75)}px`,
-        fontFamily: SANS,
-        fontWeight: 700,
+        padding: `${Math.round(size * 0.26)}px ${Math.round(size * 0.7)}px`,
+        fontWeight: 600,
         fontSize: size,
+        lineHeight: 1.15,
         flexShrink: 0,
       }}
     >
-      {prefix ? <span style={{ fontWeight: 600, opacity: 0.8 }}>{prefix}</span> : null}
-      <span>{words}</span>
+      {CALL_PLAIN[call]}
     </div>
   );
 }
 
-function Logo({ ticker, logo, size }: { ticker: string; logo: string | null; size: number }) {
-  return <LogoTile ticker={ticker} src={logo} size={size} />;
+function statSize(list: OgStat[]): number {
+  const longest = Math.max(...list.map((stat) => stat.value.length));
+  return list.length > 3 ? (longest > 8 ? 36 : longest > 6 ? 44 : 54) : longest > 8 ? 48 : 64;
 }
 
-/** A plain line chart of closes, green when the window ended higher, red when lower. */
-export function Spark({ values, width, height, tone, benchmark }: { values: number[]; width: number; height: number; tone: OgTone; benchmark?: number[] | null }) {
-  const all = benchmark && benchmark.length > 1 ? [...values, ...benchmark] : values;
-  const min = Math.min(...all);
-  const max = Math.max(...all);
-  const span = max - min || 1;
-  const pad = 6;
-  const toPath = (series: number[]) =>
-    series
-      .map((value, index) => {
-        const x = pad + (index / Math.max(1, series.length - 1)) * (width - pad * 2);
-        const y = pad + (1 - (value - min) / span) * (height - pad * 2);
-        return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
-  const line = toPath(values);
-  const area = `${line} L${(width - pad).toFixed(1)},${height} L${pad},${height} Z`;
-  const color = tone === "down" ? C.down : tone === "up" ? C.up : C.ink;
-  const tint = tone === "down" ? C.downTint : tone === "up" ? C.upTint : C.well;
-  return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ display: "flex" }}>
-      <path d={area} fill={tint} />
-      {benchmark && benchmark.length > 1 ? <path d={toPath(benchmark)} stroke={C.faint} strokeWidth={3} fill="none" strokeDasharray="8 7" /> : null}
-      <path d={line} stroke={color} strokeWidth={4.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  );
+/** How tall `StatRow` draws. */
+function statRowH(stats: OgStat[]): number {
+  const list = stats.slice(0, 4);
+  return EDGE + 42 + lineH(23, 1.2) + 8 + lineH(statSize(list), 1.05) + (list.some((stat) => stat.sub) ? 8 + lineH(25, 1.2) : 0);
 }
 
-/* ── the frame every card shares ────────────────────────────────────────── */
-
-function Frame({ eyebrow, path, footnote, children }: { eyebrow: string | null; path: string; footnote: string | null; children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        width: OG_WIDTH,
-        height: OG_HEIGHT,
-        display: "flex",
-        flexDirection: "column",
-        background: C.page,
-        color: C.ink,
-        fontFamily: SANS,
-        position: "relative",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: `34px ${PAD_X}px 0` }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Mark size={34} />
-          <span style={{ fontSize: 29, fontWeight: 600, letterSpacing: "-0.02em" }}>stocksbrew</span>
-        </div>
-        {eyebrow ? <span style={{ fontSize: 23, color: C.muted }}>{fit(eyebrow, 40)}</span> : null}
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, padding: `0 ${PAD_X}px` }}>{children}</div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          margin: `0 ${PAD_X}px`,
-          padding: "18px 0 34px",
-          borderTop: `1.5px solid ${C.border}`,
-          gap: 24,
-        }}
-      >
-        <span style={{ fontFamily: MONO, fontSize: 20, color: C.ink, flexShrink: 0 }}>{`stocksbrew.online${path === "/" ? "" : path}`}</span>
-        {footnote ? (
-          <span style={{ fontFamily: MONO, fontSize: 18, color: C.muted, textAlign: "right" }}>
-            {fit(footnote, Math.max(24, Math.floor((OG_WIDTH - PAD_X * 2 - 24 - (17 + path.length) * 12.1) / 10.9)))}
-          </span>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function Lines({ lines, size = 28, max = 2, chars = 95 }: { lines: OgLine[]; size?: number; max?: number; chars?: number }) {
-  if (lines.length === 0) return null;
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {lines.slice(0, max).map((line, index) => (
-        <div key={index} style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
-          <div style={{ display: "flex", marginTop: Math.round(size * 0.22) }}>
-            <ToneGlyph tone={line.tone} size={Math.round(size * 0.8)} />
-          </div>
-          <span style={{ fontSize: size, lineHeight: 1.3, color: C.ink, flexShrink: 1 }}>{fit(line.text, chars)}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
+/** Up to four figures, each on its own plate. */
 function StatRow({ stats }: { stats: OgStat[] }) {
-  if (stats.length === 0) return null;
+  const list = stats.slice(0, 4);
+  const gap = 18;
+  const width = Math.floor((BODY_W - gap * (list.length - 1)) / Math.max(1, list.length));
+  const size = statSize(list);
   return (
-    <div style={{ display: "flex", gap: 14 }}>
-      {stats.slice(0, 4).map((stat, index) => (
-        <div
-          key={index}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            flex: 1,
-            background: C.card,
-            border: `1.5px solid ${C.border}`,
-            borderRadius: 14,
-            padding: "14px 18px",
-            gap: 4,
-          }}
-        >
-          <Label size={17} color={C.muted}>
-            {stat.label}
-          </Label>
-          <span style={{ fontFamily: MONO, fontSize: 34, color: toneColor(stat.tone), letterSpacing: "-0.02em" }}>{stat.value}</span>
-          {stat.sub ? <span style={{ fontFamily: MONO, fontSize: 19, color: stat.subTone ? toneColor(stat.subTone) : C.muted }}>{stat.sub}</span> : null}
-        </div>
+    <div style={{ display: "flex", gap }}>
+      {list.map((stat, index) => (
+        <Plate key={index} width={width} padding="20px 24px 22px" gap={8} radius={22}>
+          <span style={{ fontSize: 23, lineHeight: 1.2, color: C.muted }}>{fit(stat.label, list.length > 3 ? 18 : 26)}</span>
+          <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.045em", color: toneColor(stat.tone) }}>{stat.value}</span>
+          {stat.sub ? <span style={{ fontSize: 25, fontWeight: 500, lineHeight: 1.2, color: stat.subTone ? toneColor(stat.subTone) : C.muted }}>{stat.sub}</span> : null}
+        </Plate>
       ))}
     </div>
   );
-}
-
-/* ── cards ──────────────────────────────────────────────────────────────── */
-
-/** "S&P 500" never breaks across lines. */
-function keep(text: string): string {
-  return text.replace(/S&P 500/g, "S&P\u00a0500");
 }
 
 /**
- * A read with a big number: the number, its label and the headline on the left; the curve (or the read's first
- * line) on the right; the stocks as logo chips underneath. Same layout as the portfolio share cards.
+ * Whether the headline already gives this stock's move and its day: "NVDA rose 3.2% on Dec 16, …" beside "+3.2%"
+ * "on Dec 16" (lib/stock-insights.ts writes it, in whole numbers from 10% up).
  */
-function PosterRead({ card }: { card: OgReadCard }) {
-  const figure = card.figure!;
-  const chips = (card.chips ?? []).slice(0, 6);
-  const curve = card.curve && card.curve.mine.length > 1 ? card.curve : null;
-  const leftW = curve ? 440 : OG_WIDTH - PAD_X * 2;
-  const panelW = OG_WIDTH - PAD_X * 2 - leftW - 40;
-  const bodyH = chips.length > 0 ? 318 : 400;
-  const valueSize = figure.value.length > 7 ? 92 : figure.value.length > 5 ? 108 : 124;
-  const headline = keep(fit(card.headline, curve ? 130 : 150));
-  const size = curve ? headlineSize(headline, [[44, 38], [64, 33], [90, 29], [110, 26]], 24) : headlineSize(headline, [[60, 46], [100, 40]], 34);
+function headlineSaysMove(headline: string | null, symbol: string, quote: OgQuote): boolean {
+  if (!headline || quote.dayPct === null || !headline.startsWith(`${symbol} `)) return false;
+  const day = quote.changeLabel?.replace(/^on /, "").replace(/, \d{4}$/, "");
+  if (!day || !saysDay(headline, day)) return false;
+  const said = /^(?:(rose|fell) (\d+(?:\.\d+)?)%|was flat\b)/.exec(headline.slice(symbol.length + 1));
+  if (!said) return false;
+  const abs = Math.abs(quote.dayPct);
+  if (!said[1]) return abs < 0.05;
+  return (said[1] === "rose") === quote.dayPct > 0 && (said[2] === abs.toFixed(1) || said[2] === abs.toFixed(0));
+}
+
+/**
+ * The quote's price, move and closes, under whatever the plate says first. `room` is the height left for all of it.
+ * `quiet` is for a plate our call leads: the price steps down and the rest goes grey. Without a call the day's move has
+ * the colour and the line stays grey, so a green day never sits on a red year; the line is coloured only with no move above it.
+ */
+function QuoteBody({ quote, width, room, quiet, said }: { quote: OgQuote; width: number; room: number; quiet: boolean; said: string | null }) {
+  const tone = ogTone(quote.dayPct);
+  const spark = quote.spark && quote.spark.length > 1 ? quote.spark : null;
+  const sparkTone: OgTone = quote.sparkPct === null ? "flat" : ogTone(quote.sparkPct);
+  const sparkQuiet = quiet || !!quote.change;
+  const levelSize = quote.level ? oneLineSize(quote.level, width, quiet ? 50 : 58, 32, { tracking: -0.045 }) : 0;
+  const used = lineH(levelSize, 1) + (quote.change ? 8 + 34 : 0);
+  const chartH = Math.floor(room - used - 14 - 34);
   return (
-    <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 22 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 40, height: bodyH }}>
-          <div style={{ display: "flex", flexDirection: "column", width: leftW, gap: 14 }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontSize: valueSize, fontWeight: 700, lineHeight: 1, letterSpacing: "-0.045em", color: toneColor(figure.tone) }}>{figure.value}</span>
-              <span style={{ fontSize: 24, color: C.muted, lineHeight: 1.25, marginTop: 10 }}>{keep(fit(figure.label, 110))}</span>
-            </div>
-            <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.18, letterSpacing: "-0.015em" }}>{headline}</span>
-            {!curve && card.lines[0] && chips.length === 0 ? <Lines lines={card.lines} max={1} size={24} chars={110} /> : null}
-          </div>
-          {curve ? (
-            <div style={{ display: "flex", flexDirection: "column", width: panelW, height: bodyH, background: C.card, border: `1.5px solid ${C.border}`, borderRadius: 24, padding: "22px 26px 14px", gap: 12 }}>
-              <span style={{ fontSize: 21, color: C.muted }}>{fit(curve.title, 48)}</span>
-              <LineChart mine={curve.mine} market={curve.market} labels={curve.labels} width={panelW - 52} height={bodyH - 22 - 14 - 21 - 12 - 4} mineLabel={curve.mineLabel} />
-            </div>
-          ) : null}
+    <div style={{ display: "flex", flexDirection: "column", width }}>
+      {quote.level ? <span style={{ fontSize: levelSize, fontWeight: 600, letterSpacing: "-0.045em", lineHeight: 1 }}>{quote.level}</span> : null}
+      {quote.change ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 9, marginTop: 8, height: 34 }}>
+          {quiet ? null : <ToneGlyph tone={tone} size={22} />}
+          <span style={{ fontSize: quiet ? 24 : 29, fontWeight: quiet ? 500 : 600, letterSpacing: "-0.02em", lineHeight: 1.15, color: quiet ? C.muted : toneColor(tone) }}>{quote.change}</span>
+          {quote.changeLabel ? <span style={{ fontSize: 24, lineHeight: 1.15, color: C.muted }}>{quote.changeLabel}</span> : null}
         </div>
-        {chips.length > 0 ? (
-          <div style={{ display: "flex", gap: 12 }}>
-            {chips.map((chip, index) => (
-              <MoverChip key={index} ticker={chip.ticker} label={chip.ticker} display={chip.display} tone={chip.tone} logo={chip.logo} size={chips.length > 5 ? 19 : 21} />
-            ))}
-          </div>
-        ) : null}
+      ) : null}
+      {spark && chartH >= 60 ? (
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 14 }}>
+          <PriceLine values={spark} width={width} height={chartH} tone={sparkTone} quiet={sparkQuiet} />
+          <SparkCaption quote={quote} tone={sparkTone} quiet={sparkQuiet} said={said} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * What stretch the line covers and how far the price came over it. "3 months to Dec 16" is "3 months" when `said`, the
+ * text that dates the price, already gives that day.
+ */
+function SparkCaption({ quote, tone, quiet, said }: { quote: OgQuote; tone: OgTone; quiet: boolean; said: string | null }) {
+  const span = /^(\d+ months?) to (.+)$/.exec(quote.sparkLabel ?? "");
+  const label = span && saysDay(said, span[2]!) ? span[1]! : (quote.sparkLabel ?? "");
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", height: 34 }}>
+      <span style={{ fontSize: 22, lineHeight: 1.15, color: C.muted }}>{label}</span>
+      <span style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.15, color: quiet ? C.muted : toneColor(tone) }}>{quote.sparkPct === null ? "" : signedPct(quote.sparkPct)}</span>
+    </div>
+  );
+}
+
+/* ── the home card ──────────────────────────────────────────────────────── */
+
+/** One real stock on a lit plate: our call in the biggest type and the only colour; the quote and three months of closes in grey. */
+function Specimen({ row, width, height }: { row: NonNullable<OgLandingCard["row"]>; width: number; height: number }) {
+  const { quote } = row;
+  const inner = width - 64;
+  const spark = quote.spark && quote.spark.length > 1 ? quote.spark : null;
+  const nameSize = row.ticker.length > 4 ? 36 : 44;
+  // What the logo and the ticker leave for the price and its move.
+  const quoteW = inner - Math.round(nameSize * 1.94) - runWidth(row.ticker, nameSize, { tracking: -0.035 }) - 16;
+  const move = [quote.change, quote.changeLabel].filter(Boolean).join(" ");
+  const callTop = 26;
+  const callH = Math.ceil(lineH(25, 1.15) + lineH(86, 1));
+  // The plate without its line: its edge and padding, the name row and the call.
+  const base = EDGE + 48 + 72 + callTop + callH;
+  return (
+    <Plate width={width} height={spark ? height : base + 8} padding="28px 32px 20px" radius={34} shadow>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 72 }}>
+        <StockName ticker={row.ticker} logo={row.logo} size={nameSize} />
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+          {quote.level ? (
+            <span style={{ fontSize: oneLineSize(quote.level, quoteW, 30, 20, { tracking: -0.035 }), fontWeight: 500, letterSpacing: "-0.035em", lineHeight: 1.05, whiteSpace: "nowrap" }}>{quote.level}</span>
+          ) : null}
+          {move ? <span style={{ fontSize: oneLineSize(move, quoteW, 21, 15, { bold: false }), lineHeight: 1.2, whiteSpace: "nowrap", color: C.muted }}>{move}</span> : null}
+        </div>
       </div>
-    </Frame>
+      <div style={{ display: "flex", flexDirection: "column", marginTop: callTop }}>
+        <span style={{ fontSize: 25, lineHeight: 1.15, color: C.muted }}>Our call</span>
+        <span style={{ fontSize: 86, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 1, color: CALL_STYLE[row.call].fg }}>{CALL_PLAIN[row.call]}</span>
+      </div>
+      {spark ? (
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
+          <PriceLine values={spark} width={inner} height={height - base - 12 - 34} tone="flat" quiet />
+          <SparkCaption quote={quote} tone="flat" quiet said={quote.changeLabel} />
+        </div>
+      ) : null}
+    </Plate>
+  );
+}
+
+/**
+ * The home card. Left, the question everyone who owns a stock has; right, the answer for one real stock today, on a
+ * plate lying over our mark. With no stock to show, the mark is the picture.
+ */
+function LandingCard({ card }: { card: OgLandingCard }) {
+  const width = 440;
+  const height = 452;
+  return (
+    <Canvas>
+      {card.row ? <Relief x={474} y={-134} scale={17} tone="colour" /> : <Relief x={512} y={-68} scale={13.6} tone="colour" />}
+      <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: PAD_X, top: 46 }}>
+        {/* 46 + 70 + 24 + three lines of 111 + 20 + 39: the line under the question ends at 532, above SAFE_BOTTOM. */}
+        <Lockup size={60} />
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
+          {card.lines.map((line) => (
+            <span key={line} style={{ fontSize: 110, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 0.93, whiteSpace: "nowrap" }}>
+              {line}
+            </span>
+          ))}
+        </div>
+        <span style={{ fontSize: 30, lineHeight: 1.2, letterSpacing: "-0.01em", color: N.muted, marginTop: 20, whiteSpace: "nowrap" }}>{card.sub}</span>
+      </div>
+      {card.row ? (
+        <div style={{ display: "flex", alignItems: "center", position: "absolute", left: 672, top: 80, height }}>
+          <Specimen row={card.row} width={width} height={height} />
+        </div>
+      ) : null}
+      <Address path="/" />
+    </Canvas>
+  );
+}
+
+/* ── reads ──────────────────────────────────────────────────────────────── */
+
+const LINE_SIZE = 27;
+const LINE_W = BODY_W - 60 - 38;
+
+/** How tall `LinesPlate` draws. */
+function linesPlateH(lines: OgLine[]): number {
+  return EDGE + 48 + 16 * (lines.length - 1) + lines.reduce((sum, line) => sum + blockH(keep(fit(line.text, 130)), LINE_SIZE, { width: LINE_W, lineHeight: 1.28, bold: false }), 0);
+}
+
+/** The read's supporting sentences on one plate. */
+function LinesPlate({ lines }: { lines: OgLine[] }) {
+  return (
+    <Plate width={BODY_W} padding="24px 30px" gap={16}>
+      {lines.map((line, index) => (
+        <div key={index} style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
+          <div style={{ display: "flex", marginTop: 6 }}>
+            <ToneGlyph tone={line.tone} size={22} />
+          </div>
+          <span style={{ fontSize: LINE_SIZE, lineHeight: 1.28, width: LINE_W }}>{keep(fit(line.text, 130))}</span>
+        </div>
+      ))}
+    </Plate>
   );
 }
 
 function ReadCard({ card }: { card: OgReadCard }) {
-  if (card.figure) return <PosterRead card={card} />;
-  // 140 characters still fit at the smallest size with two lines under them (lib/og/tool-cards.ts OG_HEADLINE_MAX).
-  const headline = fit(card.headline, 140);
-  const size = headlineSize(headline, [[48, 70], [80, 62], [100, 56], [120, 50]], 46);
-  const lineCount = card.stats && card.stats.length > 0 ? 1 : 2;
+  if (card.figure) {
+    const curve = card.curve && card.curve.mine.length > 1 ? card.curve : null;
+    const chips = (card.chips ?? []).map((chip) => ({ ...chip, label: chip.ticker }));
+    return (
+      <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
+        <Poster
+          figure={card.figure}
+          headline={card.headline}
+          note={!curve && chips.length === 0 && card.lines[0] ? fit(card.lines[0].text, 120) : null}
+          chips={chips}
+          panel={
+            curve
+              ? (width, height) => (
+                  <Plate width={width} height={height} padding="22px 28px 14px" gap={12}>
+                    <span style={{ fontSize: 23, lineHeight: 1.2, color: C.muted }}>{keep(fit(curve.title, 46))}</span>
+                    <LineChart mine={curve.mine} market={curve.market} labels={curve.labels} width={width - 56} height={height - EDGE - 36 - 30 - 12} mineLabel={curve.mineLabel} />
+                  </Plate>
+                )
+              : null
+          }
+        />
+      </Frame>
+    );
+  }
+  // 140 characters still fit at the smallest size with a line under them (lib/og/format.ts OG_HEADLINE_MAX).
+  const headline = keep(fit(card.headline, 140));
+  const stats = card.stats ?? [];
+  const lines = stats.length > 0 ? [] : card.lines.slice(0, headline.length > 100 ? 1 : 2);
+  const alone = stats.length === 0 && lines.length === 0;
+  // Only a headline: the words take the left, and the mark is the picture, as on the word cards.
+  if (alone) {
+    return (
+      <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote} art>
+        <div style={{ display: "flex", width: 630 }}>
+          <span style={{ fontSize: headlineSize(headline, [[24, 80], [40, 70], [58, 62], [80, 56], [110, 50]], 46), fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.045em" }}>{headline}</span>
+        </div>
+      </Frame>
+    );
+  }
+  const step = headlineSize(headline, [[48, 78], [80, 60], [100, 54], [120, 52]], 48);
+  const room = BODY_H - (lines.length > 0 ? 28 + linesPlateH(lines) : 0) - (stats.length > 0 ? 28 + statRowH(stats) : 0);
+  const size = sizeToFit(headline, step, 34, { width: BODY_W, lineHeight: 1.05, tracking: -0.042, room });
   return (
     <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flexGrow: 1, gap: 30, paddingBottom: 8 }}>
-        <span style={{ fontSize: size, fontWeight: 700, lineHeight: 1.06, letterSpacing: "-0.03em" }}>{headline}</span>
-        <Lines lines={card.lines} max={lineCount} size={29} chars={130} />
-        {card.stats && card.stats.length > 0 ? <StatRow stats={card.stats} /> : null}
+      <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.042em" }}>{headline}</span>
+        {lines.length > 0 ? <LinesPlate lines={lines} /> : null}
+        {stats.length > 0 ? <StatRow stats={stats} /> : null}
       </div>
     </Frame>
   );
 }
 
-function QuotePanel({ quote, width }: { quote: OgQuote; width: number }) {
-  const tone: OgTone = quote.dayPct == null ? "flat" : quote.dayPct > 0 ? "up" : quote.dayPct < 0 ? "down" : "flat";
-  const sparkTone: OgTone = quote.sparkPct == null ? "flat" : quote.sparkPct >= 0 ? "up" : "down";
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        width,
-        background: C.card,
-        border: `1.5px solid ${C.border}`,
-        borderRadius: 20,
-        padding: "24px 26px 20px",
-        gap: 6,
-      }}
-    >
-      {quote.level ? (
-        <span style={{ fontFamily: MONO, fontSize: quote.level.length > 9 ? 48 : 58, letterSpacing: "-0.03em", lineHeight: 1.05 }}>{quote.level}</span>
-      ) : null}
-      {quote.change ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <ToneGlyph tone={tone} size={24} />
-          <span style={{ fontFamily: MONO, fontSize: 32, color: toneColor(tone) }}>{quote.change}</span>
-          {quote.changeLabel ? <span style={{ fontSize: 24, color: C.muted }}>{quote.changeLabel}</span> : null}
-        </div>
-      ) : null}
-      {quote.spark && quote.spark.length > 1 ? (
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 14, gap: 8 }}>
-          <Spark values={quote.spark} width={width - 52} height={quote.level ? 128 : 190} tone={sparkTone} />
-          {quote.sparkLabel ? (
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <Label size={16} color={C.muted}>
-                {quote.sparkLabel}
-              </Label>
-              {quote.sparkPct != null ? (
-                <span style={{ fontFamily: MONO, fontSize: 18, color: toneColor(sparkTone) }}>{signed(quote.sparkPct)}</span>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function signed(value: number, digits = 1): string {
-  const abs = Math.abs(value).toFixed(digits);
-  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${abs}%`;
-}
+/* ── a stock or a market asset ──────────────────────────────────────────── */
 
 function QuoteCard({ card }: { card: OgQuoteCard }) {
-  const headline = card.headline ? fit(card.headline, 105) : null;
-  const size = headline ? headlineSize(headline, [[50, 52], [80, 46]], 42) : 0;
-  const hasPanel = Boolean(card.quote.level || (card.quote.spark && card.quote.spark.length > 1));
+  const headline = card.headline ? keep(fit(card.headline, 105)) : null;
+  const hasPlate = Boolean(card.quote.level || (card.quote.spark && card.quote.spark.length > 1));
+  const plateW = 448;
+  const leftW = hasPlate ? BODY_W - plateW - 48 : BODY_W;
+  // The reason only where it leaves the headline room: two lines, whole, or not at all.
+  const note = card.note && (!headline || headline.length <= 80) ? whole(card.note, headline ? 90 : 130) : null;
+  const callH = card.call ? Math.ceil(lineH(25, 1) + 4 + lineH(74, 1)) + 20 : 0;
+  const nameW = leftW - (card.showLogo ? 122 : 0);
+  const symbolSize = oneLineSize(card.symbol, nameW, card.symbol.length > 6 ? 62 : 86, 40, { tracking: -0.05 });
+  const name = card.name ? clipTo(fit(card.name, 32), 27, nameW, { bold: false }) : null;
+  const idH = Math.max(card.showLogo ? 100 : 0, lineH(symbolSize, 0.95) + (name ? 6 + lineH(27, 1.15) : 0));
+  const room =
+    BODY_H -
+    idH -
+    24 -
+    (note ? 24 + blockH(keep(note), 26, { width: leftW, lineHeight: 1.28, bold: false }) : 0) -
+    (card.call && !hasPlate ? 24 + 20 + lineH(38, 1.15) : 0);
+  const size = headline ? sizeToFit(headline, headlineSize(headline, [[50, 50], [80, 43]], 38), 26, { width: leftW, lineHeight: 1.12, tracking: -0.032, room }) : 0;
+  // A move the headline already gives is not repeated on the plate; the price, the line and its three months stay.
+  const quote = headlineSaysMove(headline, card.symbol, card.quote) ? { ...card.quote, change: null, changeLabel: null } : card.quote;
   return (
     <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", flexGrow: 1, alignItems: "center", gap: 44, paddingBottom: 6 }}>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 22 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-            {card.showLogo ? <Logo ticker={card.symbol} logo={card.logo} size={80} /> : null}
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontSize: card.symbol.length > 6 ? 54 : 66, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1 }}>{card.symbol}</span>
-              {card.name ? <span style={{ fontSize: 27, color: C.muted, marginTop: 6 }}>{fit(card.name, 34)}</span> : null}
+      <div style={{ display: "flex", alignItems: "center", gap: 48, height: BODY_H }}>
+        <div style={{ display: "flex", flexDirection: "column", width: leftW, flexShrink: 0, gap: 24 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
+            {card.showLogo ? <LogoTile ticker={card.symbol} src={card.logo} size={100} /> : null}
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <span style={{ fontSize: symbolSize, fontWeight: 600, letterSpacing: "-0.05em", lineHeight: 0.95 }}>{card.symbol}</span>
+              {name ? <span style={{ fontSize: 27, lineHeight: 1.15, color: N.muted }}>{name}</span> : null}
             </div>
           </div>
-          {headline ? <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.12, letterSpacing: "-0.02em" }}>{headline}</span> : null}
-          {card.call || card.note ? (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12 }}>
-              {card.call ? <CallPill call={card.call} size={30} /> : null}
-              {card.note ? <span style={{ fontSize: 24, color: C.muted, lineHeight: 1.3 }}>{fit(card.note, 100)}</span> : null}
+          {headline ? <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.12, letterSpacing: "-0.032em" }}>{headline}</span> : null}
+          {note ? <span style={{ fontSize: 26, color: N.muted, lineHeight: 1.28 }}>{keep(note)}</span> : null}
+          {card.call && !hasPlate ? (
+            <div style={{ display: "flex" }}>
+              <CallPill call={card.call} size={38} />
             </div>
           ) : null}
         </div>
-        {hasPanel ? <QuotePanel quote={card.quote} width={400} /> : null}
+        {hasPlate ? (
+          <Plate width={plateW} height={BODY_H} padding="26px 32px 20px" radius={30}>
+            {card.call ? (
+              <div style={{ display: "flex", flexDirection: "column", height: callH }}>
+                <span style={{ fontSize: 25, lineHeight: 1, color: C.muted }}>Our call</span>
+                <span style={{ fontSize: 74, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 1, marginTop: 4, color: CALL_STYLE[card.call].fg }}>{CALL_PLAIN[card.call]}</span>
+              </div>
+            ) : null}
+            <QuoteBody quote={quote} width={plateW - 64} room={BODY_H - EDGE - 46 - callH} quiet={card.call !== null} said={card.footnote} />
+          </Plate>
+        ) : null}
       </div>
     </Frame>
   );
 }
 
-function LandingCard({ card }: { card: OgLandingCard }) {
-  const row = card.row;
-  const tone: OgTone = row?.dayPct == null ? "flat" : row.dayPct > 0 ? "up" : row.dayPct < 0 ? "down" : "flat";
-  return (
-    <Frame eyebrow={card.eyebrow} path="/" footnote={card.footnote}>
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 30, paddingBottom: 6 }}>
-        <span style={{ fontSize: row ? 68 : 80, fontWeight: 700, lineHeight: 1.02, letterSpacing: "-0.035em", maxWidth: 1000 }}>{card.headline}</span>
-        {row ? (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 22,
-              background: C.card,
-              border: `1.5px solid ${C.border}`,
-              borderRadius: 20,
-              padding: "20px 24px",
-            }}
-          >
-            <Logo ticker={row.ticker} logo={row.logo} size={64} />
-            <div style={{ display: "flex", flexDirection: "column", width: 200, flexShrink: 0 }}>
-              <span style={{ fontFamily: MONO, fontSize: 34, lineHeight: 1.1 }}>{row.ticker}</span>
-              {row.price ? (
-                <div style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
-                  <span style={{ fontFamily: MONO, fontSize: 22, color: C.muted }}>{row.price}</span>
-                  {row.dayPct != null ? <span style={{ fontFamily: MONO, fontSize: 22, color: toneColor(tone) }}>{signed(row.dayPct)}</span> : null}
-                </div>
-              ) : null}
-            </div>
-            <span style={{ fontSize: 24, lineHeight: 1.28, color: C.ink, flex: 1 }}>{fit(row.reason, 140)}</span>
-            {row.call ? <CallPill call={row.call} size={24} prefix={null} /> : null}
-          </div>
-        ) : (
-          <span style={{ fontSize: 32, color: C.muted, lineHeight: 1.3, maxWidth: 980 }}>{card.sub}</span>
-        )}
-      </div>
-    </Frame>
-  );
-}
-
-/**
- * One stock's bar for a figure, on the scale it shares with the other stocks on the card: green or red by sign for
- * returns and growth (from the zero line, drawn when losses and gains share the track), copper for P/E. The better
- * value is drawn solid, the rest faded.
- */
-function StatBar({ bar }: { bar: OgStatBar }) {
-  const negative = bar.signed && bar.start < bar.zero;
-  const color = bar.signed ? (negative ? C.down : C.up) : C.copper;
-  const width = Math.max(0, bar.end - bar.start);
-  return (
-    <div style={{ display: "flex", position: "relative", width: "100%", height: 8, borderRadius: 4, background: C.well }}>
-      <div
-        style={{
-          display: "flex",
-          position: "absolute",
-          top: 0,
-          left: `${(bar.start * 100).toFixed(2)}%`,
-          width: `${(width * 100).toFixed(2)}%`,
-          height: 8,
-          borderRadius: 4,
-          background: color,
-          opacity: bar.best ? 1 : 0.4,
-        }}
-      />
-      {bar.signed && bar.zero > 0 && bar.zero < 1 ? (
-        <div style={{ display: "flex", position: "absolute", top: -3, left: `${(bar.zero * 100).toFixed(2)}%`, width: 2, height: 14, background: C.muted }} />
-      ) : null}
-    </div>
-  );
-}
+/* ── compare ────────────────────────────────────────────────────────────── */
 
 /** Shorter figure names for three or four columns, so a name and its value share one line. */
 const NARROW_LABELS: Record<string, string> = { "Forward P/E": "Fwd P/E", "Revenue growth": "Sales growth" };
 
+/** Stocks side by side, a plate each. The best value of each figure sits on a tint, with no bars (owner, Dec 3). */
 function CompareCard({ card }: { card: OgCompareCard }) {
   const cols = card.columns.slice(0, 4);
-  const headline = card.headline ? fit(card.headline, 95) : cols.map((col) => col.ticker).join(" vs ");
-  const size = headlineSize(headline, [[30, 60], [60, 48]], 40);
+  const headline = keep(card.headline ? fit(card.headline, 95) : cols.map((col) => col.ticker).join(" vs "));
   const narrow = cols.length > 2;
+  // One colour per plate: with our call on it, the move and the figures stay plain.
+  const called = cols.some((col) => col.call);
+  const gap = 18;
+  const width = Math.floor((BODY_W - gap * (cols.length - 1)) / Math.max(1, cols.length));
+  const rowGap = narrow ? 12 : 14;
+  // The price, its move and its own day take a second line when one column is too narrow for them.
+  const priceLines = cols.some((col) => {
+    if (!col.price) return false;
+    const used =
+      runWidth(col.price, narrow ? 32 : 44, { tracking: -0.04 }) +
+      (col.dayPct != null ? 10 + runWidth(signedPct(col.dayPct), narrow ? 22 : 28) : 0) +
+      (col.priceDay ? 10 + runWidth(col.priceDay, narrow ? 19 : 22, { bold: false }) : 0);
+    return used > width - (narrow ? 40 : 52);
+  })
+    ? 2
+    : 1;
+  const plateH = EDGE + (narrow ? 36 + 68 : 40 + 64) + rowGap * 2 + priceLines * lineH(narrow ? 32 : 44, 1.1) + 10 + 35 * 3;
+  const size = sizeToFit(headline, headlineSize(headline, [[30, 72], [60, 46]], 43), 30, { width: BODY_W, lineHeight: 1.06, tracking: -0.04, room: BODY_H - 24 - plateH });
   return (
     <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 26, paddingBottom: 6 }}>
-        <span style={{ fontSize: size, fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.03em" }}>{headline}</span>
-        <div style={{ display: "flex", gap: 18 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.06, letterSpacing: "-0.04em" }}>{headline}</span>
+        <div style={{ display: "flex", gap }}>
           {cols.map((col) => {
-            const tone: OgTone = col.dayPct == null ? "flat" : col.dayPct > 0 ? "up" : col.dayPct < 0 ? "down" : "flat";
+            const call = col.call ? <CallPill call={col.call} size={narrow ? 19 : 26} /> : null;
             return (
-              <div
-                key={col.ticker}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  flex: 1,
-                  flexBasis: 0,
-                  minWidth: 0,
-                  background: C.card,
-                  border: `1.5px solid ${C.border}`,
-                  borderRadius: 18,
-                  padding: narrow ? "18px 20px" : "20px 22px",
-                  gap: narrow ? 10 : 12,
-                }}
-              >
-                {narrow ? (
-                  // Three or four columns are too narrow for the name beside the call: the call sits under the ticker.
-                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <Logo ticker={col.ticker} logo={col.logo} size={48} />
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
-                      <span style={{ fontFamily: MONO, fontSize: 28, lineHeight: 1.05 }}>{col.ticker}</span>
-                      {col.call ? <CallPill call={col.call} size={16} prefix={null} /> : null}
-                    </div>
+              <Plate key={col.ticker} width={width} padding={narrow ? "18px 20px" : "20px 26px"} gap={rowGap} radius={24}>
+                <div style={{ display: "flex", alignItems: "center", gap: narrow ? 12 : 16, height: narrow ? 68 : 64 }}>
+                  <LogoTile ticker={col.ticker} src={col.logo} size={narrow ? 54 : 64} />
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5, flexGrow: 1 }}>
+                    <span style={{ fontSize: narrow ? 30 : 42, fontWeight: 600, letterSpacing: "-0.04em", lineHeight: 1 }}>{col.ticker}</span>
+                    {narrow ? call : null}
+                    {!narrow && col.name ? <span style={{ fontSize: 20, lineHeight: 1.1, color: C.muted }}>{fit(col.name, 20)}</span> : null}
                   </div>
-                ) : (
-                  <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                    <Logo ticker={col.ticker} logo={col.logo} size={58} />
-                    <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-                      <span style={{ fontFamily: MONO, fontSize: 36, lineHeight: 1.05 }}>{col.ticker}</span>
-                      {col.name ? <span style={{ fontSize: 19, color: C.muted }}>{fit(col.name, 28)}</span> : null}
-                    </div>
-                    {col.call ? <CallPill call={col.call} size={21} prefix={null} /> : null}
-                  </div>
-                )}
-                <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: 12 }}>
-                  {col.price ? <span style={{ fontFamily: MONO, fontSize: narrow ? 30 : 36 }}>{col.price}</span> : null}
-                  {col.dayPct != null ? <span style={{ fontFamily: MONO, fontSize: narrow ? 20 : 24, color: toneColor(tone) }}>{signed(col.dayPct)}</span> : null}
-                  {col.priceDay ? <span style={{ fontSize: narrow ? 17 : 20, color: C.muted }}>{col.priceDay}</span> : null}
+                  {narrow ? null : call}
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {col.price ? (
+                  <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: 10 }}>
+                    <span style={{ fontSize: narrow ? 32 : 44, fontWeight: 600, letterSpacing: "-0.04em", lineHeight: 1.1 }}>{col.price}</span>
+                    {col.dayPct != null ? <span style={{ fontSize: narrow ? 22 : 28, fontWeight: 600, lineHeight: 1.1, color: called ? C.muted : toneColor(ogTone(col.dayPct)) }}>{signedPct(col.dayPct)}</span> : null}
+                    {col.priceDay ? <span style={{ fontSize: narrow ? 19 : 22, lineHeight: 1.1, color: C.muted }}>{col.priceDay}</span> : null}
+                  </div>
+                ) : null}
+                <div style={{ display: "flex", flexDirection: "column", borderTop: `1.5px solid ${C.border}`, paddingTop: 8 }}>
                   {col.stats.slice(0, 3).map((stat) => (
-                    <div key={stat.label} style={{ display: "flex", flexDirection: "column", gap: 5, borderTop: `1px solid ${C.border}`, paddingTop: 6 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ fontSize: narrow ? 17 : 19, color: C.muted }}>{narrow ? (NARROW_LABELS[stat.label] ?? stat.label) : stat.label}</span>
-                        <span style={{ fontFamily: MONO, fontSize: narrow ? 18 : 20, fontWeight: stat.bar?.best ? 700 : 400, color: toneColor(stat.tone) }}>{stat.value}</span>
+                    <div key={stat.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 35 }}>
+                      <span style={{ fontSize: narrow ? 19 : 23, color: C.muted }}>{narrow ? (NARROW_LABELS[stat.label] ?? stat.label) : stat.label}</span>
+                      <div style={{ display: "flex", alignItems: "center", height: 29, borderRadius: 9, padding: "0 9px", ...(stat.bar?.best ? { background: C.copperTint } : {}) }}>
+                        <span style={{ fontSize: narrow ? 22 : 26, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em", color: called ? C.ink : toneColor(stat.tone) }}>{stat.value}</span>
                       </div>
-                      {stat.bar ? <StatBar bar={stat.bar} /> : null}
                     </div>
                   ))}
                 </div>
-              </div>
+              </Plate>
             );
           })}
         </div>
@@ -575,51 +495,94 @@ function CompareCard({ card }: { card: OgCompareCard }) {
   );
 }
 
+/* ── lists ──────────────────────────────────────────────────────────────── */
+
+const TILE_H = 262;
+
+/** The facts that say how a stock's stories lean: "51%" negative, "Mixed" tone (lib/og/data.ts toneFact). */
+const LEAN = /^(?:positive|negative|neutral|tone)$/;
+
+/** A row's move, or null when it has none ("—" is a stock without a quote, lib/og/rules.ts tileMove). */
+function moveOf(row: OgListRow): string | null {
+  return row.value && row.value !== "—" ? row.value : null;
+}
+
 /**
- * Stocks side by side as equal cards: logo and ticker (with the price when there is one), the move as the big
- * number, then the reason under it, or the row's figures in its place.
+ * Stocks side by side as equal plates. A row with facts is about its news: how the stories lean is the big figure and
+ * the colour (the story count when they lean nowhere), and the quote sits grey in the corner. Any other row is about
+ * its move: that is the big figure, with the reason under it.
  */
-function StockCards({ rows }: { rows: OgListRow[] }) {
+function StockPlates({ rows, footnote }: { rows: OgListRow[]; footnote: string | null }) {
   const list = rows.slice(0, 3);
-  // Tiles with figures and a headline under them are a little taller, for the headline's one line.
-  const withStory = list.some((row) => row.facts && row.facts.length > 0 && row.note);
+  const gap = 18;
+  const width = Math.floor((BODY_W - gap * 2) / 3);
+  const inner = width - 44;
+  // One day behind every move, and the header gives it: not said again on each tile.
+  const days = [...new Set(list.filter(moveOf).map((row) => row.valueLabel ?? null))];
+  const dated = days.length === 1 && days[0] !== null && saysDay(footnote, days[0]!.replace(/^on /, ""));
+  // Room a headline would take goes to the lead figure when no tile has one.
+  const leadSize = list.some((row) => row.facts?.length && row.note) ? 62 : 78;
   return (
-    <div style={{ display: "flex", gap: 18 }}>
-      {list.map((row, index) => (
-        <div
-          key={`${row.label}-${index}`}
-          style={{ display: "flex", flexDirection: "column", flex: 1, background: C.card, border: `1.5px solid ${C.border}`, borderRadius: 20, padding: "20px 22px", gap: 10, height: withStory ? 264 : 236 }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <LogoTile ticker={row.ticker ?? row.label} src={row.logo} size={46} />
-            <span style={{ fontFamily: MONO, fontSize: 28 }}>{row.label}</span>
-            {row.price ? <span style={{ fontFamily: MONO, fontSize: 22, color: C.muted, marginLeft: "auto" }}>{row.price}</span> : null}
-          </div>
-          {row.value ? (
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-              <span style={{ fontSize: 54, fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1, color: toneColor(row.tone) }}>{row.value}</span>
-              {row.valueLabel ? <span style={{ fontSize: 21, color: C.muted }}>{row.valueLabel}</span> : null}
-            </div>
-          ) : null}
-          {row.facts && row.facts.length > 0 ? (
-            <div style={{ display: "flex", gap: 22, marginTop: withStory ? 4 : "auto" }}>
-              {row.facts.slice(0, 2).map((fact) => (
-                <div key={fact.label} style={{ display: "flex", flexDirection: "column" }}>
-                  <span style={{ fontFamily: MONO, fontSize: 30, lineHeight: 1.1, color: toneColor(fact.tone) }}>{fact.value}</span>
-                  <span style={{ fontSize: 19, color: C.muted }}>{fact.label}</span>
+    <div style={{ display: "flex", gap }}>
+      {list.map((row, index) => {
+        const ticker = row.ticker ?? row.label;
+        const facts = row.facts ?? [];
+        const lead = facts.find((fact) => LEAN.test(fact.label)) ?? facts[0] ?? null;
+        if (lead) {
+          const day = dated ? null : (row.valueLabel?.replace(/^on /, "") ?? null);
+          const move = [moveOf(row), moveOf(row) ? day : null].filter(Boolean).join(" ");
+          const nameSize = ticker.length > 4 ? 28 : 32;
+          const quoteW = inner - Math.round(nameSize * 1.94) - runWidth(ticker, nameSize, { tracking: -0.035 }) - 14;
+          return (
+            <Plate key={`${row.label}-${index}`} width={width} height={TILE_H} padding="20px 22px" radius={24}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 54 }}>
+                <StockName ticker={ticker} logo={row.logo} size={nameSize} />
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
+                  {row.price ? <span style={{ fontSize: oneLineSize(row.price, quoteW, 23, 16), fontWeight: 500, lineHeight: 1.1, whiteSpace: "nowrap", color: C.muted }}>{row.price}</span> : null}
+                  {move ? <span style={{ fontSize: oneLineSize(move, quoteW, 20, 15, { bold: false }), lineHeight: 1.1, whiteSpace: "nowrap", color: C.muted }}>{move}</span> : null}
                 </div>
-              ))}
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 12 }}>
+                <span style={{ fontSize: leadSize, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 1, color: toneColor(lead.tone) }}>{lead.value}</span>
+                <span style={{ fontSize: 22, lineHeight: 1.1 }}>{lead.label}</span>
+              </div>
+              <div style={{ display: "flex", gap: 22, marginTop: 8 }}>
+                {facts
+                  .filter((fact) => fact !== lead)
+                  .slice(0, 2)
+                  .map((fact) => (
+                    <div key={fact.label} style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                      <span style={{ fontSize: 23, fontWeight: 500, lineHeight: 1.15 }}>{fact.value}</span>
+                      <span style={{ fontSize: 21, lineHeight: 1.15, color: C.muted }}>{fact.label}</span>
+                    </div>
+                  ))}
+              </div>
+              {row.note ? (
+                // Chosen to fit whole in one line, measured with this font and size (lib/og/rules.ts TILE_HEADLINE); never cut.
+                <span style={{ fontSize: 22, lineHeight: 1.25, marginTop: "auto", whiteSpace: "nowrap" }}>{row.note}</span>
+              ) : null}
+            </Plate>
+          );
+        }
+        const note = row.note ? keep(fit(row.note, 76)) : null;
+        // The plate less its edge, padding, name row and figure; a third line may lean on the bottom padding.
+        const room = TILE_H - EDGE - 30 - 52 - (row.value ? 10 + lineH(62, 1) : 0) - 8;
+        return (
+          <Plate key={`${row.label}-${index}`} width={width} height={TILE_H} padding="20px 22px" radius={24}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 52 }}>
+              <StockName ticker={ticker} logo={row.logo} size={32} />
+              {row.price ? <span style={{ fontSize: 25, color: C.muted }}>{row.price}</span> : null}
             </div>
-          ) : null}
-          {row.facts && row.facts.length > 0 && row.note ? (
-            // Chosen to fit whole in one line, measured with this font and size (lib/og/rules.ts TILE_HEADLINE); never cut.
-            <span style={{ fontSize: 19, color: C.ink, lineHeight: 1.25, marginTop: "auto" }}>{row.note}</span>
-          ) : null}
-          {(!row.facts || row.facts.length === 0) && row.note ? (
-            <span style={{ fontSize: 21, color: C.ink, lineHeight: 1.28 }}>{fit(row.note, 78)}</span>
-          ) : null}
-        </div>
-      ))}
+            {row.value ? (
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 10 }}>
+                <span style={{ fontSize: 62, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 1, color: toneColor(row.tone) }}>{row.value}</span>
+                {row.valueLabel && !dated ? <span style={{ fontSize: 22, lineHeight: 1.1, color: C.muted }}>{row.valueLabel}</span> : null}
+              </div>
+            ) : null}
+            {note ? <span style={{ fontSize: sizeToFit(note, 22, 17, { width: inner, lineHeight: 1.22, bold: false, room }), lineHeight: 1.22, marginTop: 8 }}>{note}</span> : null}
+          </Plate>
+        );
+      })}
     </div>
   );
 }
@@ -627,179 +590,232 @@ function StockCards({ rows }: { rows: OgListRow[] }) {
 function ListCard({ card }: { card: OgListCard }) {
   if (card.rows.some((row) => row.ticker)) {
     const headline = keep(fit(card.headline, 110));
-    const size = headlineSize(headline, [[50, 50], [80, 44]], 40);
+    const setting = { tracking: -0.04 };
+    // On one line when a slightly smaller size gets it there, rather than leaving a word alone on a second.
+    const single = oneLineSize(headline, BODY_W, 58, 48, setting);
+    const size =
+      runWidth(headline, single, setting) <= BODY_W
+        ? single
+        : sizeToFit(headline, headlineSize(headline, [[50, 58], [80, 50]], 43), 32, { width: BODY_W, lineHeight: 1.05, ...setting, room: BODY_H - 24 - TILE_H });
     return (
       <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-        <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 26, paddingBottom: 6 }}>
-          <span style={{ fontSize: size, fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.03em" }}>{headline}</span>
-          <StockCards rows={card.rows} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.04em" }}>{headline}</span>
+          <StockPlates rows={card.rows} footnote={card.footnote} />
         </div>
       </Frame>
     );
   }
-  const headline = fit(card.headline, 100);
-  const size = headlineSize(headline, [[45, 60], [75, 52]], 46);
+  const headline = keep(fit(card.headline, 100));
+  const rows = card.rows.slice(0, 3);
+  // The label column is as wide as its longest label needs ("Nov 12", "62%", "EURUSD").
+  const labelW = Math.max(...rows.map((row) => row.label.length)) > 4 ? 140 : 100;
+  const rowsH = rows.reduce((sum, row) => {
+    const width = BODY_W - 60 - labelW - 20 - (row.value ? 160 : 0);
+    return sum + 24 + Math.max(lineH(33, 1.1), blockH(keep(fit(row.note, 90)), 26, { width, lineHeight: 1.22, bold: false }));
+  }, EDGE + 12);
+  const size = sizeToFit(headline, headlineSize(headline, [[45, 58], [75, 52]], 45), 32, { width: BODY_W, lineHeight: 1.05, tracking: -0.04, room: BODY_H - 24 - rowsH });
   return (
     <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 24, paddingBottom: 6 }}>
-        <span style={{ fontSize: size, fontWeight: 700, lineHeight: 1.06, letterSpacing: "-0.03em" }}>{headline}</span>
-        <div style={{ display: "flex", flexDirection: "column", background: C.card, border: `1.5px solid ${C.border}`, borderRadius: 18, padding: "6px 22px" }}>
-          {card.rows.slice(0, 3).map((row, index) => (
+      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.04em" }}>{headline}</span>
+        <Plate width={BODY_W} padding="6px 30px">
+          {rows.map((row, index) => (
             <div
               key={`${row.label}-${index}`}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 18,
-                padding: "13px 0",
-                borderTop: index === 0 ? "none" : `1px solid ${C.border}`,
-              }}
+              style={{ display: "flex", alignItems: "center", gap: 20, padding: "11px 0", ...(index === 0 ? {} : { borderTop: `1.5px solid ${C.border}` }) }}
             >
-              <span style={{ fontFamily: MONO, fontSize: 27, width: 118, flexShrink: 0 }}>{row.label}</span>
+              <span style={{ fontSize: 33, fontWeight: 600, letterSpacing: "-0.035em", lineHeight: 1.1, width: labelW, flexShrink: 0 }}>{row.label}</span>
               {row.value ? (
-                <span style={{ fontFamily: MONO, fontSize: 27, width: 128, flexShrink: 0, color: toneColor(row.tone), textAlign: "right", justifyContent: "flex-end" }}>
-                  {row.value}
-                </span>
+                <span style={{ fontSize: 33, fontWeight: 600, letterSpacing: "-0.035em", lineHeight: 1.1, width: 140, flexShrink: 0, color: toneColor(row.tone) }}>{row.value}</span>
               ) : null}
-              <span style={{ fontSize: 24, color: C.ink, flex: 1, lineHeight: 1.25 }}>{fit(row.note, 70)}</span>
+              <span style={{ fontSize: 26, flex: 1, lineHeight: 1.22 }}>{keep(fit(row.note, 90))}</span>
             </div>
           ))}
-        </div>
+        </Plate>
       </div>
     </Frame>
+  );
+}
+
+/* ── records: a fund, a lawmaker, a strategy, a theme, a basket ─────────── */
+
+/** The record's line against its benchmark, both from the same starting point; the benchmark is the dotted one. */
+function RecordLines({ values, benchmark, width, height }: { values: number[]; benchmark: number[] | null; width: number; height: number }) {
+  const other = benchmark && benchmark.length > 1 ? benchmark : null;
+  const all = other ? [...values, ...other] : values;
+  const lo = Math.min(...all);
+  const span = Math.max(...all) - lo || 1;
+  const pad = 7;
+  const path = (series: number[]) =>
+    series
+      .map((value, index) => `${index === 0 ? "M" : "L"}${(pad + (index / Math.max(1, series.length - 1)) * (width - pad * 2)).toFixed(1)},${(pad + (1 - (value - lo) / span) * (height - pad * 2)).toFixed(1)}`)
+      .join(" ");
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ display: "flex", flexShrink: 0 }}>
+      {other ? <path d={path(other)} stroke={C.faint} strokeWidth={3} fill="none" strokeDasharray="2 8" strokeLinejoin="round" strokeLinecap="round" /> : null}
+      <path d={path(values)} stroke={C.ink} strokeWidth={5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function RecordPlate({ record, width }: { record: NonNullable<OgRecordCard["record"]>; width: number }) {
+  const inner = width - 60;
+  const period = record.period ? fit(record.period, 84) : null;
+  // Only the big return is coloured; the lines under it are context and stay quiet.
+  const bigs = record.rows.filter((row) => row.big).length;
+  const used = 46 + 28 + bigs * (lineH(74, 1) + lineH(22, 1.2) + 12) + (record.rows.length - bigs) * 42 + (period ? 10 + 2 * lineH(18, 1.25) : 0);
+  const chartH = Math.floor(Math.min(150, BODY_H - EDGE - used - 12));
+  return (
+    <Plate width={width} {...(record.spark ? { height: BODY_H } : {})} padding="24px 30px 22px" radius={30}>
+      <span style={{ fontSize: 21, lineHeight: 1.2, color: C.muted, height: 28 }}>{fit(record.title, 38)}</span>
+      {record.rows.map((row) =>
+        row.big ? (
+          <div key={row.label} style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
+            <span style={{ fontSize: 74, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 1, color: toneColor(row.tone) }}>{row.value}</span>
+            <span style={{ fontSize: 22, lineHeight: 1.2 }}>{row.label}</span>
+          </div>
+        ) : (
+          <div key={row.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 42 }}>
+            <span style={{ fontSize: 23, color: C.muted }}>{row.label}</span>
+            <span style={{ fontSize: 27, fontWeight: 500, letterSpacing: "-0.025em" }}>{row.value}</span>
+          </div>
+        ),
+      )}
+      {record.spark && record.spark.length > 1 && chartH >= 44 ? (
+        <div style={{ display: "flex", marginTop: 12 }}>
+          <RecordLines values={record.spark} benchmark={record.benchmark} width={inner} height={chartH} />
+        </div>
+      ) : null}
+      {period ? <span style={{ fontSize: 18, color: C.muted, lineHeight: 1.25, marginTop: record.spark ? "auto" : 12 }}>{keep(period)}</span> : null}
+    </Plate>
   );
 }
 
 function RecordCard({ card }: { card: OgRecordCard }) {
-  const title = fit(card.title, 60);
-  const titleSize = headlineSize(title, [[22, 64], [36, 54]], 46);
+  const plateW = 440;
   const record = card.record;
+  const leftW = record ? BODY_W - plateW - 48 : BODY_W;
+  const title = fit(card.title, 60);
+  const headline = card.headline ? keep(fit(card.headline, 112)) : null;
+  const room =
+    BODY_H -
+    (card.subtitle ? 8 + blockH(fit(card.subtitle, 44), 25, { width: leftW, lineHeight: 1.2, bold: false }) : 0) -
+    (headline ? 20 + blockH(headline, 29, { width: leftW, lineHeight: 1.24, tracking: -0.015 }) : 0) -
+    (card.chips.length > 0 ? 20 + (card.chipsLabel ? lineH(22, 1.2) + 9 : 0) + lineH(24, 1.2) + 15 : 0);
+  const titleSize = sizeToFit(title, headlineSize(title, [[14, 82], [22, 70], [36, 56]], 46), 32, { width: leftW, lineHeight: 1, tracking: -0.047, room });
   return (
     <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", flexGrow: 1, alignItems: "center", gap: 40, paddingBottom: 6 }}>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 18 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <span style={{ fontSize: titleSize, fontWeight: 700, lineHeight: 1.04, letterSpacing: "-0.03em" }}>{title}</span>
-            {card.subtitle ? <span style={{ fontSize: 26, color: C.muted }}>{fit(card.subtitle, 60)}</span> : null}
+      <div style={{ display: "flex", alignItems: "center", gap: 48, height: BODY_H }}>
+        <div style={{ display: "flex", flexDirection: "column", width: leftW, flexShrink: 0, gap: 20 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <span style={{ fontSize: titleSize, fontWeight: 600, lineHeight: 1, letterSpacing: "-0.047em" }}>{title}</span>
+            {card.subtitle ? <span style={{ fontSize: 25, lineHeight: 1.2, color: N.muted }}>{fit(card.subtitle, 44)}</span> : null}
           </div>
-          {card.headline ? <span style={{ fontSize: 30, lineHeight: 1.25, fontWeight: 600 }}>{fit(card.headline, 120)}</span> : null}
+          {headline ? <span style={{ fontSize: 29, lineHeight: 1.24, fontWeight: 500, letterSpacing: "-0.015em" }}>{headline}</span> : null}
           {card.chips.length > 0 ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {card.chipsLabel ? (
-                <Label size={17} color={C.muted}>
-                  {card.chipsLabel}
-                </Label>
-              ) : null}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                {card.chips.slice(0, 6).map((chip) => (
-                  <Chip key={chip} tone={undefined}>
-                    {chip}
-                  </Chip>
-                ))}
-              </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+              {card.chipsLabel ? <span style={{ fontSize: 22, lineHeight: 1.2, color: N.muted }}>{card.chipsLabel}</span> : null}
+              <WordChips words={card.chips.slice(0, 6)} width={leftW} rows={1} />
             </div>
           ) : null}
         </div>
-        {record ? (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              width: 390,
-              background: C.card,
-              border: `1.5px solid ${C.border}`,
-              borderRadius: 20,
-              padding: "22px 24px",
-              gap: 14,
-            }}
-          >
-            <Label size={17}>{record.title}</Label>
-            {record.rows.map((row) => (
-              <div key={row.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                <span style={{ fontSize: 22, color: C.muted }}>{row.label}</span>
-                <span style={{ fontFamily: MONO, fontSize: row.big ? 42 : 30, color: toneColor(row.tone), letterSpacing: "-0.02em" }}>{row.value}</span>
-              </div>
-            ))}
-            {record.spark && record.spark.length > 1 ? (
-              <Spark values={record.spark} benchmark={record.benchmark} width={342} height={110} tone={record.sparkTone} />
-            ) : null}
-            {record.period ? <span style={{ fontFamily: MONO, fontSize: 16, color: C.muted, lineHeight: 1.35 }}>{fit(record.period, 80)}</span> : null}
-          </div>
-        ) : null}
+        {record ? <RecordPlate record={record} width={plateW} /> : null}
       </div>
     </Frame>
   );
 }
 
-/** A portfolio's holdings: the title and total value on the left, the biggest positions as rows on the right. */
+/* ── holdings ───────────────────────────────────────────────────────────── */
+
+/** A portfolio's holdings: the title and total value on the canvas, the biggest positions as rows on a plate. */
 function HoldingsCard({ card }: { card: OgHoldingsCard }) {
   const rows = card.rows.slice(0, 6);
   const total = card.total;
-  const totalTone: OgTone = total?.dayPct == null ? "flat" : total.dayPct > 0 ? "up" : total.dayPct < 0 ? "down" : "flat";
-  const rowPad = rows.length > 5 ? 9 : 12;
+  const tone = ogTone(total?.dayPct);
+  // One colour per row: with our calls in the list, the moves stay plain.
+  const called = rows.some((row) => row.call);
+  const rowH = rows.length > 5 ? 66 : 74;
+  const leftW = 384;
+  const plateW = BODY_W - leftW - 40;
   return (
     <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", flexGrow: 1, alignItems: "center", gap: 40, paddingBottom: 6 }}>
-        <div style={{ display: "flex", flexDirection: "column", width: 400, gap: 30 }}>
-          <span style={{ fontSize: 54, fontWeight: 700, lineHeight: 1.04, letterSpacing: "-0.035em" }}>{fit(card.title, 40)}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 40, height: BODY_H }}>
+        <div style={{ display: "flex", flexDirection: "column", width: leftW, flexShrink: 0, gap: 34 }}>
+          <span style={{ fontSize: 56, fontWeight: 600, lineHeight: 1.02, letterSpacing: "-0.045em" }}>{fit(card.title, 40)}</span>
           {total ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <span style={{ fontFamily: MONO, fontSize: total.value.length > 9 ? 54 : 62, letterSpacing: "-0.03em", lineHeight: 1 }}>{total.value}</span>
+              <span style={{ fontSize: total.value.length > 9 ? 66 : 80, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 1 }}>{total.value}</span>
               {total.change ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <ToneGlyph tone={totalTone} size={22} />
-                  <span style={{ fontFamily: MONO, fontSize: 26, color: toneColor(totalTone) }}>{total.change}</span>
-                  {total.label ? <span style={{ fontSize: 23, color: C.muted }}>{total.label}</span> : null}
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 9 }}>
+                  <span style={{ fontSize: 29, fontWeight: 600, lineHeight: 1.2, letterSpacing: "-0.02em", color: nightTone(tone) }}>{total.change}</span>
+                  {total.label ? <span style={{ fontSize: 25, lineHeight: 1.2, color: N.muted }}>{total.label}</span> : null}
                 </div>
               ) : null}
             </div>
           ) : card.coverage ? (
-            <span style={{ fontSize: 26, color: C.muted }}>{fit(card.coverage, 40)}</span>
+            <span style={{ fontSize: 28, lineHeight: 1.25, color: N.muted }}>{fit(card.coverage, 44)}</span>
           ) : null}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, background: C.card, border: `1.5px solid ${C.border}`, borderRadius: 20, padding: "4px 24px" }}>
-          {rows.map((row, index) => {
-            const tone: OgTone = row.dayPct == null ? "flat" : row.dayPct > 0 ? "up" : row.dayPct < 0 ? "down" : "flat";
-            return (
-              <div
-                key={row.ticker}
-                style={{ display: "flex", alignItems: "center", gap: 16, padding: `${rowPad}px 0`, borderTop: index === 0 ? "none" : `1px solid ${C.border}` }}
-              >
-                <LogoTile ticker={row.ticker} src={row.logo} size={40} />
-                <span style={{ fontFamily: MONO, fontSize: 26, width: 92, flexShrink: 0 }}>{row.ticker}</span>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 8, flex: 1 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 23, color: C.muted }}>{row.price ?? ""}</span>
-                  {row.day ? <span style={{ fontSize: 17, color: C.muted }}>{row.day}</span> : null}
-                </div>
-                <span style={{ fontFamily: MONO, fontSize: 24, color: toneColor(tone), width: 104, flexShrink: 0, justifyContent: "flex-end", textAlign: "right" }}>
-                  {row.dayPct != null ? signed(row.dayPct) : ""}
-                </span>
-                <div style={{ display: "flex", width: 132, flexShrink: 0, justifyContent: "flex-end" }}>{row.call ? <CallPill call={row.call} size={18} prefix={null} /> : null}</div>
+        <Plate width={plateW} padding="8px 26px" radius={30}>
+          {rows.map((row, index) => (
+            <div
+              key={row.ticker}
+              style={{ display: "flex", alignItems: "center", height: rowH, ...(index === 0 ? {} : { borderTop: `1.5px solid ${C.border}` }) }}
+            >
+              <div style={{ display: "flex", width: 190, flexShrink: 0 }}>
+                <StockName ticker={row.ticker} logo={row.logo} size={28} />
               </div>
-            );
-          })}
-        </div>
+              <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+                <span style={{ fontSize: 25, lineHeight: 1.15, color: C.muted }}>{row.price ?? ""}</span>
+                {row.day ? <span style={{ fontSize: 18, lineHeight: 1.15, color: C.muted }}>{row.day}</span> : null}
+              </div>
+              <div style={{ display: "flex", width: 104, flexShrink: 0, justifyContent: "flex-end" }}>
+                <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.02em", color: called ? C.ink : toneColor(ogTone(row.dayPct)) }}>{row.dayPct != null ? signedPct(row.dayPct) : ""}</span>
+              </div>
+              <div style={{ display: "flex", width: 146, flexShrink: 0, justifyContent: "flex-end" }}>{row.call ? <CallPill call={row.call} size={22} /> : null}</div>
+            </div>
+          ))}
+        </Plate>
       </div>
     </Frame>
   );
 }
 
+/* ── words ──────────────────────────────────────────────────────────────── */
+
 function TextCard({ card }: { card: OgTextCard }) {
-  const title = fit(card.title, 90);
-  const size = headlineSize(title, [[30, 76], [55, 66], [75, 58]], 52);
-  return (
-    <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 26, paddingBottom: 6, maxWidth: 1000 }}>
-        <span style={{ fontSize: size, fontWeight: 700, lineHeight: 1.04, letterSpacing: "-0.035em" }}>{title}</span>
-        {card.sub ? <span style={{ fontSize: 31, color: C.muted, lineHeight: 1.3 }}>{fit(card.sub, 150)}</span> : null}
-        {card.chips && card.chips.length > 0 ? (
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {card.chips.slice(0, 5).map((chip) => (
-              <Chip key={chip}>{chip}</Chip>
-            ))}
+  const title = keep(fit(card.title, 90));
+  if (card.stats && card.stats.length > 0) {
+    const sub = whole(card.sub, 84);
+    const room = BODY_H - 26 - statRowH(card.stats) - (sub ? 14 + blockH(sub, 27, { width: BODY_W, lineHeight: 1.25, bold: false }) : 0);
+    const size = sizeToFit(title, headlineSize(title, [[30, 82], [55, 66]], 54), 34, { width: BODY_W, lineHeight: 1.04, tracking: -0.045, room });
+    return (
+      <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.04, letterSpacing: "-0.045em" }}>{title}</span>
+            {sub ? <span style={{ fontSize: 27, lineHeight: 1.25, color: N.muted }}>{sub}</span> : null}
           </div>
-        ) : null}
-        {card.stats && card.stats.length > 0 ? <StatRow stats={card.stats} /> : null}
+          <StatRow stats={card.stats} />
+        </div>
+      </Frame>
+    );
+  }
+  // Only words: they take the left, and the mark is the picture.
+  const width = 630;
+  const sub = whole(card.sub, 110);
+  const room =
+    BODY_H -
+    (sub ? 24 + blockH(keep(sub), 28, { width, lineHeight: 1.28, bold: false }) : 0) -
+    (card.chips && card.chips.length > 0 ? 24 + 10 + 2 * (lineH(24, 1.2) + 15) : 0);
+  const size = sizeToFit(title, headlineSize(title, [[24, 80], [40, 70], [58, 60], [75, 52]], 47), 34, { width, lineHeight: 1.02, tracking: -0.047, room });
+  return (
+    <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote} art>
+      <div style={{ display: "flex", flexDirection: "column", gap: 24, width }}>
+        <span style={{ fontSize: size, fontWeight: 600, lineHeight: 1.02, letterSpacing: "-0.047em" }}>{title}</span>
+        {sub ? <span style={{ fontSize: 28, lineHeight: 1.28, color: N.muted }}>{keep(sub)}</span> : null}
+        {card.chips && card.chips.length > 0 ? <WordChips words={card.chips} width={width} rows={2} /> : null}
       </div>
     </Frame>
   );
@@ -822,8 +838,15 @@ function MapTiles({ tiles, width, height }: { tiles: OgMapTile[]; width: number;
     <div style={{ display: "flex", position: "relative", width, height }}>
       {ordered.map((tile, index) => {
         const rect = rects[index]!;
-        const roomy = rect.w >= 96 && rect.h >= 70;
-        const big = rect.w >= 170 && rect.h >= 130;
+        const roomy = rect.w >= 100 && rect.h >= 92;
+        // Width left inside the tile's gap and padding; semibold runs a little wider than the measured 400.
+        const inner = rect.w - 4 - 28;
+        const measure = (text: string, size: number) => textWidth(text, size) * 1.06;
+        const tickerW = (size: number) => measure(tile.ticker ?? "", size);
+        const big = rect.w >= 170 && rect.h >= 130 && 38 + 8 + tickerW(28) <= inner;
+        // Beside the logo, under it in a tall narrow tile, or left to the logo alone.
+        const beside = big || 28 + 8 + tickerW(22) <= inner;
+        const under = !beside && rect.h >= 140 && tickerW(22) <= inner;
         const logoOnly = !roomy && rect.w >= 42 && rect.h >= 40;
         return (
           <div
@@ -847,20 +870,20 @@ function MapTiles({ tiles, width, height }: { tiles: OgMapTile[]; width: number;
             {tile.ticker === null ? (
               roomy ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span style={{ fontSize: 20, color: C.muted }}>Everything else</span>
-                  <span style={{ fontFamily: MONO, fontSize: 22, color: C.ink }}>{mapPct(tile.weight)}</span>
+                  <span style={{ fontSize: 20, color: C.muted }}>{measure("Everything else", 20) <= inner ? "Everything else" : "Rest"}</span>
+                  <span style={{ fontSize: 26, fontWeight: 600, color: C.ink }}>{mapPct(tile.weight)}</span>
                 </div>
               ) : null
             ) : roomy ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <Logo ticker={tile.ticker} logo={tile.logo} size={big ? 34 : 26} />
-                  <span style={{ fontFamily: MONO, fontSize: big ? 24 : 20, fontWeight: 500, color: C.ink }}>{tile.ticker}</span>
+                <div style={{ display: "flex", flexDirection: under ? "column" : "row", alignItems: under ? "flex-start" : "center", gap: 8 }}>
+                  <LogoTile ticker={tile.ticker} src={tile.logo} size={big ? 38 : 28} />
+                  {beside || under ? <span style={{ fontSize: big ? 28 : 22, fontWeight: 600, lineHeight: 1.2, letterSpacing: "-0.03em", color: C.ink }}>{tile.ticker}</span> : null}
                 </div>
-                <span style={{ fontFamily: MONO, fontSize: big ? 40 : 24, fontWeight: 500, color: C.ink, letterSpacing: "-0.02em" }}>{mapPct(tile.weight)}</span>
+                <span style={{ fontSize: big ? 50 : 27, fontWeight: 600, lineHeight: 1.05, color: C.ink, letterSpacing: "-0.045em" }}>{mapPct(tile.weight)}</span>
               </div>
             ) : logoOnly ? (
-              <Logo ticker={tile.ticker} logo={tile.logo} size={Math.min(30, Math.floor(Math.min(rect.w, rect.h) - 14))} />
+              <LogoTile ticker={tile.ticker} src={tile.logo} size={Math.min(30, Math.floor(Math.min(rect.w, rect.h) - 14))} />
             ) : null}
           </div>
         );
@@ -869,65 +892,56 @@ function MapTiles({ tiles, width, height }: { tiles: OgMapTile[]; width: number;
   );
 }
 
-const TILE_FILL: Record<OgVerdict["tone"], string> = { bad: "#f6e1dd", good: "#e2eee5", flat: C.card };
+const TILE_FILL: Record<OgVerdict["tone"], string> = { bad: C.downTint, good: C.upTint, flat: C.card };
+const VERDICT_FG: Record<OgVerdict["tone"], string> = { bad: C.down, good: C.up, flat: C.ink };
 
 function CheckupCard({ card }: { card: OgCheckupCard }) {
   const rows = card.rows.slice(0, 4);
   const spread = card.spread;
+  const mapW = 536;
+  const sideW = BODY_W - mapW - 20;
+  const gap = 14;
+  const tileW = (sideW - gap) / 2;
   return (
     <Frame eyebrow={card.eyebrow} path={card.path} footnote={card.footnote}>
-      <div style={{ display: "flex", gap: 22, paddingTop: 24, paddingBottom: 22, flexGrow: 1 }}>
-        <MapTiles tiles={card.tiles} width={540} height={420} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, width: 510, flexShrink: 0 }}>
-          <div style={{ display: "flex", flexDirection: "column", background: C.ink, color: C.page, borderRadius: 18, padding: "16px 22px" }}>
-            <span style={{ fontSize: 21, opacity: 0.72 }}>
+      <div style={{ display: "flex", gap: 20, height: BODY_H }}>
+        <MapTiles tiles={card.tiles} width={mapW} height={BODY_H} />
+        <div style={{ display: "flex", flexDirection: "column", gap, width: sideW, flexShrink: 0 }}>
+          <Plate width={sideW} height={170} padding="14px 24px" radius={22}>
+            <span style={{ fontSize: 23, lineHeight: 1.2, color: C.muted }}>
               {card.unit === "stocks" ? `${card.holdings} ${card.holdings === 1 ? "holding that behaves" : "holdings that behave"} like` : `${card.holdings} ${card.holdings === 1 ? "holding" : "holdings"}, spread like`}
             </span>
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
-              <span style={{ fontFamily: MONO, fontSize: 72, fontWeight: 500, letterSpacing: "-0.04em", lineHeight: 1.02 }}>{card.bets}</span>
-              <span style={{ fontSize: 28, opacity: 0.75, paddingBottom: 8 }}>{card.unit}</span>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginTop: 4 }}>
+              <span style={{ fontSize: 66, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 1 }}>{card.bets}</span>
+              <span style={{ fontSize: 32, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1 }}>{card.unit}</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 5 }}>
               {spread ? (
-                <div style={{ display: "flex", fontSize: 19, fontWeight: 600, color: "#ffffff", background: spread.tone === "bad" ? C.down : spread.tone === "good" ? C.up : C.muted, borderRadius: 999, padding: "2px 12px" }}>
+                <div style={{ display: "flex", fontSize: 20, lineHeight: 1.2, fontWeight: 600, color: VERDICT_FG[spread.tone], background: spread.tone === "flat" ? C.well : TILE_FILL[spread.tone], borderRadius: 999, padding: "3px 12px" }}>
                   {spread.word}
                 </div>
               ) : null}
-              {card.spBets ? <span style={{ fontFamily: MONO, fontSize: 18, opacity: 0.72 }}>{`S&P ${card.spBets}`}</span> : null}
-              {card.lean ? <div style={{ display: "flex", fontSize: 19, fontWeight: 600, border: "1.5px solid #6f675a", borderRadius: 999, padding: "1px 12px" }}>{card.lean}</div> : null}
+              {card.spBets ? <span style={{ fontSize: 20, color: C.muted }}>{`S&P ${card.spBets}`}</span> : null}
+              {card.lean ? <div style={{ display: "flex", fontSize: 20, lineHeight: 1.2, fontWeight: 600, background: C.well, borderRadius: 999, padding: "3px 12px" }}>{card.lean}</div> : null}
             </div>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+          </Plate>
+          <div style={{ display: "flex", flexWrap: "wrap", gap }}>
             {rows.map((row, index) => {
               const tone = row.verdict?.tone ?? "flat";
               const wide = rows.length % 2 === 1 && index === rows.length - 1;
               return (
-                <div
-                  key={row.label}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    width: wide ? 510 : 248,
-                    height: 112,
-                    background: TILE_FILL[tone],
-                    border: `1.5px solid ${C.border}`,
-                    borderRadius: 18,
-                    padding: "10px 16px",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 18, color: C.muted }}>{row.label}</span>
+                <Plate key={row.label} width={wide ? sideW : tileW} height={115} padding="10px 16px" radius={20} fill={TILE_FILL[tone]}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 24 }}>
+                    <span style={{ fontSize: 20, lineHeight: 1.2, color: C.muted }}>{row.label}</span>
                     <div style={{ display: "flex", gap: 4 }}>
                       {row.logos.map((item) => (
-                        <Logo key={item.ticker} ticker={item.ticker} logo={item.logo} size={22} />
+                        <LogoTile key={item.ticker} ticker={item.ticker} src={item.logo} size={24} />
                       ))}
                     </div>
                   </div>
-                  <span style={{ fontFamily: MONO, fontSize: 38, fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1.1 }}>{row.figure}</span>
-                  {row.verdict ? (
-                    <span style={{ fontSize: 18, fontWeight: 600, color: tone === "bad" ? C.down : tone === "good" ? C.up : C.ink }}>{row.verdict.word.replace(/×/g, "x")}</span>
-                  ) : null}
-                </div>
+                  <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: "-0.045em", lineHeight: 1.05 }}>{row.figure}</span>
+                  {row.verdict ? <span style={{ fontSize: 20, lineHeight: 1.15, fontWeight: 600, color: VERDICT_FG[tone] }}>{row.verdict.word}</span> : null}
+                </Plate>
               );
             })}
           </div>

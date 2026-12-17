@@ -213,37 +213,47 @@ export function AlertsTab({
                     return (
                   <div className="min-w-0">
                   {shared ? (
-                    <p className="oa-mono flex min-h-11 items-center text-[11px] font-medium leading-4 text-oa-fg">{shared}</p>
+                    <p className="flex min-h-11 items-center text-[13px] leading-4 text-oa-muted-fg">{shared}</p>
                   ) : null}
                   <ul className={`min-w-0 ${shared ? "-mt-2" : ""}`}>
                     {group.alerts.map(({ alert, distance }) => {
                       const price = priceById.get(alert.instrument_id) ?? null;
                       const rowPaused = alert.paused && !shared;
                       return (
-                        <li key={alert.id} className="group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5">
+                        <li key={alert.id} className="group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
                           <div className="min-w-0">
                             {/* Wraps on a phone rather than cutting "Email the day before earnings" short. */}
-                            <p className="text-[14.5px] font-medium leading-5 text-oa-fg sm:truncate">{describe(alert)}</p>
-                            <p className="oa-mono text-[11px] leading-4 text-oa-muted-fg sm:truncate">
+                            <p className={`text-[15px] font-semibold leading-5 sm:truncate ${alert.paused ? "text-oa-muted-fg" : "text-oa-fg"}`}>{describe(alert)}</p>
+                            {/* How close it is comes first, the price it is measured from after it. When it was set
+                                waits at the end of the row on a wide screen. */}
+                            <p className="mt-0.5 text-[13px] leading-[18px] tabular-nums text-oa-muted-fg empty:hidden">
                               {rowPaused ? (
                                 // A stock removed from the list keeps its alerts, but they wait until it is added back.
-                                <span className="font-medium text-oa-fg">{pausedWords(alert)}</span>
+                                <span className="text-oa-fg">{pausedWords(alert)}</span>
                               ) : !alert.paused && distance && price ? (
                                 distance.met ? (
                                   // The condition is already true: say so, not a distance to a level it has passed.
                                   <>
-                                    now {fmtMoney(price)}, <span className="font-medium text-oa-primary">already {distance.condition}</span>
+                                    <span className="font-medium text-oa-primary">already {distance.condition}</span>, now {fmtMoney(price)}
                                   </>
                                 ) : (
                                   <>
-                                    now {fmtMoney(price)}, <Pct value={distance.pct} digits={1} className="!text-oa-muted-fg" /> away
+                                    <span className="font-medium text-oa-fg">
+                                      <Pct value={distance.pct} digits={1} className="!text-oa-fg" /> away
+                                    </span>
+                                    , now {fmtMoney(price)}
                                   </>
                                 )
                               ) : null}
-                              {(rowPaused || (!alert.paused && distance)) && alert.created_at ? " · " : null}
-                              {alert.created_at ? `set ${setWords(alert.created_at, today)}` : null}
+                              {alert.created_at ? (
+                                <span className="sm:hidden">
+                                  {rowPaused || (!alert.paused && distance && price) ? " · " : null}
+                                  set {setWords(alert.created_at, today)}
+                                </span>
+                              ) : null}
                             </p>
                           </div>
+                          {alert.created_at ? <span className="text-[13px] leading-5 text-oa-muted-fg max-sm:hidden">set {setWords(alert.created_at, today)}</span> : <span className="max-sm:hidden" />}
                           <button
                             type="button"
                             onClick={() => void remove(alert)}
@@ -346,11 +356,12 @@ export function AlertsTab({
                       <StockLogo ticker={position.ticker} size={24} />
                       {position.ticker}
                     </span>
-                    <span className="truncate text-[13px] text-oa-fg">
-                      <span>{plainCallWord(position.stance)}</span>
-                      {position.zone ? <span className="text-oa-muted-fg"> · {position.zone.label}</span> : null}
+                    {/* What to do leads; the level and the price that reached it are quiet. */}
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold leading-5 text-oa-fg">{plainCallWord(position.stance)}</span>
+                      {position.zone ? <span className="block truncate text-[13px] leading-[18px] text-oa-muted-fg">{position.zone.label}</span> : null}
                     </span>
-                    <span className={`${NUM} text-[12.5px] text-oa-fg`}>{position.price !== null ? fmtMoney(position.price) : ""}</span>
+                    <span className={`${NUM} text-[13px] text-oa-muted-fg`}>{position.price !== null ? fmtMoney(position.price) : ""}</span>
                   </Link>
                 </li>
               ))}

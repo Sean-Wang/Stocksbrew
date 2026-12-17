@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { Box, NUM, price, signedPct, type CardQuote } from "@/components/basket-agent/parts";
+import { Box, NUM, type CardQuote } from "@/components/basket-agent/parts";
+import { QuietQuote } from "@/components/basket-agent/quiet-quote";
 import { OaButton } from "@/components/oa/button";
 import { StockLogo } from "@/components/stock-logo";
 import { ConditionsPicker, draftOf, parseDrafts, type DraftCondition } from "@/components/thesis/conditions-picker";
@@ -172,16 +173,7 @@ function EditorCard({ company, drafts, onChange }: { company: EditorCompany; dra
             ) : null}
           </div>
         </div>
-        {company.quote ? (
-          <div className={`${NUM} shrink-0 text-right leading-5`}>
-            <p className="text-[14px] font-semibold text-oa-fg">{price(company.quote.price)}</p>
-            {company.quote.dayPct !== null ? (
-              <p className={`text-[12.5px] leading-4 ${company.quote.dayPct > 0.05 ? "text-signal-bullish" : company.quote.dayPct < -0.05 ? "text-signal-bearish" : "text-oa-muted-fg"}`}>
-                {signedPct(company.quote.dayPct)}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        {company.quote ? <QuietQuote price={company.quote.price} pct={company.quote.dayPct} /> : null}
       </div>
       <ConditionsPicker instrumentId={instrumentIdOf(company.ticker)} drafts={drafts} onChange={onChange} bare />
     </li>

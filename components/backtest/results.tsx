@@ -70,11 +70,11 @@ export function ResultLead({
               </>
             )}
           </p>
-          <p className={`oa-figure mt-1 text-[22px] leading-7 ${toneOf(gap)}`}>{gapText}</p>
+          <p className="oa-figure mt-1 text-[20px] leading-7 text-oa-fg">{gapText}</p>
         </div>
         <div>
           <p className="oa-caption">Worst fall</p>
-          <p className="oa-figure mt-1 flex items-center gap-1.5 text-[22px] leading-7 text-oa-fg">
+          <p className="oa-figure mt-1 flex items-center gap-1.5 text-[20px] leading-7 text-oa-fg">
             {signedPct(worstFall)}
             <Mark tone={fallMark(worstFall)} />
           </p>
@@ -111,8 +111,11 @@ function Cell({
   sub,
   tone,
   mark,
+  lead = false,
 }: {
   label: string;
+  /** The strip's one big figure; the rest are a step smaller. */
+  lead?: boolean;
   value: string;
   /** What it is held against, in words and a figure: "SPY 14.2%". */
   sub?: string;
@@ -122,7 +125,7 @@ function Cell({
   return (
     <div className="min-w-0 bg-oa-page px-3 py-3.5">
       <p className="oa-caption text-pretty">{label}</p>
-      <p className={`oa-figure mt-1 flex items-center gap-1.5 text-[22px] leading-7 ${tone ?? "text-oa-fg"}`}>
+      <p className={`oa-figure mt-1 flex items-center gap-1.5 ${lead ? "text-[26px] leading-8" : "text-[18px] leading-6"} ${tone ?? "text-oa-fg"}`}>
         <span className="min-w-0 truncate">{value}</span>
         <Mark tone={mark} />
       </p>
@@ -174,7 +177,7 @@ export function StatGrid({
     >
       {headline ? (
         <>
-          <Cell label="Return per year" value={signedPct(ret[0])} tone={toneOf(ret[0])} sub={against(signedPct(ret[1]))} />
+          <Cell lead label="Return per year" value={signedPct(ret[0])} tone={toneOf(ret[0])} sub={against(signedPct(ret[1]))} />
           <Cell
             label="Worst fall"
             value={signedPct(strategy.max_drawdown)}
@@ -188,13 +191,11 @@ export function StatGrid({
       <Cell
         label={worstYear ? `Worst year, ${worstYear.year}` : "Worst year"}
         value={worstYear ? signedPct(worstYear.strategy) : "–"}
-        tone={toneOf(worstYear?.strategy)}
         sub={worstYear ? against(signedPct(worstYear.benchmark)) : undefined}
       />
       <Cell
         label={bestYear ? `Best year, ${bestYear.year}` : "Best year"}
         value={bestYear ? signedPct(bestYear.strategy) : "–"}
-        tone={toneOf(bestYear?.strategy)}
         sub={bestYear ? against(signedPct(bestYear.benchmark)) : undefined}
       />
       <Cell

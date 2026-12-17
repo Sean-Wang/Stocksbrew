@@ -144,7 +144,7 @@ function moverShort(asset: MarketAsset): string {
   return name(asset).replace(/\s*\([^)]*\)\s*$/, "");
 }
 
-/** The two moves after the biggest, each with its sign and colour. */
+/** The two moves after the biggest, each with its sign. In ink: the card's colour is the biggest move's. */
 function moveRows(movers: readonly MarketAsset[]): React.ReactNode {
   const rows = movers.slice(1).filter((asset) => asset.change.d1 != null && Number.isFinite(asset.change.d1)).slice(0, 2);
   if (rows.length === 0) return null;
@@ -153,7 +153,7 @@ function moveRows(movers: readonly MarketAsset[]): React.ReactNode {
       {rows.map((asset) => (
         <span key={asset.id} className="inline-flex max-w-full items-baseline gap-1.5">
           <span className="min-w-0 truncate">{moverShort(asset)}</span>
-          <span className={`whitespace-nowrap font-semibold tabular-nums ${(asset.change.d1 as number) > 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>
+          <span className="whitespace-nowrap font-medium tabular-nums text-oa-fg">
             {signed(asset.change.d1 as number, 1)}%
           </span>
         </span>

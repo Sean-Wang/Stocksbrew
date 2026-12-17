@@ -354,9 +354,10 @@ export function AccountView({ data }: { data: AccountData }) {
                 {data.developer.connected.map((agent) => (
                   <li key={agent.clientId} className="border-b border-oa-border px-4 py-2.5 last:border-b-0">
                     <p className="text-[15px] font-medium leading-6 text-oa-fg">{agent.name}</p>
-                    <p className={`${NUM} text-[12px] leading-4 text-oa-muted-fg`}>
-                      connected {agent.connectedAt ? fmtDay(agent.connectedAt, true) : "date unknown"} · last used {agent.lastUsedAt ? fmtDay(agent.lastUsedAt, true) : "never"} · access lapses{" "}
-                      {agent.expiresAt ? fmtDay(agent.expiresAt, true) : "unknown"} if unused
+                    {/* When it was last used is what decides whether to keep it; the other dates are the small print. */}
+                    <p className={`${NUM} text-[14px] leading-5 text-oa-fg`}>{agent.lastUsedAt ? `Last used ${fmtDay(agent.lastUsedAt, true)}` : "Never used"}</p>
+                    <p className={`${NUM} mt-0.5 text-[12px] leading-[18px] text-oa-muted-fg`}>
+                      Connected {agent.connectedAt ? fmtDay(agent.connectedAt, true) : "date unknown"} · access lapses {agent.expiresAt ? fmtDay(agent.expiresAt, true) : "unknown"} if unused
                     </p>
                   </li>
                 ))}

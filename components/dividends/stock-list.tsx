@@ -81,17 +81,18 @@ function StockRow({ stock }: { stock: StockPlan }) {
             </span>
             <Ticker symbol={stock.ticker} name={stock.name} href={null} wrap />
           </span>
-          <span className={`${NUM} justify-self-end text-[14px] font-medium text-oa-fg xl:order-4`}>{money(stock.income) || "n/a"}</span>
+          <span className={`${NUM} justify-self-end text-[16px] font-semibold text-oa-fg xl:order-4`}>{money(stock.income) || "n/a"}</span>
           <span className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 pl-5 text-[13px] text-oa-muted-fg xl:contents xl:pl-0">
-            <span className="text-oa-fg xl:order-2 xl:text-[14px]">{HOW_OFTEN[stock.frequency] || "Irregular"}</span>
-            <span className="xl:order-3 xl:text-[14px]">
+            <span className="xl:order-2 xl:text-[14px]">{HOW_OFTEN[stock.frequency] || "Irregular"}</span>
+            {/* What comes next has its own line above the rest until there are columns for it. */}
+            <span className="text-oa-fg max-xl:order-first max-xl:basis-full xl:order-3 xl:text-[14px]">
               <NextLine payment={stock.next} />
             </span>
-            <span className={`${NUM} xl:order-5 xl:justify-self-end xl:text-[14px] xl:text-oa-fg`}>
+            <span className={`${NUM} xl:order-5 xl:justify-self-end xl:text-[14px]`}>
               <span className="xl:hidden">Yield </span>
               {pct(stock.yieldOnPrice) || "n/a"}
             </span>
-            <span className={`${NUM} xl:order-6 xl:justify-self-end xl:text-[14px] xl:text-oa-fg`}>
+            <span className={`${NUM} xl:order-6 xl:justify-self-end xl:text-[14px]`}>
               {stock.yieldOnCost != null ? (
                 <>
                   <span className="xl:hidden">On cost </span>
@@ -108,7 +109,7 @@ function StockRow({ stock }: { stock: StockPlan }) {
                     {stock.payout < 0 ? "Losing money" : `${Math.round(stock.payout)}%, at risk`}
                   </Tag>
                 ) : (
-                  <span className={`${NUM} xl:text-[14px] xl:text-oa-fg`}>
+                  <span className={`${NUM} xl:text-[14px]`}>
                     <span className="xl:hidden">Payout </span>
                     {Math.round(stock.payout)}%
                   </span>

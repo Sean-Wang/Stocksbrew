@@ -44,17 +44,24 @@ function TermTag({ term }: { term: Term }) {
   return <Tag tone="warn">No date</Tag>;
 }
 
+/** `lead` is the column a table is read for (the loss, the gain); `quiet` is what it was worked out from. */
 function Money({
   value,
   signed = false,
+  lead = false,
+  quiet = false,
 }: {
   value: number | null;
   signed?: boolean;
+  lead?: boolean;
+  quiet?: boolean;
 }) {
   if (value === null)
     return <span className={`${NUM} text-oa-muted-fg`}>n/a</span>;
   return (
-    <span className={`${NUM} ${signed ? gainTone(value) : "text-oa-fg"}`}>
+    <span
+      className={`${NUM} ${signed ? gainTone(value) : quiet ? "text-oa-muted-fg" : "text-oa-fg"} ${lead ? "text-[15px] font-semibold" : ""}`}
+    >
       {signed ? signedMoney(value) : money(value)}
     </span>
   );
@@ -123,17 +130,17 @@ function HarvestTable({ rows }: { rows: HarvestRow[] }) {
         sub={boughtLabel(row.acquired)}
         mobileSub={row.term === "unknown" ? null : `${row.term} term`}
       />,
-      <span key="n" className={NUM}>
+      <span key="n" className={`${NUM} text-oa-muted-fg`}>
         {shares(row.shares)}
       </span>,
-      <span key="c" className={NUM}>
+      <span key="c" className={`${NUM} text-oa-muted-fg`}>
         {money(row.costPerShare)}
       </span>,
-      <span key="p" className={NUM}>
+      <span key="p" className={`${NUM} text-oa-muted-fg`}>
         {money(row.price)}
       </span>,
       <span key="l" className="flex flex-col items-end leading-4">
-        <Money value={row.loss} signed />
+        <Money value={row.loss} signed lead />
         <span className={`${NUM} text-[12px] text-oa-muted-fg`}>
           {row.lossPct.toFixed(1)}%
         </span>
@@ -230,7 +237,7 @@ function RealisedTable({ pieces }: { pieces: RealisedPiece[] }) {
           {piece.method === "specific" ? "specific lot" : "first in, first out"}
         </span>
       </span>,
-      <span key="n" className={NUM}>
+      <span key="n" className={`${NUM} text-oa-muted-fg`}>
         {shares(piece.shares)}
       </span>,
       <span
@@ -243,9 +250,9 @@ function RealisedTable({ pieces }: { pieces: RealisedPiece[] }) {
             ? "no lot"
             : "not entered"}
       </span>,
-      <Money key="p" value={piece.proceeds} />,
-      <Money key="b" value={piece.basis} />,
-      <Money key="g" value={piece.gain} signed />,
+      <Money key="p" value={piece.proceeds} quiet />,
+      <Money key="b" value={piece.basis} quiet />,
+      <Money key="g" value={piece.gain} signed lead />,
       <TermTag key="t" term={piece.term} />,
     ],
     sort: [

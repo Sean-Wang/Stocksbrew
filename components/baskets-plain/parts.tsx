@@ -99,16 +99,17 @@ export function RuleCard({ sentence, rank, cannot, count, covered }: { sentence:
   );
 }
 
+/** A quiet figure beside the member's lead one: its label and value on one line, in neutral ink. */
 function Figure({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 sm:text-right">
-      <dt className="oa-caption">{label}</dt>
-      <dd className={`${NUM} mt-0.5 text-[14px] text-oa-fg`}>{children}</dd>
+    <div className="flex items-baseline gap-1 whitespace-nowrap text-[12.5px] leading-[18px] text-oa-muted-fg">
+      <dt>{label}</dt>
+      <dd className={NUM}>{children}</dd>
     </div>
   );
 }
 
-/** The members, one row each: who, why it is in (full sentences), and three plain numbers. */
+/** The members, one row each: who, why it is in (full sentences), its year, and two quiet numbers. */
 export function MemberList({ members, total }: { members: BasketMember[]; total: number }) {
   return (
     <>
@@ -118,7 +119,7 @@ export function MemberList({ members, total }: { members: BasketMember[]; total:
           return (
             <li
               key={row.symbol}
-              className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 border-b border-oa-border px-2 py-3.5 last:border-0 sm:px-0 lg:grid-cols-[1.75rem_minmax(0,1fr)_minmax(15rem,auto)] lg:gap-x-5"
+              className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 border-b border-oa-border px-2 py-3.5 last:border-0 sm:px-0 lg:grid-cols-[1.75rem_minmax(0,1fr)_15rem] lg:gap-x-5"
             >
               <span className={`${NUM} pt-0.5 text-[12px] text-oa-muted-fg`}>{String(index + 1).padStart(2, "0")}</span>
               <div className="min-w-0">
@@ -128,14 +129,18 @@ export function MemberList({ members, total }: { members: BasketMember[]; total:
                 </div>
                 <p className="mt-1 text-pretty text-[13.5px] leading-5 text-oa-fg">{member.why}</p>
               </div>
-              <dl className="col-start-2 mt-2 grid grid-cols-3 gap-x-4 lg:col-start-3 lg:mt-0">
-                <Figure label="Value">{row.market_cap ? moneyWords(row.market_cap).replace(" billion", "B").replace(" million", "M").replace(" trillion", "T") : "–"}</Figure>
-                <Figure label="1 year">
-                  <Delta value={row.ret_1y} digits={1} />
-                </Figure>
+              {/* The year leads (it is what the basket is tested on); the size and the day's move are quiet beside or under it. */}
+              <dl className="col-start-2 mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-0.5 lg:col-start-3 lg:mt-0 lg:w-[15rem] lg:justify-end">
+                <div className="flex items-baseline gap-1.5 lg:basis-full lg:justify-end">
+                  <dt className="oa-caption">1 year</dt>
+                  <dd className="text-[18px] font-semibold leading-6 tracking-[-0.02em]">
+                    <Delta value={row.ret_1y} digits={1} />
+                  </dd>
+                </div>
                 <Figure label="Today">
-                  <Delta value={row.day_pct} digits={1} />
+                  <Delta value={row.day_pct} digits={1} className="!text-oa-muted-fg" />
                 </Figure>
+                <Figure label="Value">{row.market_cap ? moneyWords(row.market_cap).replace(" billion", "B").replace(" million", "M").replace(" trillion", "T") : "–"}</Figure>
               </dl>
             </li>
           );

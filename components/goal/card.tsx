@@ -32,13 +32,14 @@ export function Card({
   );
 }
 
-export function Stats({ stats }: { stats: Array<{ label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode }> }) {
+/** `lead` marks the one figure the strip is there for: it is set larger, on the same line height as the others. */
+export function Stats({ stats }: { stats: Array<{ label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode; lead?: boolean }> }) {
   return (
     <dl className="oa-surface grid grid-cols-2 overflow-hidden border border-oa-border bg-oa-card sm:grid-cols-4">
       {stats.map((stat, index) => (
         <div key={index} className="-mb-px -mr-px border-b border-r border-oa-border px-4 py-3">
           <dt className="oa-caption">{stat.label}</dt>
-          <dd className={`${NUM} mt-1 text-[17px] font-medium leading-6 text-oa-fg`}>{stat.value}</dd>
+          <dd className={`${NUM} mt-1 leading-8 text-oa-fg ${stat.lead ? "text-[26px] font-semibold tracking-[-0.02em]" : "text-[17px] font-medium"}`}>{stat.value}</dd>
           {stat.sub ? <dd className="mt-1 text-[12.5px] leading-[18px] text-oa-muted-fg">{stat.sub}</dd> : null}
         </div>
       ))}

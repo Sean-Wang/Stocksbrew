@@ -35,10 +35,11 @@ export async function ProfileCopyPanel({ slug, title, fallback }: { slug: string
     <Panel title={title} right={<span>Closes to {fmtDate(record.end_date)}</span>}>
       {lead ? <p className="px-4 pt-3 text-pretty text-[15px] leading-[22px] text-oa-fg">{lead}</p> : null}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 pt-4 sm:grid-cols-4">
-        {cells.map((cell) => (
+        {/* What the copy became leads; the rest step down beside it, on the same line. */}
+        {cells.map((cell, index) => (
           <div key={cell.label}>
             <dt className="oa-caption">{cell.label}</dt>
-            <dd className={`${NUM} mt-0.5 text-[22px] font-semibold leading-8 tracking-[-0.035em] ${cell.tone ?? "text-oa-fg"}`}>{cell.value}</dd>
+            <dd className={`${NUM} mt-0.5 leading-8 ${index === 0 ? "text-[26px] font-semibold tracking-[-0.045em]" : "text-[17px] font-medium tracking-[-0.02em]"} ${cell.tone ?? "text-oa-fg"}`}>{cell.value}</dd>
           </div>
         ))}
       </dl>

@@ -18,6 +18,8 @@ import { capitalize, dayWords } from "@/lib/day-words";
 import { shortCompanyName } from "@/lib/plain-copy";
 import type { ThesisKind } from "@/lib/thesis";
 
+import { QuietQuote } from "./quiet-quote";
+
 /**
  * The pieces the basket pages share, with no hooks (server pages and the editor both render them): a company card
  * (logo, ticker, price and today's move, one line, the figure the basket compares on as a bar), the verdict chip
@@ -25,20 +27,6 @@ import type { ThesisKind } from "@/lib/thesis";
  */
 
 export const NUM = "oa-mono tabular-nums";
-
-export function price(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-export function signedPct(value: number): string {
-  if (Math.abs(value) < 0.05) return "0.0%";
-  return `${value > 0 ? "+" : "−"}${Math.abs(value).toFixed(1)}%`;
-}
-
-function toneClass(value: number | null): string {
-  if (value === null || Math.abs(value) < 0.05) return "text-oa-muted-fg";
-  return value > 0 ? "text-signal-bullish" : "text-signal-bearish";
-}
 
 const VERDICT_CHIP: Record<StatusVerdict, string> = {
   holds: "border-transparent bg-oa-secondary text-oa-muted-fg",
@@ -152,20 +140,7 @@ export function CompanyCard({
             ) : null}
           </div>
         </div>
-        {quote ? (
-          <div className={`${NUM} shrink-0 text-right leading-5`}>
-            <p className="text-[14px] font-semibold text-oa-fg">
-              {price(quote.price)}
-            </p>
-            {quote.dayPct !== null ? (
-              <p
-                className={`text-[12.5px] leading-4 ${toneClass(quote.dayPct)}`}
-              >
-                {signedPct(quote.dayPct)}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        {quote ? <QuietQuote price={quote.price} pct={quote.dayPct} /> : null}
       </div>
       {verdict && verdict !== "holds" ? (
         <VerdictChip verdict={verdict} className="mt-2.5 self-start" />
@@ -173,7 +148,7 @@ export function CompanyCard({
       {/* One line on every card (owner rules 3 and 8); the whole reason is in the title. */}
       {line ? (
         <p
-          className="mt-2 truncate text-[13.5px] leading-5 text-oa-fg"
+          className="mt-2 truncate text-[14px] leading-5 text-oa-fg"
           title={line}
         >
           {line}
@@ -195,7 +170,7 @@ export function CompanyCard({
             className="min-w-0 flex-1"
           />
           <span
-            className={`${NUM} w-14 shrink-0 text-right text-[12.5px] text-oa-fg`}
+            className={`${NUM} w-[4.5rem] shrink-0 whitespace-nowrap text-right text-[16px] font-semibold text-oa-fg`}
           >
             {bar.text}
           </span>
@@ -494,12 +469,12 @@ export function ReplayView({
                   <div className="flex min-w-0 items-start gap-2.5">
                     <StockLogo ticker={proposal.ticker} size={28} />
                     <div className="min-w-0 leading-5">
-                      <p className="text-[14px] font-medium text-oa-fg">
+                      <p className="text-[15px] font-medium text-oa-fg">
                         {proposal.op === "drop" ? "Drop" : "Add"}{" "}
                         <span className="oa-mono font-semibold">
                           {proposal.ticker}
                         </span>
-                        <span className="text-oa-muted-fg">
+                        <span className="text-[13px] font-normal text-oa-muted-fg">
                           {" "}
                           · {dayWords(proposal.first, today)}
                         </span>
@@ -509,27 +484,8 @@ export function ReplayView({
                       </p>
                     </div>
                   </div>
-                  {quote ? (
-                    // Today's price beside a past decision: said as now, so it never reads as the price on that day.
-                    <div
-                      className={`${NUM} shrink-0 text-right leading-5`}
-                      title="Price now and today's move"
-                    >
-                      <p className="text-[14px] font-semibold text-oa-fg">
-                        {price(quote.price)}
-                        <span className="ml-1 font-sans text-[12px] font-normal text-oa-muted-fg">
-                          now
-                        </span>
-                      </p>
-                      {quote.dayPct !== null ? (
-                        <p
-                          className={`text-[12.5px] leading-4 ${toneClass(quote.dayPct)}`}
-                        >
-                          {signedPct(quote.dayPct)}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
+                  {/* Today's price beside a past decision: said as now, so it never reads as the price on that day. */}
+                  {quote ? <QuietQuote price={quote.price} pct={quote.dayPct} priceNote="now" title="Price now and today's move" /> : null}
                 </div>
                 {days.length > 0 ? (
                   <div
@@ -599,7 +555,7 @@ export function ChangeCard({
         <div className="flex min-w-0 items-center gap-2.5">
           <StockLogo ticker={change.ticker} size={28} />
           <div className="min-w-0 leading-5">
-            <p className="text-[14px] font-semibold text-oa-fg">
+            <p className="text-[15px] font-semibold text-oa-fg">
               {changeTitle(change, size)}
             </p>
             {name ? (
@@ -609,20 +565,7 @@ export function ChangeCard({
             ) : null}
           </div>
         </div>
-        {quote ? (
-          <div className={`${NUM} shrink-0 text-right leading-5`}>
-            <p className="text-[14px] font-semibold text-oa-fg">
-              {price(quote.price)}
-            </p>
-            {quote.dayPct !== null ? (
-              <p
-                className={`text-[12.5px] leading-4 ${toneClass(quote.dayPct)}`}
-              >
-                {signedPct(quote.dayPct)}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        {quote ? <QuietQuote price={quote.price} pct={quote.dayPct} /> : null}
       </div>
       <p className="text-pretty text-[13.5px] leading-5 text-oa-fg">
         {change.line}

@@ -1,5 +1,5 @@
 import { leansAgainst } from "@/lib/call-evidence";
-import { stampWords } from "@/lib/day-words";
+import { etDayOf, stampWords } from "@/lib/day-words";
 import type { CallWord } from "@/lib/stock-chart";
 
 /** What the landing's taste shows for one ticker (lib/landing-taste.ts builds it, /api/taste sends it). */
@@ -10,8 +10,10 @@ export type TasteCard = {
   name: string;
   /** The stock page's call, or null when there is no current one. */
   call: CallWord | null;
+  /** The last price, from the same quote as `dayPct`; null when there is no usable one. */
+  price: number | null;
   dayPct: number | null;
-  /** When the price was taken (ISO). */
+  /** When that quote was taken (ISO). */
   priceAt: string | null;
   /**
    * The call's reasons, most telling first, each with where it comes from (the stock page's "Why" lines). Empty
@@ -68,4 +70,22 @@ export function parseTasteTickers(raw: string | null | undefined): string[] {
  */
 export function moveStamp(iso: string | null | undefined, now: Date = new Date()): string {
   return stampWords(iso, now);
+}
+
+/**
+ * When the cards' quotes are from. `shared` is one time for the whole row (the oldest), only when every quote shown is
+ * from the same New York day. Otherwise `shared` is empty and each card says its own in `own`, so a quote from
+ * yesterday is never dated today; one without a usable time says none. A card that shows no quote has no say.
+ */
+export function quoteStamps(
+  cards: ReadonlyArray<Pick<TasteCard, "price" | "dayPct" | "priceAt">>,
+  now: Date = new Date(),
+): { shared: string; own: string[] } {
+  const quoted = cards.filter((card) => card.price != null || card.dayPct != null);
+  const days = new Set(quoted.map((card) => etDayOf(card.priceAt)));
+  if (days.size === 1 && !days.has(null)) {
+    const oldest = quoted.map((card) => card.priceAt!).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+    return { shared: moveStamp(oldest, now), own: cards.map(() => "") };
+  }
+  return { shared: "", own: cards.map((card) => (quoted.includes(card) ? moveStamp(card.priceAt, now) : "")) };
 }

@@ -22,6 +22,9 @@ type Props = { params: { slug: string } };
 
 const BASE = "https://www.stocksbrew.online";
 
+/** The strip's other figures: a step smaller and in plain ink beside this year's. */
+const QUIET_STAT = "!text-oa-fg text-[16px] font-medium";
+
 export function generateStaticParams() {
   return INVESTMENT_THEMES.map((theme) => ({ slug: theme.slug }));
 }
@@ -50,7 +53,7 @@ export default async function ThemeBookPage({ params }: Props) {
   const lines = basket.lines.map(gate);
   const alsoWatching = basket.alsoWatching.map(gate);
   const tickers = lines.map((line) => line.ticker);
-  // The book and the names also watched share one scale per column, so every 1M and YTD bar compares.
+  // The book and the names also watched share one scale, so every YTD bar compares.
   const scales = bookScales([...lines, ...alsoWatching]);
 
   const chart = await getBasketChart(tickers).catch(() => null);
@@ -70,16 +73,18 @@ export default async function ThemeBookPage({ params }: Props) {
   const stats: StatItem[] = BASKET_WINDOWS.map((window) => {
     const value = basket.perf[window.id];
     const bench = basket.benchmark[window.id];
+    // This year is the figure the baskets are ranked on, so it alone keeps the strip's big size and its colour.
+    const lead = window.id === "ret_ytd";
     return {
       label: window.label === "YTD" ? "This year" : window.label === "1M" ? "1 month" : window.label === "3M" ? "3 months" : "1 year",
-      value: value ? <Delta value={value.pct} digits={1} /> : <span className="text-oa-muted-fg">n/a</span>,
+      value: value ? <Delta value={value.pct} digits={1} className={lead ? "" : QUIET_STAT} /> : <span className="text-oa-muted-fg">n/a</span>,
       sub: value && bench !== null ? `S&P 500 ${bench >= 0 ? "+" : "−"}${Math.abs(bench).toFixed(1)}%` : undefined,
     };
   });
   if (year?.basketDrawdown !== null && year?.basketDrawdown !== undefined) {
     stats.push({
       label: "Worst fall",
-      value: <Delta value={year.basketDrawdown} digits={1} />,
+      value: <Delta value={year.basketDrawdown} digits={1} className={QUIET_STAT} />,
       sub: year.benchmarkDrawdown !== null ? `${year.label}, S&P 500 −${Math.abs(year.benchmarkDrawdown).toFixed(1)}%` : `over ${year.label}`,
     });
   }

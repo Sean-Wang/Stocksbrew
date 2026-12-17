@@ -9,7 +9,8 @@ const takeLookup = createIpRateLimiter({ limit: 30, windowMs: 60_000 });
 
 /**
  * GET /api/taste?t=NVDA,JPM,KO: the landing page's taste (lib/landing-taste.ts). Public and the same for everyone:
- * the call, today's move and the call's first reason with its source, never price levels. At most three tickers.
+ * the call, the price with its day's move, and the call's reasons with their sources, never our price levels. At most
+ * three tickers.
  */
 export async function GET(req: NextRequest) {
   const allowed = takeLookup(clientAddress(req.headers));

@@ -79,18 +79,19 @@ function MoodWord({ name }: { name: RedditName }) {
   const mood = moodWord(name.stance);
   if (!mood) return null;
   const tone = mood.tone === "up" ? "text-signal-bullish" : mood.tone === "down" ? "text-signal-bearish" : "text-oa-muted-fg";
-  return <span className={`text-[13px] font-medium ${tone}`}>{mood.word}</span>;
+  return <span className={`text-[14px] font-semibold leading-5 ${tone}`}>{mood.word}</span>;
 }
 
 /**
- * Narrow (the Today card beside another, and every phone): rank, stock, mood, posts, today's move, with what is said
- * on a line underneath. Wide (a card with the row to itself, on a wide screen): what is said moves up into its own
- * column between the stock and the mood, so the row is one line and the space beside a short ticker is not left
- * blank. Tickers only, never the long fund or company name (owner rule 3).
+ * The mood sits under the ticker, as on News (components/wire/stock-news.tsx), and is the row's one colour; posts and
+ * today's move are quiet columns on the right (owner, Dec 17: four figures of one size side by side were clutter).
+ * Narrow (the Today card beside another, and every phone): what is said goes on a line underneath. Wide (a card with
+ * the row to itself, on a wide screen): it moves up into its own column after the stock, so the space beside a short
+ * ticker is not left blank. Tickers only, never the long fund or company name (owner rule 3).
  */
-const REDDIT_COLS = "grid grid-cols-[1.25rem_minmax(0,1fr)_4rem_2.5rem_3.75rem] items-center gap-x-2";
+const REDDIT_COLS = "grid grid-cols-[1.25rem_minmax(0,1fr)_2.5rem_3.75rem] items-center gap-x-2";
 const REDDIT_COLS_WIDE =
-  "grid grid-cols-[1.25rem_minmax(0,1fr)_4rem_2.5rem_3.75rem] items-center gap-x-2 lg:grid-cols-[1.75rem_5.5rem_minmax(0,1fr)_5.5rem_3.5rem_4.5rem] lg:gap-x-4";
+  "grid grid-cols-[1.25rem_minmax(0,1fr)_2.5rem_3.75rem] items-center gap-x-2 lg:grid-cols-[1.75rem_7rem_minmax(0,1fr)_3.5rem_4.5rem] lg:gap-x-4";
 
 /** What is being said, then "1.5× the usual talk" or "new today" only when it is true. */
 function SaidWords({ said, pace }: { said: string | null; pace: string | null }) {
@@ -107,7 +108,7 @@ function SaidWords({ said, pace }: { said: string | null; pace: string | null })
 }
 
 /**
- * One name: rank, stock, mood, posts and today's move, and what is being said written out (owner rule 2: nothing to
+ * One name: rank, stock over its mood, posts and today's move, and what is being said written out (owner rule 2: nothing to
  * open to read it). A name with nothing said gets no empty line. The row is the link to the stock: no chevron, no
  * link text.
  */
@@ -123,20 +124,23 @@ function RedditLine({ name, rank, wide, movesToday }: { name: RedditName; rank: 
           <span className="sr-only">Rank </span>
           {rank}
         </span>
-        <Ticker symbol={name.ticker} size={20} stretch className="min-w-0" />
+        <span className="min-w-0">
+          <Ticker symbol={name.ticker} size={20} stretch className="max-w-full [&_.oa-tk-sym]:text-[16px] [&_.oa-tk-sym]:font-semibold" />
+          {/* Under the ticker's letters, past its logo. */}
+          <span className="flex pl-7">
+            <MoodWord name={name} />
+          </span>
+        </span>
         {wide ? (
           <span className="hidden min-w-0 text-pretty text-[13px] leading-[19px] text-oa-muted-fg lg:block">
             {hasSaid ? <SaidWords said={said} pace={pace} /> : null}
           </span>
         ) : null}
-        <span className="min-w-0 truncate">
-          <MoodWord name={name} />
-        </span>
-        <span className={`${NUM} text-right text-[14px] text-oa-fg`}>{name.mentions}</span>
-        <span className="text-right">{name.dayPct !== null ? <Delta value={name.dayPct} digits={1} className="text-[13.5px] font-medium" /> : null}</span>
+        <span className={`${NUM} text-right text-[13px] text-oa-muted-fg`}>{name.mentions}</span>
+        <span className="text-right">{name.dayPct !== null ? <Delta value={name.dayPct} digits={1} className="text-[13px] !text-oa-muted-fg" /> : null}</span>
       </div>
       {hasSaid ? (
-        <p className={`mt-0.5 text-pretty pl-[1.75rem] text-[13px] leading-[19px] text-oa-muted-fg ${wide ? "lg:hidden" : ""}`}>
+        <p className={`mt-0.5 text-pretty pl-14 text-[13px] leading-[19px] text-oa-muted-fg ${wide ? "lg:hidden" : ""}`}>
           <SaidWords said={said} pace={pace} />
         </p>
       ) : null}
@@ -158,9 +162,8 @@ function RedditTable({ names, wide = false, all = names }: { names: RedditName[]
       <div className="sticky top-0 z-[2] border-b border-oa-border bg-oa-page px-4 py-2">
         <div className={cols}>
           <span className="oa-caption">#</span>
-          <span className="oa-caption">Stock</span>
+          <span className="oa-caption">Stock, mood</span>
           {wide ? <span className="oa-caption hidden lg:block">What people say</span> : null}
-          <span className="oa-caption">Mood</span>
           <span className="oa-caption text-right">Posts</span>
           <span className="oa-caption text-right">Today</span>
         </div>
@@ -358,12 +361,13 @@ function postedWords(iso: string): string {
   return /^\d/.test(stamp) ? `Today, ${stamp}` : capitalize(stamp);
 }
 /**
- * The S&P 500's move since a post, as the figure alone (owner, Dec 3: no bars in a list).
+ * The S&P 500's move since a post, as the figure alone (owner, Dec 3: no bars in a list): the row's one big figure, in
+ * ink, since the post's mood is the row's colour.
  */
 function SinceMove({ pct, className = "" }: { pct: number; className?: string }) {
   return (
     <span className={`flex items-center justify-end gap-2 ${className}`}>
-      <Delta value={pct} className="w-[3.75rem] shrink-0 text-right text-[13px] lg:text-[14px]" />
+      <Delta value={pct} className="w-[4.25rem] shrink-0 text-right text-[16px] font-semibold !text-oa-fg" />
     </span>
   );
 }
@@ -387,7 +391,7 @@ function PolicyNames({ post, className = "", keepCell = false, max = 2 }: { post
         >
           <StockLogo ticker={name.ticker} size={14} className="self-center" />
           <span className={`${NUM} font-medium text-oa-fg`}>{name.ticker}</span>
-          {name.since ? <Delta value={name.since.pct} className="text-[12.5px]" /> : null}
+          {name.since ? <Delta value={name.since.pct} className="text-[12.5px] !text-oa-muted-fg" /> : null}
         </Link>
       ))}
       {post.names.length > max ? <span className="whitespace-nowrap text-oa-muted-fg">+{post.names.length - max}</span> : null}

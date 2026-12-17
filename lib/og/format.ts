@@ -137,3 +137,30 @@ export function wholeLines(lines: Array<{ text: string; tone: OgTone }>, max = 2
   }
   return out;
 }
+
+/**
+ * Cut text to `max` characters, preferring a whole sentence or clause so a
+ * card never ends mid-thought: "A. B." keeps "A." when both do not fit, and
+ * "A; B" keeps "A." Only when even the first clause is too long does it cut on
+ * a word with an ellipsis.
+ */
+export function fit(text: string | null | undefined, max: number): string {
+  const clean = (text ?? "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const head = clean.slice(0, max + 1);
+  // The last sentence end (". ", "! ", "? ") or clause break ("; ") inside the limit.
+  let best = -1;
+  for (const match of head.matchAll(/[.!?](?=\s)|;(?=\s)/g)) {
+    if (match.index !== undefined && match.index >= max * 0.45 && match.index < max) best = match.index;
+  }
+  if (best > 0) return `${clean.slice(0, best).replace(/[\s,;:]+$/, "")}.`;
+  const cut = clean.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.–-]+$/, "")}…`;
+}
+
+/** A headline size that keeps long text inside the card. */
+export function headlineSize(text: string, steps: Array<[number, number]>, smallest: number): number {
+  for (const [maxChars, size] of steps) if (text.length <= maxChars) return size;
+  return smallest;
+}

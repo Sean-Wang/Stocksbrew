@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
-import { CallCell, Dash, EarningsCell, FOCUS, NUM, Pct, signTone, TD, TH } from "@/components/portfolio/parts";
+import { CallCell, callLeads, Dash, EarningsCell, FOCUS, NUM, Pct, QuietPct, signTone, TD, TH } from "@/components/portfolio/parts";
 import { StockLogo } from "@/components/stock-logo";
 import { SignedBar, barDomain } from "@/components/oa/kit/tone";
 import { ThesisLine } from "@/components/thesis/thesis-line";
@@ -55,6 +55,36 @@ const HIDE: Record<NonNullable<Column["hideBelow"]>, string> = {
 
 function colClass(column: Column): string {
   return `${column.hideBelow ? HIDE[column.hideBelow] : ""} ${column.align === "right" ? "text-right" : "text-left"}`;
+}
+
+/** An in-zone row's wash: plain, so the call is the row's only colour. */
+const ZONE_WASH = "bg-[color-mix(in_srgb,var(--oa-fg)_4%,transparent)]";
+
+/**
+ * The plain ink for a row's day move, or null when the move keeps its colour. One colour per row (owner rule 6b): a
+ * call in its zone takes it first, then a holding's gain, and only then the day. A watched stock's move leads its row,
+ * so it stays in full ink when a call takes the colour.
+ */
+function dayInk(position: PortfolioPosition, kind: "holding" | "watchlist"): string | null {
+  if (kind === "watchlist") return callLeads(position) ? "text-oa-fg" : null;
+  return callLeads(position) || position.gain !== null ? "text-oa-muted-fg" : null;
+}
+
+/** The gain's ink: its sign's colour, or plain while the call has the row's colour. */
+function gainInk(position: PortfolioPosition, gain: number): string {
+  return callLeads(position) ? "text-oa-fg" : signTone(gain);
+}
+
+/** The gain's bar, gray where the gain itself is plain. Undefined leaves the bar green or red. */
+function gainBarColor(position: PortfolioPosition): string | undefined {
+  return callLeads(position) ? "var(--oa-muted-fg)" : undefined;
+}
+
+/** The reason watcher's word, in plain ink while the call has the row's colour. */
+function RowThesis({ position }: { position: PortfolioPosition }) {
+  const line = <ThesisLine instrumentId={position.instrument_id} inline />;
+  // `contents` adds no box, so a row with no word gets no stray gap.
+  return callLeads(position) ? <span className="contents [&>span]:!text-oa-fg">{line}</span> : line;
 }
 
 /* ── the table ───────────────────────────────────────────────────────────── */
@@ -116,7 +146,7 @@ function StockCell({ position }: { position: PortfolioPosition }) {
         >
           {position.ticker}
         </Link>
-        <ThesisLine instrumentId={position.instrument_id} inline />
+        <RowThesis position={position} />
       </div>
     </div>
   );
@@ -132,19 +162,16 @@ function ValueCell({ position }: { position: PortfolioPosition }) {
   );
 }
 
-function GainCell({ position, stacked = false }: { position: PortfolioPosition; stacked?: boolean }) {
+function GainCell({ position }: { position: PortfolioPosition }) {
   if (position.gain === null) return <Dash />;
-  if (!stacked) {
-    return <span className={`${NUM} ${signTone(position.gain)}`}>{fmtSignedMoney(position.gain, Math.abs(position.gain) >= 100_000 ? 0 : 2)}</span>;
-  }
-  return (
-    <span className={`${NUM} ${signTone(position.gain)}`}>
-      {fmtSignedMoney(position.gain, Math.abs(position.gain) >= 100_000 || stacked ? 0 : 2)}
-      {position.gainPct !== null ? (
-        <span className={stacked ? "block text-[11.5px] leading-4" : "ml-1.5 text-[11.5px]"}>{`${position.gainPct >= 0 ? "+" : "−"}${Math.abs(position.gainPct).toFixed(1)}%`}</span>
-      ) : null}
-    </span>
-  );
+  return <span className={`${NUM} ${gainInk(position, position.gain)}`}>{fmtSignedMoney(position.gain, Math.abs(position.gain) >= 100_000 ? 0 : 2)}</span>;
+}
+
+/** The table's day move: a watched stock's lead figure, a quiet one beside a holding's gain. */
+function DayCell({ position, kind }: { position: PortfolioPosition; kind: "holding" | "watchlist" }) {
+  const ink = dayInk(position, kind);
+  const size = kind === "watchlist" ? "text-[15px] font-semibold" : "";
+  return ink ? <QuietPct value={position.dayPct} digits={2} className={`${ink} ${size}`} /> : <Pct value={position.dayPct} className={size} />;
 }
 
 /* ── the phone card ──────────────────────────────────────────────────────── */
@@ -158,13 +185,13 @@ function fmtQty(shares: number): string {
   return shares.toLocaleString("en-US", { maximumFractionDigits: Math.abs(shares) >= 1 ? 2 : 4 });
 }
 
-/** Today's move with its arrow: "▼ 4.49%". */
-function DayMove({ value }: { value: number | null }) {
+/** Today's move with its arrow: "▼ 4.49%". `ink` replaces the sign's colour (see dayInk). */
+function DayMove({ value, ink = null }: { value: number | null; ink?: string | null }) {
   if (value === null) return <Dash />;
   // A flat day gets no arrow and no colour.
   if (Math.abs(value) < 0.005) return <span className={`${NUM} whitespace-nowrap text-oa-muted-fg`}>0.00%</span>;
   return (
-    <span className={`${NUM} whitespace-nowrap ${signTone(value)}`}>
+    <span className={`${NUM} whitespace-nowrap ${ink ?? signTone(value)}`}>
       <span aria-hidden="true" className="mr-0.5 text-[9px] align-[1px]">
         {value > 0 ? "▲" : "▼"}
       </span>
@@ -174,6 +201,7 @@ function DayMove({ value }: { value: number | null }) {
   );
 }
 
+/** The call's colour while the price is inside its zone; plain ink otherwise, as in the table. */
 const CALL_TONE: Record<string, string> = {
   Add: "text-signal-bullish",
   Trim: "text-signal-bearish",
@@ -191,8 +219,8 @@ function CallChip({ position, stacked = false }: { position: PortfolioPosition; 
       <span className="flex flex-col items-end gap-1">
         <span
           className={`inline-flex h-6 items-center rounded border px-1.5 text-[12px] font-medium whitespace-nowrap ${
-            position.needsAttention ? "border-current" : "border-oa-border"
-          } ${CALL_TONE[word]}`}
+            position.needsAttention ? `border-current ${CALL_TONE[word]}` : "border-oa-border text-oa-fg"
+          }`}
           title={position.needsAttention ? "The price is inside this call's zone now" : undefined}
         >
           {CALL_PLAIN[word]}
@@ -204,8 +232,8 @@ function CallChip({ position, stacked = false }: { position: PortfolioPosition; 
   return (
     <span
       className={`inline-flex h-6 shrink-0 items-center gap-1 rounded border px-1.5 text-[12px] whitespace-nowrap ${
-        position.needsAttention ? "border-current" : "border-oa-border"
-      } ${CALL_TONE[word]}`}
+        position.needsAttention ? `border-current ${CALL_TONE[word]}` : "border-oa-border text-oa-fg"
+      }`}
       title={position.needsAttention ? "The price is inside this call's zone now" : undefined}
     >
       <span className="font-medium">{CALL_PLAIN[word]}</span>
@@ -237,10 +265,11 @@ function cardDigits(value: number): number {
 }
 
 /**
- * A stock on a phone (owner, Nov 12, after a broker app): the logo, name, price and today's move; for a holding the
- * average cost and shares on the right, then one quiet money row, then our call and a report date when one is two
- * weeks out or closer. A watched stock has our call on the right instead. The card itself is the link to the
- * stock, so nothing inside it links on its own.
+ * A stock on a phone (owner, Nov 12, after a broker app), led by one figure: what a holding is worth, or a watched
+ * stock's move today. A holding has its price and day quietly under the ticker and its shares and average cost under the
+ * value, then one quiet money row, then our call and a report date when one is two weeks out or closer; with no value to
+ * show, its price leads. A watched stock has our call on the right. The card itself is the link to the stock, so nothing
+ * inside it links on its own.
  */
 function PositionCard({
   position,
@@ -260,6 +289,7 @@ function PositionCard({
   const holding = kind === "holding";
   const reports = reportsWithin(position, today);
   const hasCall = callWord(position.stance) !== null;
+  const valued = holding && position.value !== null;
   const showName = position.name && position.name.toUpperCase() !== position.ticker.toUpperCase();
   return (
     <div className="flex flex-col gap-2.5">
@@ -272,23 +302,45 @@ function PositionCard({
               <span className="oa-mono shrink-0 text-[15px] font-semibold leading-5 text-oa-fg">{position.ticker}</span>
               {showName ? <span className="min-w-0 truncate text-[12.5px] text-oa-muted-fg">{position.name}</span> : null}
             </div>
-            <div className="mt-0.5 flex items-baseline gap-2 text-[13.5px] leading-5">
-              <span className={`${NUM} text-[15px] font-semibold text-oa-fg`}>{position.price !== null ? fmtMoney(position.price) : <Dash />}</span>
-              <DayMove value={position.dayPct} />
-            </div>
+            {holding ? (
+              <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5">
+                <span className={`${NUM} ${valued ? "text-oa-muted-fg" : "text-[16px] font-semibold text-oa-fg"}`}>{position.price !== null ? fmtMoney(position.price) : <Dash />}</span>
+                <DayMove value={position.dayPct} ink={dayInk(position, kind)} />
+              </div>
+            ) : (
+              <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] leading-6">
+                {/* With no move on record the price is the figure. */}
+                {position.dayPct !== null ? (
+                  <span className="text-[17px] font-semibold">
+                    <DayMove value={position.dayPct} ink={dayInk(position, kind)} />
+                  </span>
+                ) : null}
+                <span className={`${NUM} ${position.dayPct !== null ? "text-oa-muted-fg" : "text-[17px] font-semibold text-oa-fg"}`}>{position.price !== null ? fmtMoney(position.price) : <Dash />}</span>
+              </div>
+            )}
           </div>
         </div>
         {holding ? (
-          position.avgCost !== null || position.shares !== null ? (
-            <div className="shrink-0 text-right text-[12.5px] leading-5 text-oa-muted-fg">
-              {position.avgCost !== null ? (
-                <div>
-                  Avg <span className={`${NUM} text-oa-fg`}>{fmtMoney(position.avgCost)}</span>
+          valued || position.avgCost !== null || position.shares !== null ? (
+            <div className="max-w-[55%] shrink-0 text-right">
+              {valued ? (
+                <div className="text-[17px] font-semibold leading-5 tracking-[-0.01em]">
+                  <ValueCell position={position} />
                 </div>
               ) : null}
-              {position.shares !== null ? (
-                <div>
-                  Qty <span className={`${NUM} text-oa-fg`}>{fmtQty(position.shares)}</span>
+              {position.avgCost !== null || position.shares !== null ? (
+                // Wraps between the two, never inside one, when both are long.
+                <div className="mt-0.5 flex flex-wrap justify-end gap-x-2 text-[13px] leading-5 text-oa-muted-fg">
+                  {position.shares !== null ? (
+                    <span className="whitespace-nowrap">
+                      Qty <span className={NUM}>{fmtQty(position.shares)}</span>
+                    </span>
+                  ) : null}
+                  {position.avgCost !== null ? (
+                    <span className="whitespace-nowrap">
+                      Avg <span className={NUM}>{fmtMoney(position.avgCost)}</span>
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -301,12 +353,12 @@ function PositionCard({
       </div>
       {holding && money ? (
         <div className={`${MONEY_GRID} ${NUM} whitespace-nowrap text-[13px] leading-5`}>
-          {position.gainPct !== null ? <SignedBar value={position.gainPct} domain={gainDomain} strongZero className="!h-1.5 w-full" /> : <span />}
-          <span className={`truncate text-right ${position.gain !== null ? signTone(position.gain) : ""}`}>
+          {position.gainPct !== null ? <SignedBar value={position.gainPct} domain={gainDomain} color={gainBarColor(position)} strongZero className="!h-1.5 w-full" /> : <span />}
+          <span className={`truncate text-right font-medium ${position.gain !== null ? gainInk(position, position.gain) : ""}`}>
             {position.gain !== null ? fmtSignedMoney(position.gain, cardDigits(position.gain)) : <Dash />}
           </span>
           <span className="truncate text-right">
-            <Pct value={position.gainPct} digits={1} />
+            <QuietPct value={position.gainPct} />
           </span>
         </div>
       ) : null}
@@ -316,13 +368,13 @@ function PositionCard({
           {hasCall ? <CallChip position={position} /> : null}
           {reports ? (
             <span className="text-[12px] text-oa-muted-fg">
-              Reports <EarningsCell next={position.nextEarnings} today={today} />
+              Reports <EarningsCell next={position.nextEarnings} today={today} quiet={callLeads(position)} />
             </span>
           ) : null}
-          <ThesisLine instrumentId={position.instrument_id} inline />
+          <RowThesis position={position} />
         </div>
       ) : (
-        <ThesisLine instrumentId={position.instrument_id} inline />
+        <RowThesis position={position} />
       )}
     </div>
   );
@@ -464,7 +516,7 @@ export function PositionsTable({
                     // removing live in Add or edit stocks above.
                     onClick={() => open(position)}
                     className={`h-14 cursor-pointer border-b border-oa-border transition-colors last:border-b-0 hover:bg-oa-accent ${
-                      position.needsAttention ? "bg-[color-mix(in_srgb,var(--oa-primary)_6%,transparent)]" : ""
+                      position.needsAttention ? ZONE_WASH : ""
                     }`}
                   >
                     {columns.map((column, index) => (
@@ -472,25 +524,29 @@ export function PositionsTable({
                         {column.key === "ticker" ? (
                           <StockCell position={position} />
                         ) : column.key === "price" ? (
-                          position.price !== null ? <span className={`${NUM} font-semibold text-oa-fg`}>{fmtMoney(position.price)}</span> : <Dash />
+                          // A holding's figure is its value, a watched stock's its move: the price stays in plain weight in both.
+                          position.price !== null ? <span className={`${NUM} text-oa-fg`}>{fmtMoney(position.price)}</span> : <Dash />
                         ) : column.key === "avgCost" ? (
                           position.avgCost !== null ? <span className={`${NUM} text-oa-muted-fg`}>{fmtMoney(position.avgCost)}</span> : <Dash />
                         ) : column.key === "dayPct" ? (
-                          <Pct value={position.dayPct} />
+                          <DayCell position={position} kind={kind} />
                         ) : column.key === "gainPct" ? (
+                          // The dollars beside it carry the colour and the bar shows the size, so the percent is plain.
                           // Gain against cost as a bar on one scale for every holding, one zero line (judges, sweep 87).
                           <span className="inline-flex items-center justify-end gap-1.5">
-                            <SignedBar value={position.gainPct} domain={gainDomain} strongZero className="hidden !h-1.5 w-8 shrink-0 lg:block" />
-                            <Pct value={position.gainPct} digits={1} />
+                            <SignedBar value={position.gainPct} domain={gainDomain} color={gainBarColor(position)} strongZero className="hidden !h-1.5 w-8 shrink-0 lg:block" />
+                            <QuietPct value={position.gainPct} />
                           </span>
                         ) : column.key === "value" ? (
-                          <ValueCell position={position} />
+                          <span className="text-[15px] font-semibold">
+                            <ValueCell position={position} />
+                          </span>
                         ) : column.key === "gain" ? (
                           <GainCell position={position} />
                         ) : column.key === "stance" ? (
                           <CallCell position={position} />
                         ) : (
-                          <EarningsCell next={position.nextEarnings} today={today} />
+                          <EarningsCell next={position.nextEarnings} today={today} quiet={callLeads(position)} />
                         )}
                       </td>
                     ))}
@@ -510,13 +566,14 @@ export function PositionsTable({
                         </span>
                       </span>
                     ) : column.key === "dayPct" ? (
-                      <Pct value={totals.dayPct} />
+                      // The total's gain has the colour here too.
+                      totals.gain !== null ? <QuietPct value={totals.dayPct} digits={2} /> : <Pct value={totals.dayPct} />
                     ) : column.key === "value" ? (
-                      <span className={`${NUM} text-oa-fg`}>{fmtMoney(totals.value ?? 0, (totals.value ?? 0) >= 100_000 ? 0 : 2)}</span>
+                      <span className={`${NUM} text-[15px] text-oa-fg`}>{fmtMoney(totals.value ?? 0, (totals.value ?? 0) >= 100_000 ? 0 : 2)}</span>
                     ) : column.key === "gain" && totals.gain !== null ? (
                       <span className={`${NUM} ${signTone(totals.gain)}`}>{fmtSignedMoney(totals.gain, Math.abs(totals.gain) >= 100_000 ? 0 : 2)}</span>
                     ) : column.key === "gainPct" && totals.gainPct !== null ? (
-                      <Pct value={totals.gainPct} digits={1} />
+                      <QuietPct value={totals.gainPct} />
                     ) : null}
                   </td>
                 ))}
@@ -574,7 +631,7 @@ export function PositionsTable({
         {none ? empty : null}
         <ul className="divide-y divide-oa-border">
           {(showAll ? sorted : sorted.slice(0, fold)).map((position) => {
-            const tint = position.needsAttention ? "bg-[color-mix(in_srgb,var(--oa-primary)_6%,transparent)]" : "";
+            const tint = position.needsAttention ? ZONE_WASH : "";
             return (
               <li key={position.instrument_id}>
                 <Link href={`/stock/${position.ticker}`} prefetch={false} className={`block px-4 py-4 hover:bg-oa-accent ${FOCUS} ${tint}`}>

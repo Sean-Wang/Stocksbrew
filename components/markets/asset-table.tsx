@@ -142,6 +142,10 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
     });
   }, [assets, group, sort, extras]);
 
+  // One change column leads, in colour and weight: the day, or the range the table is sorted by. The others keep their
+  // sign in quiet ink, so a row is not five coloured figures of one size.
+  const leadChange: keyof MarketChange = CHANGE_COLUMNS.find((column) => column.key === sort.key)?.key ?? "d1";
+
   function toggle(key: SortKey) {
     setSort((current) =>
       current.key === key ? { key, desc: !current.desc } : { key, desc: key !== "symbol" && key !== "order" },
@@ -236,7 +240,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
                       </span>
                     </Link>
                   </th>
-                  <td className="oa-mono whitespace-nowrap px-2.5 text-right font-semibold tabular-nums text-oa-fg group-hover:bg-oa-bg">
+                  <td className="oa-mono whitespace-nowrap px-2.5 text-right font-medium tabular-nums text-oa-fg group-hover:bg-oa-bg">
                     {formatLevel(asset.price, asset.unit)}
                   </td>
                   {CHANGE_COLUMNS.map((column) => {
@@ -244,7 +248,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
                     return (
                       <td
                         key={column.key}
-                        className={`oa-mono whitespace-nowrap px-2.5 text-right tabular-nums group-hover:bg-oa-bg max-sm:pr-2 ${toneText(signalTone(value, asset.change_mode))} ${
+                        className={`oa-mono whitespace-nowrap px-2.5 text-right tabular-nums group-hover:bg-oa-bg max-sm:pr-2 ${column.key === leadChange ? `text-[15px] font-semibold ${toneText(signalTone(value, asset.change_mode))}` : "text-[13px] text-oa-muted-fg"} ${
                           PHONE_CHANGES.has(column.key) ? "" : "hidden sm:table-cell"
                         }`}
                       >
@@ -253,7 +257,7 @@ export function AssetTable({ assets, assetClass }: { assets: MarketAsset[]; asse
                     );
                   })}
                   {extras.map((column) => (
-                    <td key={column.label} className="oa-mono hidden whitespace-nowrap px-2.5 text-right tabular-nums text-oa-muted-fg group-hover:bg-oa-bg sm:table-cell">
+                    <td key={column.label} className="oa-mono hidden whitespace-nowrap px-2.5 text-right text-[13px] tabular-nums text-oa-muted-fg group-hover:bg-oa-bg sm:table-cell">
                       {column.text(asset) ?? <span title="Not reported">·</span>}
                     </td>
                   ))}

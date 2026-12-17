@@ -7,7 +7,7 @@ import { CALL_PLAIN } from "@/lib/plain-copy";
 
 /**
  * The ranked rows of a list. Each row is one link to the stock page: rank, logo, name and ticker, the reason it is on
- * the list in one line, the price, the number that ranks it, and our call as one coloured word (owner, Nov 30: no
+ * the list in one line, a quiet price, the number that ranks it (the row's lead figure), and our call as one coloured word (owner, Nov 30: no
  * bars, "useless sliders"; "We'd keep it, not buy more" said in two words). Server-rendered from the slim RankedStock
  * rows, so no price zone ever reaches the page.
  */
@@ -58,11 +58,11 @@ export function RankedList({ built }: { built: BuiltList }) {
                 {row.why ? <span className="mt-0.5 block truncate text-[13px] leading-5 text-oa-muted-fg" title={row.why}>{row.why}</span> : null}
               </span>
 
-              <span className={`${NUM} hidden text-right text-[14px] text-oa-fg md:block`}>{fmtMoney(row.price)}</span>
+              <span className={`${NUM} hidden text-right text-[13px] text-oa-muted-fg md:block`}>{fmtMoney(row.price)}</span>
 
               {/* Phones: the ranking number and the call stack at the right edge. */}
               <span className="flex flex-col items-end gap-1 md:contents">
-                <span className={`${NUM} text-right text-[14px] font-semibold leading-5 text-oa-fg`}>{list.metric.format(row.value)}</span>
+                <span className={`${NUM} text-right text-[16px] font-semibold leading-5 text-oa-fg`}>{list.metric.format(row.value)}</span>
                 <span className="text-right md:block">
                   <CallWord call={row.call} />
                 </span>

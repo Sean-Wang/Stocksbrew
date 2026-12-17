@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { QuietQuote } from "@/components/basket-agent/quiet-quote";
 import { CARD_HOVER } from "@/components/briefing/stock-card";
 import { OaButton } from "@/components/oa/button";
 import { NavIcon } from "@/components/oa/nav-icon";
@@ -24,20 +25,6 @@ import {
   type ProposalsChangedDetail,
 } from "@/lib/proposals-event";
 import type { RecordItem } from "@/lib/thread/record";
-
-function signed(value: number): string {
-  if (Math.abs(value) < 0.05) return "0.0%";
-  return `${value > 0 ? "+" : "−"}${Math.abs(value).toFixed(1)}%`;
-}
-
-function toneClass(value: number | null): string {
-  if (value === null || Math.abs(value) < 0.05) return "text-oa-muted-fg";
-  return value > 0 ? "text-signal-bullish" : "text-signal-bearish";
-}
-
-function price(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
 
 /** "Today", "Yesterday", "Monday", "Nov 3": recent days in words (owner rule 4). */
 function when(at: string, today: string): string {
@@ -163,7 +150,7 @@ export function AgentStatus({ watch, variant }: { watch: WatchSummary; variant: 
         {rows.map(([label, value]) => (
           <span key={label} className="flex items-baseline gap-1.5 text-[13px] leading-5">
             <span className="text-oa-muted-fg">{label}</span>
-            <span className="oa-mono font-semibold tabular-nums text-oa-fg">{value}</span>
+            <span className="oa-mono font-medium tabular-nums text-oa-fg">{value}</span>
           </span>
         ))}
       </Link>
@@ -180,7 +167,7 @@ export function AgentStatus({ watch, variant }: { watch: WatchSummary; variant: 
         {rows.map(([label, value]) => (
           <span key={label} className="flex items-baseline justify-between gap-3 py-1.5 text-[13.5px] leading-5">
             <span className="shrink-0 text-oa-muted-fg">{label}</span>
-            <span className="oa-mono min-w-0 text-right font-semibold tabular-nums text-oa-fg">{value}</span>
+            <span className="oa-mono min-w-0 text-right font-medium tabular-nums text-oa-fg">{value}</span>
           </span>
         ))}
       </span>
@@ -468,30 +455,22 @@ export function ProposalCards({
           onClick={() => toggle(card.id)}
           className={`flex min-w-0 flex-col rounded-[inherit] px-3.5 pt-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--oa-ring)_50%,transparent)] ${compact ? "[@container(min-width:36rem)]:flex-1 [@container(min-width:36rem)]:pb-3" : ""}`}
         >
-          <span className="flex min-w-0 items-center gap-2.5">
-            <Mark ticker={card.ticker} />
-            <span className="block min-w-0 leading-5">
-              <span className="oa-mono block text-[14px] font-semibold text-oa-fg">
-                {card.ticker ?? "Your agents"}
-              </span>
-              {card.quote ? (
-                <span className="oa-mono flex flex-wrap items-baseline gap-x-1.5 text-[12.5px] leading-4 tabular-nums">
-                  <span className="text-oa-muted-fg">{price(card.quote.price)}</span>
-                  {card.quote.dayPct !== null ? (
-                    <span className={toneClass(card.quote.dayPct)}>{signed(card.quote.dayPct)} today</span>
-                  ) : null}
-                </span>
-              ) : null}
+          {/* The stock and its quote stay quiet: the proposal under them is what the card asks (owner, Dec 17). */}
+          <span className="flex min-w-0 items-start justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-2.5">
+              <Mark ticker={card.ticker} />
+              <span className="oa-mono min-w-0 text-[14px] font-semibold leading-5 text-oa-fg">{card.ticker ?? "Your agents"}</span>
             </span>
+            {card.quote ? <QuietQuote price={card.quote.price} pct={card.quote.dayPct} moveNote="today" /> : null}
           </span>
           {/* The action, then the one line that set it off (owner rules 2 and 8); everything else is in the run log.
               Under a group's heading the action is only this card's part of it, or nothing, and the line leads. */}
           {action ? (
-            <span className="mt-3 block text-pretty text-[15px] font-semibold leading-[21px] tracking-[-0.01em] text-oa-fg">{action}</span>
+            <span className="mt-2.5 block text-pretty text-[17px] font-semibold leading-[23px] tracking-[-0.01em] text-oa-fg">{action}</span>
           ) : null}
           {card.why[0] && !compact ? (
             <span
-              className={`block text-pretty ${action ? "mt-1 text-[13px] leading-[18px] text-oa-muted-fg" : "mt-2.5 text-[14px] leading-5 text-oa-fg"}`}
+              className={`block text-pretty ${action ? "mt-1 text-[13px] leading-[18px] text-oa-muted-fg" : "mt-2.5 text-[15px] font-medium leading-[21px] text-oa-fg"}`}
             >
               {card.why[0]}
             </span>

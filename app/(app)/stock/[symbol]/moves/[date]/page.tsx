@@ -129,7 +129,7 @@ export default async function MovePage({ params }: Props) {
           {move.why ? <p className="mt-2 max-w-[66ch] text-pretty text-[14.5px] leading-[1.5rem] text-oa-fg">{move.why}</p> : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {move.cause ? <Tag>{causeWords(move.cause)}</Tag> : null}
-            {move.confidence ? <Tag tone="primary">{move.confidence} confidence</Tag> : null}
+            {move.confidence ? <span className="text-[13px] leading-5 text-oa-muted-fg">{move.confidence} confidence</span> : null}
           </div>
         </Panel>
         <Panel flush fill label={`Sources ${move.sources.length}`}>

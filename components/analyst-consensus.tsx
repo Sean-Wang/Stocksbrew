@@ -50,7 +50,8 @@ export function AnalystConsensus({ consensus, currentPrice }: Props) {
             <span className="text-[28px] font-semibold tracking-[-0.02em] text-on-surface leading-none">
               {label}
             </span>
-            {typeof target === "number" && (
+            {/* With a gap to show, the target is said under it, once. */}
+            {typeof target === "number" && !upside && (
               <span className="text-[13px] font-medium text-on-surface-variant tabular-nums">
                 Target ${target.toLocaleString(undefined, { maximumFractionDigits: 2 })}
               </span>
@@ -78,17 +79,17 @@ export function AnalystConsensus({ consensus, currentPrice }: Props) {
         {/* Implied upside cell */}
         {upside ? (
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-on-surface-variant">
-              Implied upside
-            </span>
+            <span className="text-[13px] text-on-surface-variant">Implied upside</span>
             <span
-              className={`text-[24px] font-semibold tabular-nums leading-none ${
+              className={`text-[18px] font-semibold tabular-nums leading-6 ${
                 upside.positive ? "text-[#10b981]" : "text-[#ef4444]"
               }`}
             >
               {upside.value}
             </span>
-            <span className="text-[12px] text-on-surface-variant">Gap to the avg target</span>
+            <span className="text-[13px] text-on-surface-variant tabular-nums">
+              to the ${target!.toLocaleString(undefined, { maximumFractionDigits: 2 })} average target
+            </span>
           </div>
         ) : (
           <div />
@@ -97,15 +98,13 @@ export function AnalystConsensus({ consensus, currentPrice }: Props) {
         {/* Buy/Hold/Sell split */}
         {total > 0 ? (
           <div className="flex flex-col gap-2">
-            <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-on-surface-variant">
-              Rating mix
-            </span>
+            <span className="text-[13px] text-on-surface-variant">Rating mix</span>
             <div className="flex h-2 overflow-hidden rounded-full bg-surface-container">
               <div className="h-full bg-[#10b981]" style={{ width: `${(buy / total) * 100}%` }} />
               <div className="h-full bg-[#f59e0b]" style={{ width: `${(hold / total) * 100}%` }} />
               <div className="h-full bg-[#ef4444]" style={{ width: `${(sell / total) * 100}%` }} />
             </div>
-            <div className="flex justify-between text-[11px] font-semibold tabular-nums">
+            <div className="flex justify-between text-[13px] font-medium tabular-nums">
               <span className="text-[#10b981]">Buy {buy}</span>
               <span className="text-on-surface-variant">Hold {hold}</span>
               <span className="text-[#ef4444]">Sell {sell}</span>

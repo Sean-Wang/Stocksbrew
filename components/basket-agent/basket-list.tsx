@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { StockLogo } from "@/components/stock-logo";
 import type { BasketAgent, BasketRun } from "@/lib/basket-agent/model";
-import { capitalize, dayWords } from "@/lib/day-words";
+import { dayWords } from "@/lib/day-words";
 
 import { NUM } from "./parts";
 
@@ -30,8 +30,10 @@ function figureOf(
 }
 
 /**
- * The person's idea baskets on /agents: one row per basket (its first logos, the name, how many companies, what the
- * latest check found, when it ran), the row itself the link. One "Watch an idea" in the header.
+ * The person's idea baskets on /agents: one row per basket (its first logos, the name, how many companies, and on the
+ * right what the latest check found), the row itself the link. When every check that worked is from the same day the
+ * heading says it once; otherwise each row says its own under the name. A check that failed is never "checked": its row
+ * says when it was tried. One "Watch an idea" in the header.
  */
 export function BasketList({
   runs,
@@ -53,6 +55,11 @@ export function BasketList({
   const latest = new Map<string, BasketRun>();
   for (const run of runs)
     if (!latest.has(run.basket_id)) latest.set(run.basket_id, run);
+  const paused = (basket: BasketAgent) => (!basket.enabled ? "Paused" : overPlan.has(basket.id) ? "Paused by your plan" : null);
+  /** The day of a basket's latest check, when that check worked. */
+  const checkedDay = (run: BasketRun | null | undefined) => (run && run.decision !== "could_not_check" && dayWords(run.day, today) ? run.day : null);
+  const days = baskets.flatMap((basket) => (paused(basket) ? [] : checkedDay(latest.get(basket.id)) ?? []));
+  const sharedDay = days.length > 1 && days.every((day) => day === days[0]) ? days[0]! : null;
   return (
     <section
       aria-labelledby="idea-baskets"
@@ -61,7 +68,7 @@ export function BasketList({
       <div className="flex items-center justify-between gap-3 px-2 pb-3 sm:px-0">
         <h2
           id="idea-baskets"
-          className="flex items-baseline gap-2 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]"
+          className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[18px] font-semibold leading-6 tracking-[-0.03em] text-oa-fg sm:text-[19px]"
         >
           Idea baskets
           {baskets.length > 0 ? (
@@ -69,6 +76,7 @@ export function BasketList({
               {baskets.length}
             </span>
           ) : null}
+          {sharedDay ? <span className="text-[13px] font-normal tracking-normal text-oa-muted-fg">Checked {dayWords(sharedDay, today)}</span> : null}
         </h2>
         <Link prefetch={false} href="/agents/baskets/new" className={LINK}>
           Watch an idea
@@ -83,12 +91,17 @@ export function BasketList({
           {baskets.map((basket) => {
             const run = latest.get(basket.id) ?? null;
             const figure = figureOf(run);
+            const checked = checkedDay(run);
+            const tried = run?.decision === "could_not_check" ? dayWords(run.ran_at, today) || dayWords(run.day, today) : "";
+            const ranNote = checked ? (sharedDay ? null : `checked ${dayWords(checked, today)}`) : tried ? `tried ${tried}` : null;
+            const note = paused(basket) ?? (run ? ranNote : nextCheck ? `checks ${nextCheck}` : "not checked yet");
             return (
               <li
                 key={basket.id}
-                className="relative flex min-w-0 items-center gap-3 px-2 py-3 transition-colors hover:bg-oa-accent"
+                className="relative flex min-w-0 items-start gap-3 px-2 py-3 transition-colors hover:bg-oa-accent sm:items-center"
               >
-                <span className="flex shrink-0 -space-x-1.5">
+                {/* Two logos on a phone, four from sm. */}
+                <span className="flex shrink-0 -space-x-1.5 max-sm:[&>*:nth-child(n+3)]:hidden">
                   {basket.lines.slice(0, 4).map((line) => (
                     <StockLogo
                       key={line.ticker}
@@ -101,7 +114,7 @@ export function BasketList({
                   <Link
                     prefetch={false}
                     href={`/agents/baskets/${encodeURIComponent(basket.id)}`}
-                    className="block truncate text-[15px] font-semibold tracking-[-0.01em] text-oa-fg after:absolute after:inset-0"
+                    className="block break-words text-[15px] font-semibold tracking-[-0.01em] text-oa-fg after:absolute after:inset-0 sm:truncate"
                   >
                     {basket.name}
                   </Link>
@@ -110,25 +123,10 @@ export function BasketList({
                   >
                     {basket.lines.length}{" "}
                     {basket.lines.length === 1 ? "company" : "companies"}
-                    {figure ? (
-                      <>
-                        {" · "}
-                        <span className={figure.tone}>{figure.text}</span>
-                      </>
-                    ) : null}
+                    {note ? ` · ${note}` : null}
                   </span>
                 </span>
-                <span className="shrink-0 text-right text-[12.5px] leading-5 text-oa-muted-fg">
-                  {!basket.enabled
-                    ? "Paused"
-                    : overPlan.has(basket.id)
-                      ? "Paused by your plan"
-                      : run
-                        ? capitalize(dayWords(run.day, today))
-                        : nextCheck
-                          ? `Checks ${nextCheck}`
-                          : null}
-                </span>
+                {figure ? <span className={`${NUM} max-w-[5.5rem] shrink-0 text-right text-[15px] font-semibold leading-5 sm:max-w-none ${figure.tone}`}>{figure.text.charAt(0).toUpperCase() + figure.text.slice(1)}</span> : null}
               </li>
             );
           })}

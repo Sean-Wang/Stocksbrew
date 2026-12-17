@@ -3,7 +3,7 @@ import { renderOgCard } from "@/lib/og/render";
 
 /**
  * The premarket share image. It used to be drawn in its own palette; it is now
- * the same card as `/api/og/page/premarket` (the brew palette, S&P 500 futures
+ * the same card as `/api/og/page/premarket` (the site palette, S&P 500 futures
  * as the big number, the gappers as logo chips, no coloured edges), so a
  * premarket link looks the same wherever it is shared. `?format=social` is
  * still accepted and gets the same card.

@@ -133,17 +133,17 @@ export function HubAnswer({ hub, tallies }: { hub: CopyHub; tallies: KindTally[]
   );
 }
 
-/** The copy's yearly return beside the S&P 500's, as two figures. */
+/** The copy's yearly return, with the S&P 500's as the quieter figure beside it, both on one line. */
 function PairFigures({ row }: { row: CopyHubRow }) {
   return (
-    <dl className="flex flex-wrap gap-x-8 gap-y-2">
+    <dl className="flex flex-wrap items-end gap-x-8 gap-y-2">
       <div>
         <dt className="text-[13px] leading-5 text-oa-muted-fg">The copy, a year</dt>
-        <dd className={`${NUM} text-[26px] font-semibold leading-8 tracking-[-0.045em] ${(row.copy_annualized ?? 0) < 0 ? "text-signal-bearish" : "text-signal-bullish"}`}>{fmtFrac(row.copy_annualized)}</dd>
+        <dd className={`${NUM} text-[30px] font-semibold leading-9 tracking-[-0.045em] ${(row.copy_annualized ?? 0) < 0 ? "text-signal-bearish" : "text-signal-bullish"}`}>{fmtFrac(row.copy_annualized)}</dd>
       </div>
       <div>
         <dt className="text-[13px] leading-5 text-oa-muted-fg">S&amp;P 500, a year</dt>
-        <dd className={`${NUM} text-[26px] font-semibold leading-8 tracking-[-0.045em] text-oa-fg`}>{fmtFrac(row.spy_annualized)}</dd>
+        <dd className={`${NUM} text-[18px] font-medium leading-9 tracking-[-0.02em] text-oa-fg`}>{fmtFrac(row.spy_annualized)}</dd>
       </div>
     </dl>
   );
@@ -182,9 +182,9 @@ const TH = "whitespace-nowrap px-3 py-2 text-[13px] font-normal text-oa-muted-fg
 const TD = "px-3 py-2.5 align-middle";
 
 /**
- * The ranking in plain columns: the copy's yearly return with the S&P 500's
+ * The ranking in plain columns: the copy's yearly return leads, with the S&P 500's
  * and how far ahead or behind it ran under it, and on wider screens the worst
- * drop and the period. Every row opens its own test.
+ * drop and the period (under the name on a narrow one). Every row opens its own test.
  */
 export function PlainRankTable({
   rows,
@@ -227,12 +227,17 @@ export function PlainRankTable({
                   {whoLine(row)}
                   {row.stopped && row.end_date ? <span className="whitespace-nowrap">, until {fmtMonthYear(row.end_date)}</span> : null}
                 </span>
+                {/* Below the widths with their own columns, the worst drop and the dates sit here, away from the return. */}
+                {row.max_drawdown != null ? (
+                  <span className={`${NUM} block text-[12.5px] leading-[18px] text-oa-muted-fg lg:hidden`}>Worst drop {fmtFrac(row.max_drawdown, 0)}</span>
+                ) : null}
+                {spanLabel(row) ? <span className={`${NUM} block text-[12.5px] leading-[18px] text-oa-muted-fg md:hidden`}>{spanLabel(row)}</span> : null}
               </td>
               <td className={`${TD} text-right`}>
                 {row.copy_annualized != null && row.excess_per_year != null ? (
                   <>
                     {/* The return stays in ink: a lagging copy can still be up, and red reads as a loss. The gap under it carries the colour. */}
-                    <span className={`${NUM} block font-medium text-oa-fg`}>{fmtFrac(row.copy_annualized)}</span>
+                    <span className={`${NUM} block text-[17px] font-semibold leading-6 text-oa-fg`}>{fmtFrac(row.copy_annualized)}</span>
                     <span className={`${NUM} block text-[12.5px] leading-[18px] text-oa-muted-fg`}>S&amp;P 500 {fmtFrac(row.spy_annualized)}</span>
                     <span className={`${NUM} block text-[13px] leading-5 ${gap >= 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>
                       {gap >= 0 ? "+" : "−"}
@@ -242,17 +247,12 @@ export function PlainRankTable({
                 ) : row.copy_total != null ? (
                   // Under a year there is no yearly figure: the totals over the record instead.
                   <>
-                    <span className={`${NUM} block font-medium text-oa-fg`}>{fmtFrac(row.copy_total)} in all</span>
+                    <span className={`${NUM} block text-[17px] font-semibold leading-6 text-oa-fg`}>{fmtFrac(row.copy_total)} in all</span>
                     {row.spy_total != null ? <span className={`${NUM} block text-[12.5px] leading-[18px] text-oa-muted-fg`}>S&amp;P 500 {fmtFrac(row.spy_total)}</span> : null}
                   </>
                 ) : (
                   <span className="text-[12.5px] text-oa-muted-fg">Too short to say</span>
                 )}
-                {/* Below the widths that show the worst-drop and dates columns, both stay under the return. */}
-                {row.max_drawdown != null ? (
-                  <span className={`${NUM} mt-1 block text-[12.5px] leading-[18px] text-oa-muted-fg lg:hidden`}>Worst drop {fmtFrac(row.max_drawdown, 0)}</span>
-                ) : null}
-                {spanLabel(row) ? <span className={`${NUM} block text-[12.5px] leading-[18px] text-oa-muted-fg md:hidden`}>{spanLabel(row)}</span> : null}
               </td>
               <td className={`${TD} ${NUM} hidden text-right text-oa-muted-fg lg:table-cell`}>{fmtFrac(row.max_drawdown, 0)}</td>
               <td className={`${TD} ${NUM} hidden whitespace-nowrap text-right text-[12.5px] text-oa-muted-fg md:table-cell`}>{spanLabel(row)}</td>

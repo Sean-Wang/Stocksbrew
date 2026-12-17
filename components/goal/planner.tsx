@@ -144,7 +144,7 @@ function EndStats({ outcome, inputs }: { outcome: Outcome; inputs: GoalInputs })
   return (
     <Stats
       stats={[
-        { label: "Chance of the goal", value: chanceLabel(outcome.chance), sub: `by ${inputs.byAge}, of ${PATHS.toLocaleString("en-US")} replays` },
+        { label: "Chance of the goal", value: chanceLabel(outcome.chance), lead: true, sub: `by ${inputs.byAge}, of ${PATHS.toLocaleString("en-US")} replays` },
         { label: "Weakest 1 in 10", value: moneyWords(end.p10) },
         { label: "Middle replay", value: moneyWords(end.p50), sub: `${moneyWords(outcome.putIn)} put in` },
         { label: "Strongest 1 in 10", value: moneyWords(end.p90) },

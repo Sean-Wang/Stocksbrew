@@ -57,15 +57,16 @@ export function ExampleReportCards({ reports, quotes = {}, today }: { reports: E
             // price and today's move, then the report's figure with its caption. From 18rem they sit side by side.
             <li key={card.ticker} className={`oa-surface relative flex min-w-0 flex-col border border-oa-border bg-oa-card px-3.5 pb-3 pt-3 [container-type:inline-size] ${CARD_HOVER}`}>
               <div className="flex min-w-0 flex-col gap-1.5 [@container(min-width:18rem)]:flex-row [@container(min-width:18rem)]:items-start [@container(min-width:18rem)]:justify-between [@container(min-width:18rem)]:gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex min-w-0 items-start gap-2.5">
                   <StockLogo ticker={card.ticker} size={28} eager />
                   <div className="min-w-0 leading-5">
                     <p className="oa-mono text-[14px] font-semibold text-oa-fg">{card.ticker}</p>
                     {price ? (
-                      // The price and today's move, the move named as today's so it never reads as the report's.
-                      <p className="oa-mono flex flex-wrap items-baseline gap-x-1.5 text-[12.5px] leading-4 tabular-nums">
-                        <span className="text-oa-muted-fg">{price}</span>
-                        {todayMove ? <span className={toneClass(quote!.dayPct)}>{todayMove}</span> : null}
+                      // The price, then today's move under it, named as today's and in neutral ink: the report's move is the
+                      // card's one coloured figure (owner, Dec 17).
+                      <p className="oa-mono text-[12.5px] leading-[18px] tabular-nums text-oa-muted-fg">
+                        <span className="block whitespace-nowrap">{price}</span>
+                        {todayMove ? <span className="block whitespace-nowrap">{todayMove}</span> : null}
                       </p>
                     ) : null}
                   </div>
@@ -79,7 +80,7 @@ export function ExampleReportCards({ reports, quotes = {}, today }: { reports: E
               </div>
               {card.move !== null ? <SignedBar value={card.move} domain={domain} className="mt-2.5 h-1.5" /> : null}
               {figure ? null : <p className="mt-1.5 text-[12.5px] leading-[18px] text-oa-muted-fg">{reportCaption}</p>}
-              {card.fact ? <p className="mt-1 min-w-0 text-pretty text-[12.5px] font-medium leading-[18px] text-oa-primary">{card.fact}</p> : null}
+              {card.fact ? <p className="mt-1 min-w-0 text-pretty text-[12.5px] font-medium leading-[18px] text-oa-fg">{card.fact}</p> : null}
               <Link
                 prefetch={false}
                 href={`/stock/${encodeURIComponent(card.ticker)}`}

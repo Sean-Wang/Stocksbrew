@@ -6,17 +6,17 @@ export type OgCall = "Add" | "Hold" | "Trim";
 /** One supporting sentence, with its number, and whether it is good or bad news. */
 export type OgLine = { text: string; tone: OgTone };
 
-/** A bar on a shared scale across a compare card's stocks (lib/og/rules.ts compareBars), in fractions of its track. */
+/** A figure's place among a compare card's stocks (lib/og/rules.ts compareBars). The card only marks the `best` one. */
 export type OgStatBar = { start: number; end: number; zero: number; best: boolean; signed: boolean };
 
 export type OgStat = { label: string; value: string; tone?: OgTone; sub?: string; subTone?: OgTone; bar?: OgStatBar | null };
 
 type Base = {
-  /** Uppercase mono label top right, e.g. "Signals · Nov 10". */
+  /** What the card is and its day, top right, e.g. "Signals · Nov 10". */
   eyebrow: string | null;
-  /** Path on the site, shown in the footer. */
+  /** Path on the site, shown at the bottom. */
   path: string;
-  /** Source and as-of line, bottom right. Null when there is nothing dated on the card. */
+  /** Source and as-of line, under the eyebrow. Null when there is nothing dated on the card. */
   footnote: string | null;
   /** A words-only stand-in for data that was not in time: cached briefly so the real card replaces it soon. */
   transient?: boolean;
@@ -69,16 +69,16 @@ export type OgQuoteCard = Base & {
   quote: OgQuote;
 };
 
+/** The home card's stock: our call, the quote it was made beside and its last three months of closes. */
 export type OgLandingRow = {
   ticker: string;
   logo: string | null;
-  price: string | null;
-  dayPct: number | null;
-  call: OgCall | null;
-  reason: string;
+  call: OgCall;
+  quote: OgQuote;
 };
 
-export type OgLandingCard = Omit<Base, "path"> & { kind: "landing"; headline: string; sub: string; row: OgLandingRow | null };
+/** The home card: `lines` is the question, set line by line; `row` answers it for one real stock, or is null and the mark stands alone. */
+export type OgLandingCard = Pick<Base, "transient"> & { kind: "landing"; lines: readonly string[]; sub: string; row: OgLandingRow | null };
 
 export type OgCompareColumn = {
   ticker: string;

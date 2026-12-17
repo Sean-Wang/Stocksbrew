@@ -69,13 +69,14 @@ function Row({ item, price = null }: { item: RecordItem; price?: number | null }
       {item.tag ? (
         <span className={`shrink-0 rounded-md px-2 py-0.5 text-[12px] font-medium ${TAG_TONE[item.tag] ?? "bg-oa-secondary text-oa-muted-fg"}`}>{item.tag}</span>
       ) : item.figure ? (
-        <span className="oa-mono flex shrink-0 items-baseline gap-2 tabular-nums">
+        // The move leads and the price sits under it, smaller and quiet; a line whose figure is a price stays plain.
+        <span className="oa-mono shrink-0 text-right tabular-nums">
+          <span className={`block leading-[22px] ${item.figure.label === "price now" ? "text-[14px] font-medium" : "text-[17px] font-semibold tracking-[-0.01em]"} ${TONE[item.figure.tone]}`}>{item.figure.value}</span>
           {priceNow !== null ? (
-            <span className="text-[13.5px] text-oa-fg" title="Price now">
+            <span className="block text-[12.5px] leading-[18px] text-oa-muted-fg" title="Price now">
               {sharePrice(priceNow)}
             </span>
           ) : null}
-          <span className={`text-[14px] font-semibold ${TONE[item.figure.tone]}`}>{item.figure.value}</span>
         </span>
       ) : null}
     </>

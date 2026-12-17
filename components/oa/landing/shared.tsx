@@ -51,6 +51,22 @@ export function ChangeText({ pct, className = "" }: { pct: number; className?: s
   return <span className={`tabular-nums ${pct >= 0 ? "text-signal-bullish" : "text-signal-bearish"} ${className}`}>{fmtPct(pct)}</span>;
 }
 
+/**
+ * A stock's quote where something else is the point (the agent's finding, our call): the price in ink with its smaller
+ * move beside it, both neutral so the row keeps one colour, and the day under them because it dates both.
+ */
+export function QuietQuote({ price, move, day, title, className = "" }: { price: number; move?: React.ReactNode; day?: React.ReactNode; title?: string; className?: string }) {
+  return (
+    <span className={`flex min-w-0 flex-col tabular-nums ${className}`} title={title}>
+      <span className="flex items-baseline gap-1.5 whitespace-nowrap leading-5">
+        <span className="text-[14px] font-medium text-oa-fg">{fmtPrice(price)}</span>
+        {move ? <span className="text-[13px] text-oa-muted-fg">{move}</span> : null}
+      </span>
+      {day ? <span className="truncate text-[13px] leading-[18px] text-oa-muted-fg">{day}</span> : null}
+    </span>
+  );
+}
+
 export function toneClass(tone: "up" | "down" | "flat"): string {
   if (tone === "up") return "text-signal-bullish";
   if (tone === "down") return "text-signal-bearish";

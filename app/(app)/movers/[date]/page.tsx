@@ -54,15 +54,16 @@ function MoveRows({ moves }: { moves: ExplainedMove[] }) {
     <ul>
       {moves.map((move) => (
         <li key={move.ticker} className="border-b border-oa-border last:border-b-0">
-          <Link prefetch={false} href={moveHref(move.ticker, move.day)} className="grid grid-cols-[4.75rem_4rem_minmax(0,1fr)] items-baseline gap-x-3 px-4 py-2.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent">
-            <span className={`${NUM} text-[14px] font-medium text-oa-fg`}>
+          <Link prefetch={false} href={moveHref(move.ticker, move.day)} className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-2.5 outline-none hover:bg-oa-accent focus-visible:bg-oa-accent">
+            <span className={`${NUM} text-[14px] font-semibold leading-5 text-oa-fg`}>
               <span className="inline-flex items-center gap-1.5 align-middle">
                 <StockLogo ticker={move.ticker} size={18} />
                 {move.ticker}
               </span>
             </span>
-            <Delta value={move.pct} digits={1} className="text-[13.5px]" />
             <span className="min-w-0 text-pretty text-[14px] leading-5 text-oa-fg">{move.headline}</span>
+            {/* The move at the row's end, as on Market today's tables. */}
+            <Delta value={move.pct} digits={1} className="min-w-[4rem] text-right text-[16px] font-semibold leading-5" />
           </Link>
         </li>
       ))}

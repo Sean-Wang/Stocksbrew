@@ -110,7 +110,7 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
                 </OaButton>
               </div>
             ) : null}
-            <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 sm:grid-cols-[auto_auto_auto_auto] sm:items-end sm:justify-start sm:gap-x-10">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 sm:grid-cols-[auto_auto_auto_auto] sm:items-start sm:justify-start sm:gap-x-10">
               <div className="col-span-2 sm:col-span-1">
                 <p className="oa-caption">Account value</p>
                 <p className="oa-figure mt-1 text-[38px] leading-[46px] text-oa-fg sm:text-[44px] sm:leading-[52px]">{money(view.equity)}</p>
@@ -118,21 +118,21 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
               <div className="col-span-2 sm:col-span-1">
                 <p className="oa-caption">Profit or loss</p>
                 <p className={`oa-mono mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] tabular-nums ${toneOf(view.total_pnl)}`}>
-                  {signedMoney(view.total_pnl)} <span className="text-[14px] font-normal">{signedPct(view.total_return, 2)}</span>
+                  {signedMoney(view.total_pnl)}
                 </p>
+                <p className="oa-mono text-[13px] leading-[18px] tabular-nums text-oa-muted-fg">{signedPct(view.total_return, 2)}</p>
               </div>
               <div>
                 <p className="oa-caption">vs {bench.symbol}</p>
-                <p className={`oa-mono mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] tabular-nums ${gap === null ? "text-oa-muted-fg" : toneOf(gap)}`}>
+                <p className={`oa-mono mt-1 text-[17px] font-medium leading-7 tracking-[-0.02em] tabular-nums ${gap === null ? "text-oa-muted-fg" : "text-oa-fg"}`}>
                   {gap === null ? "–" : `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${(Math.abs(gap) * 100).toFixed(2)} pts`}
-                  {" "}
-                  {/* The fund's own return as text (owner, Dec 3: no comparison bars); yours is beside the profit. */}
-                  {bench.return !== null ? <span className="whitespace-nowrap text-[14px] font-normal text-oa-muted-fg">{bench.symbol} {signedPct(bench.return, 2)}</span> : null}
                 </p>
+                {/* The fund's own return as text (owner, Dec 3: no comparison bars); yours is under the profit. */}
+                {bench.return !== null ? <p className="oa-mono text-[13px] leading-[18px] tabular-nums text-oa-muted-fg">{bench.symbol} {signedPct(bench.return, 2)}</p> : null}
               </div>
               <div>
                 <p className="oa-caption">Cash</p>
-                <p className="oa-mono mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] tabular-nums text-oa-fg">{money(view.cash, 0)}</p>
+                <p className="oa-mono mt-1 text-[17px] font-medium leading-7 tracking-[-0.02em] tabular-nums text-oa-fg">{money(view.cash, 0)}</p>
               </div>
             </div>
             <p className="border-t border-oa-border px-4 py-2 text-[12.5px] leading-[18px] text-oa-muted-fg">
@@ -173,19 +173,19 @@ export function PracticeDesk({ initial, mode, ticket = null }: { initial: Practi
                   {view.rows.map((row) => (
                     <tr key={row.symbol} className="h-14 border-b border-oa-border last:border-0 hover:bg-oa-accent">
                       <td className="py-1 pl-4 pr-2">
-                        <span className="oa-mono inline-flex items-center gap-1.5 font-medium text-oa-fg">
+                        <span className="oa-mono inline-flex items-center gap-1.5 font-semibold text-oa-fg">
                           <StockLogo ticker={row.symbol} size={24} />
                           {row.symbol}
                         </span>
                         <span className="oa-mono block text-[12.5px] tabular-nums text-oa-muted-fg sm:hidden">{shares(row.shares)} sh</span>
                       </td>
-                      <td className="oa-mono hidden px-2 text-right tabular-nums text-oa-fg sm:table-cell">{shares(row.shares)}</td>
+                      <td className="oa-mono hidden px-2 text-right tabular-nums text-oa-muted-fg sm:table-cell">{shares(row.shares)}</td>
                       <td className="oa-mono hidden px-2 text-right tabular-nums text-oa-muted-fg md:table-cell">{money(row.average_cost)}</td>
                       <td className="oa-mono hidden px-2 text-right tabular-nums text-oa-muted-fg md:table-cell">{row.price === null ? "no price" : money(row.price)}</td>
-                      <td className="oa-mono px-2 text-right tabular-nums text-oa-fg">{row.value === null ? "–" : money(row.value)}</td>
+                      <td className="oa-mono px-2 text-right text-[15px] font-semibold tabular-nums text-oa-fg">{row.value === null ? "–" : money(row.value)}</td>
                       <td className={`oa-mono whitespace-nowrap px-2 text-right tabular-nums max-sm:pr-4 ${toneOf(row.pnl)}`}>
                         {signedMoney(row.pnl)}
-                        <span className="text-[12.5px] max-sm:block sm:ml-2">{signedPct(row.pnl_pct)}</span>
+                        <span className="block text-[13px] leading-4 text-oa-muted-fg">{signedPct(row.pnl_pct)}</span>
                       </td>
                       <td className={`oa-mono hidden px-2 text-right tabular-nums text-oa-muted-fg sm:table-cell ${example ? "sm:pr-4" : ""}`}>{plainPct(row.weight)}</td>
                       {example ? null : (

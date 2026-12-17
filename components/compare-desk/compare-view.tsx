@@ -59,6 +59,9 @@ function NumberRows({ group, rows }: { group: CompareTableGroup; rows: ReadonlyA
         // Margins, returns on capital, debt and our scores also get a good-or-bad mark of their own,
         // from the same thresholds as the stock page: the dot only says which is better of these names.
         const marked = fieldHasMark(row.id);
+        // The best figure is what the row is for: bold ink, the others quiet. Signed moves carry no colour of their own,
+        // or a red "best" would say two things at once. A row with no winner keeps every figure in ink.
+        const ranked = row.cells.some((cell) => cell.best);
         return (
           <tr key={row.id} className="border-b border-oa-border last:border-b-0 hover:bg-oa-accent">
             <th scope="row" title={row.hint} className={`${LABEL_CELL} group-hover:bg-transparent`}>
@@ -71,9 +74,8 @@ function NumberRows({ group, rows }: { group: CompareTableGroup; rows: ReadonlyA
                 ) : (
                   <span
                     className={`${NUM} inline-flex items-center gap-1.5 text-[13.5px] ${
-                      // A judged figure stays in normal ink and lets its glyph speak; only signed changes take the colour.
-                      !marked && cell.tone === "up" ? "text-signal-bullish" : !marked && cell.tone === "down" ? "text-signal-bearish" : "text-oa-fg"
-                    } ${cell.best ? "font-semibold" : ""}`}
+                      cell.best ? "font-semibold text-oa-fg" : ranked ? "text-oa-muted-fg" : "text-oa-fg"
+                    }`}
                   >
                     {cell.best ? <span className="sr-only">Best in this row: </span> : null}
                     {cell.text}

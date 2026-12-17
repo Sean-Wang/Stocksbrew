@@ -67,7 +67,7 @@ export function PositionBars({
   );
 }
 
-/** Calendar years side by side: the copy, the S&P 500, the gap, and the comparison line (no trading, or every buy kept). */
+/** Calendar years side by side, the gap in the one colour: the copy, the S&P 500, the gap, and the comparison line (no trading, or every buy kept). */
 export function YearTable({ record }: { record: CopyRecordFull }) {
   const hasHold = record.curve_columns.includes("hold");
   return (
@@ -93,8 +93,8 @@ export function YearTable({ record }: { record: CopyRecordFull }) {
                   {year.year}
                   {note ? <span className="block text-[12px] leading-4 text-oa-muted-fg sm:ml-1.5 sm:inline">{note}</span> : null}
                 </td>
-                <td className={`${TD} ${NUM} text-right font-medium ${copy == null ? "" : copy >= 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>{fmtFrac(copy)}</td>
-                <td className={`${TD} ${NUM} text-right text-oa-fg`}>{fmtFrac(spy)}</td>
+                <td className={`${TD} ${NUM} text-right text-[15px] font-semibold text-oa-fg`}>{fmtFrac(copy)}</td>
+                <td className={`${TD} ${NUM} text-right text-oa-muted-fg`}>{fmtFrac(spy)}</td>
                 <td className={`${TD} ${NUM} text-right ${gap == null ? "" : gap >= 0 ? "text-signal-bullish" : "text-signal-bearish"}`}>
                   {gap == null ? "" : fmtFrac(gap).replace("%", "")}
                 </td>

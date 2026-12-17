@@ -40,45 +40,42 @@ export function PerfCells({
   );
 }
 
-/** One shared scale per column (1M and YTD), across every line in the book, so each column of bars reads as one chart. */
-export type BookScales = { m1: [number, number]; ytd: [number, number] };
+/** One scale for this year's bars across every line in the book, so the column of bars reads as one chart. */
+export type BookScales = { ytd: [number, number] };
 
 export function bookScales(lines: readonly BasketLine[]): BookScales {
-  return {
-    m1: barDomain(lines.map((line) => line.row?.ret_1m)),
-    ytd: barDomain(lines.map((line) => line.row?.ret_ytd)),
-  };
+  return { ytd: barDomain(lines.map((line) => line.row?.ret_ytd)) };
 }
 
+/**
+ * The price with the day's move under it, quiet, and beside it the year: the one figure that stands out and takes
+ * colour, with its bar on the book's scale, and the month plain under it (owner, Dec 17: four figures of one size and
+ * two colours read as clutter).
+ */
 function LineNumbers({ line, scales }: { line: BasketLine; scales?: BookScales }) {
   const row = line.row;
   if (!row) return <p className="text-right text-[12.5px] leading-4 text-oa-muted-fg">No price yet</p>;
-  // Two lines: the price with the day's move, then the month and the year, each with its bar on the column's scale
-  // (judge90: two returns side by side get a visual, like the themes list).
-  const cell = (label: string, value: number | null | undefined, domain: [number, number] | undefined) => (
-    <span className="flex min-w-0 flex-col items-end">
-      <span className="whitespace-nowrap">
-        <span className="oa-caption mr-1">{label}</span>
-        <Delta value={value} digits={1} />
-      </span>
-      {domain ? <SignedBar value={value} domain={domain} strongZero className="mt-1 h-1.5 w-full" /> : null}
-    </span>
-  );
   return (
-    <div className="text-right">
-      <p className={`${NUM} whitespace-nowrap text-[14px] leading-5 text-oa-fg`}>
-        {row.price !== undefined ? fmtMoney(row.price) : <Unknown />}
-        <Delta value={row.day_pct} className="ml-2 text-[12px]" />
+    <div className="ml-auto grid w-fit grid-cols-[4.75rem_5.75rem] gap-x-2.5 text-right">
+      <p className={`${NUM} whitespace-nowrap text-[12.5px] leading-[18px] text-oa-muted-fg`}>
+        <span className="block text-[14px] font-medium leading-6 text-oa-fg">{row.price !== undefined ? fmtMoney(row.price) : <Unknown />}</span>
+        <Delta value={row.day_pct} className="!text-oa-muted-fg" />
       </p>
-      <div className="ml-auto mt-0.5 grid w-fit grid-cols-[4.75rem_5.5rem] gap-x-2.5 text-[12.5px] leading-5">
-        {cell("1M", row.ret_1m, scales?.m1)}
-        {cell("YTD", row.ret_ytd, scales?.ytd)}
+      <div className="flex min-w-0 flex-col items-end">
+        <span className="whitespace-nowrap leading-6">
+          <span className="oa-caption mr-1">YTD</span>
+          <Delta value={row.ret_ytd} digits={1} className="text-[17px] font-semibold tracking-[-0.02em]" />
+        </span>
+        {scales ? <SignedBar value={row.ret_ytd} domain={scales.ytd} strongZero className="my-1 h-1.5 w-full" /> : null}
+        <span className="whitespace-nowrap text-[12.5px] leading-[18px] text-oa-muted-fg">
+          1M <Delta value={row.ret_1m} digits={1} className="!text-oa-muted-fg" />
+        </span>
       </div>
     </div>
   );
 }
 
-const BOOK_GRID = "lg:grid-cols-[13.5rem_minmax(0,1fr)_11rem]";
+const BOOK_GRID = "lg:grid-cols-[13.5rem_minmax(0,1fr)_11.25rem]";
 
 /** Desktop column heads for the book, said once so each line does not repeat them. */
 export function BookHead() {
@@ -86,7 +83,7 @@ export function BookHead() {
     <div className={`oa-caption hidden h-9 items-center gap-x-5 border-b border-oa-border px-2 lg:grid ${BOOK_GRID}`}>
       <span>Stock and our call</span>
       <span>Why it's here, and what would break it</span>
-      <span className="text-right">Price, 1M, YTD</span>
+      <span className="text-right">Price, YTD, 1M</span>
     </div>
   );
 }

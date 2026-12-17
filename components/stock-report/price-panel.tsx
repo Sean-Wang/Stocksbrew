@@ -436,18 +436,20 @@ export function PricePanel({
           <div className="min-w-0 grow basis-[14rem]">
             {quote}
             {move ? (
-              <p aria-live="polite" title={moveTitle} className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[14px] leading-5">
-                <span className="oa-mono font-medium" style={{ color: lineColor }}>
+              <p aria-live="polite" title={moveTitle} className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[14px] leading-6">
+                {/* The picked range's percent is the one coloured figure under the price; the dollars are the same move, so quiet. */}
+                <span className="oa-mono text-[17px] font-semibold tracking-[-0.02em]" style={{ color: lineColor }}>
+                  {signedPct(move.pct, Math.abs(move.pct) >= 100 ? 0 : 2)}
+                </span>
+                <span className="oa-mono text-oa-muted-fg">
                   {move.abs >= 0 ? "+" : "−"}
                   {money(Math.abs(move.abs), currency)}
-                </span>
-                <span className="oa-mono font-medium" style={{ color: lineColor }}>
-                  {signedPct(move.pct, Math.abs(move.pct) >= 100 ? 0 : 2)}
                 </span>
                 <span className="text-[13px] text-oa-muted-fg">{PAST_WORDS[range.key] ?? `Since ${fmtDate(range.fromDate)}`}</span>
               </p>
             ) : null}
-            {quoteNote}
+            {/* Under a range move the day's own change is in ink (report.tsx reads --day-move), so two moves never compete. */}
+            <div style={move ? ({ "--day-move": "var(--oa-fg)" } as React.CSSProperties) : undefined}>{quoteNote}</div>
           </div>
         ) : null}
         {/* Under the quote the buttons share a phone's full width; beside it they are compact with no tray. */}

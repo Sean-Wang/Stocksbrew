@@ -73,7 +73,7 @@ export function ClusterCard({ cluster }: { cluster: InsiderCluster }) {
     <div className="relative flex min-w-0 flex-col border-t border-oa-border pt-3 transition-colors hover:border-oa-border-strong">
       <div className="flex items-center justify-between gap-3">
         <ClusterStock cluster={cluster} size={18} />
-        <span className={`oa-mono shrink-0 text-[13px] font-medium ${UP}`}>
+        <span className={`oa-mono shrink-0 text-[18px] font-semibold leading-6 tracking-[-0.03em] ${UP}`}>
           {cluster.total_value != null ? fmtUsd(cluster.total_value) : ""}
         </span>
       </div>
@@ -140,7 +140,7 @@ export function ClusterRows({ clusters, today = etToday() }: { clusters: Insider
                 <span className="text-[14px] leading-5 text-oa-fg">{cluster.insiders} insiders bought</span>
               </span>
               {cluster.total_value != null ? (
-                <span className={`oa-mono shrink-0 self-center text-right text-[14px] font-semibold ${UP}`}>{fmtUsd(cluster.total_value)}</span>
+                <span className={`oa-mono shrink-0 self-center text-right text-[16px] font-semibold ${UP}`}>{fmtUsd(cluster.total_value)}</span>
               ) : null}
             </div>
             <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 pl-7">
@@ -237,7 +237,7 @@ export function InsiderRow({
         <Ticker ticker={trade.symbol} className="text-[13.5px]" logoAtOnce={logoAtOnce} />
         {showSide ? (
           <span
-            className={`oa-mono text-[12.5px] md:hidden ${tone}`}
+            className="oa-mono text-[12.5px] text-oa-muted-fg md:hidden"
           >
             {buy ? "Bought" : "Sold"}
           </span>
@@ -259,24 +259,25 @@ export function InsiderRow({
       </span>
       {showSide ? (
         <span
-          className={`oa-mono hidden text-[13px] md:block ${tone}`}
+          className="oa-mono hidden text-[13px] text-oa-muted-fg md:block"
         >
           {buy ? "Buy" : "Sell"}
         </span>
       ) : null}
+      {/* How much money is the row's one big figure, coloured by side; the shares and price behind it stay quiet. */}
       <span
-        className={`oa-mono order-1 text-right text-[13px] font-medium md:order-none ${tone}`}
+        className={`oa-mono order-1 text-right text-[16px] font-semibold md:order-none ${tone}`}
       >
         {trade.value != null ? (
           fmtUsd(trade.value)
         ) : (
-          <span className="text-oa-muted-fg">{fmtShares(trade.shares)} shares</span>
+          <span className="text-[13px] font-normal text-oa-muted-fg">{fmtShares(trade.shares)} shares</span>
         )}
       </span>
-      <span className="oa-mono hidden text-right text-[13px] text-oa-fg md:block">
+      <span className="oa-mono hidden text-right text-[13px] text-oa-muted-fg md:block">
         {fmtShares(trade.shares)}
       </span>
-      <span className="oa-mono hidden text-right text-[13px] text-oa-fg md:block">
+      <span className="oa-mono hidden text-right text-[13px] text-oa-muted-fg md:block">
         {trade.price != null ? fmtPrice(trade.price) : ""}
       </span>
       <span
@@ -326,7 +327,7 @@ export function InsiderGroupRow({
       </span>
       <span className="order-1 flex min-w-0 items-baseline gap-2 md:order-none">
         <Ticker ticker={group.symbol} className="text-[13.5px]" logoAtOnce={logoAtOnce} />
-        {showSide ? <span className={`oa-mono text-[12.5px] md:hidden ${tone}`}>{buy ? "Bought" : "Sold"}</span> : null}
+        {showSide ? <span className="oa-mono text-[12.5px] text-oa-muted-fg md:hidden">{buy ? "Bought" : "Sold"}</span> : null}
       </span>
       <span className="order-2 col-span-2 flex min-w-0 items-baseline gap-1.5 text-[13px] leading-5 md:order-none md:col-span-1">
         <span className="min-w-0 truncate" title={group.trades.map((trade) => trade.insider).join(", ")}>
@@ -339,12 +340,12 @@ export function InsiderGroupRow({
           </span>
         ) : null}
       </span>
-      {showSide ? <span className={`oa-mono hidden text-[13px] md:block ${tone}`}>{buy ? "Buy" : "Sell"}</span> : null}
-      <span className={`oa-mono order-1 text-right text-[13px] font-medium md:order-none ${tone}`}>
-        {group.value != null ? fmtUsd(group.value) : <span className="text-oa-muted-fg">{fmtShares(group.shares)} shares</span>}
+      {showSide ? <span className="oa-mono hidden text-[13px] text-oa-muted-fg md:block">{buy ? "Buy" : "Sell"}</span> : null}
+      <span className={`oa-mono order-1 text-right text-[16px] font-semibold md:order-none ${tone}`}>
+        {group.value != null ? fmtUsd(group.value) : <span className="text-[13px] font-normal text-oa-muted-fg">{fmtShares(group.shares)} shares</span>}
       </span>
-      <span className="oa-mono hidden text-right text-[13px] text-oa-fg md:block">{fmtShares(group.shares)}</span>
-      <span className="oa-mono hidden text-right text-[13px] text-oa-fg md:block">{group.price != null ? fmtPrice(group.price) : ""}</span>
+      <span className="oa-mono hidden text-right text-[13px] text-oa-muted-fg md:block">{fmtShares(group.shares)}</span>
+      <span className="oa-mono hidden text-right text-[13px] text-oa-muted-fg md:block">{group.price != null ? fmtPrice(group.price) : ""}</span>
       <span className="oa-mono hidden text-right text-[12px] text-oa-muted-fg md:block">{tradedWords(group.transaction_date, today)}</span>
     </li>
   );

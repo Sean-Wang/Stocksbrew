@@ -111,6 +111,10 @@ export function InboxList({
   }
   const shownRows = aheadShown.length + days.reduce((sum, group) => sum + group.rows.length, 0);
   const hiddenRows = totalRows - shownRows;
+  // Every price in the list from one earlier session: its day is said once over the rows, not under each price.
+  const priceOf = (row: (typeof allDays)[number]["rows"][number]) => (row.ticker && row.items.some(showsMove) ? (prices[row.ticker.toUpperCase()] ?? null) : null);
+  const listPrices = allDays.flatMap((group) => group.rows.flatMap((row) => priceOf(row) ?? []));
+  const sharedPriceDay = listPrices.length > 1 && listPrices.every((price) => price.day === listPrices[0]!.day) ? listPrices[0]!.day : null;
   const unreadOf = (item: InboxItem) => Boolean(mark && isUnread(item, mark));
   // Rows, as drawn: one agent run that flags eight stocks, or MU's move and its level, count as the rows they are.
   const unread = mark ? unreadRows(items, mark, today) : 0;
@@ -184,6 +188,7 @@ export function InboxList({
         ) : null
       ) : (
         <div>
+          {sharedPriceDay && days.some((group) => group.rows.some((row) => priceOf(row))) ? <p className="px-2 pb-1.5 text-right text-[12.5px] leading-[18px] text-oa-muted-fg">Prices from {sharedPriceDay}</p> : null}
           {aheadShown.length > 0 ? (
             <section aria-label="Reports coming up" className="grid gap-x-6 border-t border-oa-border pt-3 sm:grid-cols-[7rem_minmax(0,1fr)] sm:pt-0">
               <h3 className={DAY_HEAD}>Coming up</h3>
@@ -211,7 +216,8 @@ export function InboxList({
                       today={today}
                       lockMark={<ProMark />}
                       showMeta={showMeta}
-                      price={row.ticker && row.items.some(showsMove) ? (prices[row.ticker.toUpperCase()] ?? null) : null}
+                      price={priceOf(row)}
+                      priceDay={sharedPriceDay === null}
                       // Following an item counts as reading it: the save goes now, up to that item, not after the two seconds.
                       onOpen={newestUnread ? () => auto.markNow(newestUnread) : undefined}
                     />

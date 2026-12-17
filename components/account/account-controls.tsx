@@ -183,8 +183,10 @@ export function TokenManager({ initial, maxActive, mcpUrl, disabled = false }: {
             <li key={token.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-oa-border px-4 py-2.5">
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-medium leading-6 text-oa-fg">{token.label}</p>
-                <p className={`${NUM} text-[12px] leading-4 text-oa-muted-fg`}>
-                  {token.prefix} · created {day(token.created_at)} · last used {day(token.last_used_at)} · {token.calls_total.toLocaleString("en-US")} calls
+                {/* When it was last used is what decides whether to revoke it; the rest is the small print. */}
+                <p className={`${NUM} text-[14px] leading-5 text-oa-fg`}>{token.last_used_at ? `Last used ${day(token.last_used_at)}` : "Never used"}</p>
+                <p className={`${NUM} mt-0.5 text-[12px] leading-[18px] text-oa-muted-fg`}>
+                  {token.prefix} · created {day(token.created_at)} · {token.calls_total.toLocaleString("en-US")} calls
                 </p>
               </div>
               <OaButton variant="ghost" size="xs" loading={busy === token.id} disabled={disabled || busy != null} onClick={() => void revoke(token.id)} className="!text-signal-bearish">

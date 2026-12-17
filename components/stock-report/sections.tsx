@@ -89,6 +89,21 @@ function SignalMeta({ signal, prefix }: { signal: StockSignal; prefix?: string }
   );
 }
 
+/**
+ * What a financial chart says before its bars: the latest figure big, then how it changed and over which years, small.
+ * The change is the line's one coloured figure. Margins has no figure of its own (its legend has all three).
+ */
+function ChartLead({ figure, period, signal, prefix }: { figure?: string | null; period?: string | null; signal: StockSignal | null; prefix?: string }) {
+  const judged = signal?.eligible && signal.display ? signal : null;
+  if (!figure && !judged) return null;
+  return (
+    <p className="mb-3 flex min-h-7 flex-wrap items-baseline gap-x-2.5 text-[13px] leading-5 text-oa-muted-fg">
+      {figure ? <span className={`${NUM} text-[20px] font-semibold leading-7 tracking-[-0.03em] text-oa-fg`}>{figure}</span> : null}
+      {judged ? <SignalMeta signal={judged} prefix={prefix} /> : period ? <span>{period}</span> : null}
+    </p>
+  );
+}
+
 /** One signal by id, or nothing. */
 function signalOf(signals: SignalsProp | undefined, id: SignalId): StockSignal | null {
   return signals?.byId[id] ?? null;
@@ -294,8 +309,8 @@ function ScoreRing({ score, verdict }: { score: number; verdict: string }) {
 
 /**
  * The fundamentals score as the Overview's lead: the overall score big in a ring with its word, then growth, quality,
- * valuation and momentum as four tiles (two by two on a phone), each with its score, its word and the two or three
- * measures behind it, each against its sector or the market (pillar-rows.ts).
+ * valuation and momentum as four tiles (two by two on a phone), each with its score (a step under the overall one), its
+ * word and the two or three measures behind it, each against its sector or the market (pillar-rows.ts).
  */
 function ScoreHero({
   overall,
@@ -329,7 +344,7 @@ function ScoreHero({
               <div key={key} className="flex min-w-0 flex-col border-b border-r border-oa-border px-4 py-5 sm:px-5">
                 <dt className="text-[13px] font-medium capitalize leading-5 text-oa-fg">{key}</dt>
                 <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className={`${NUM} text-[30px] font-medium leading-9 text-oa-fg`}>{Math.round(pillar.score)}</span>
+                  <span className={`${NUM} ${overall ? "text-[22px]" : "text-[28px]"} font-semibold leading-8 text-oa-fg`}>{Math.round(pillar.score)}</span>
                   <ScoreWord verdict={pillar.verdict} />
                 </dd>
                 {rows[key]?.length ? (
@@ -339,7 +354,7 @@ function ScoreHero({
                         <li key={row.label} className="min-w-0">
                           <p className="truncate text-[12px] leading-4 text-oa-muted-fg">{row.label}</p>
                           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-[18px]">
-                            <span className={`${NUM} text-oa-fg`}>{row.value}</span>
+                            <span className={`${NUM} font-medium text-oa-fg`}>{row.value}</span>
                             {row.against ? <span className="text-oa-muted-fg">{row.against}</span> : null}
                             {/* Only better and worse get a mark: a neutral one beside a number reads as a minus sign. */}
                             {row.verdict === "better" || row.verdict === "worse" ? <ToneGlyph tone={VERDICT_TONE[row.verdict]} /> : null}
@@ -405,6 +420,7 @@ export function FinancialsSection({ data, signals }: SectionProps) {
   const rows = chronologicalHistory(facts?.financial_history).slice(-8);
   const label = (period: string) => shortPeriod(period);
   const money = (value: number) => compactMoney(value, "");
+  const moneyFigure = (value: number) => compactMoney(value, currency);
   // For a bank or insurer, free cash flow and cash against debt are not what they look like (lib/financial-company.ts).
   const balanceSheet = balanceSheetBusiness(data);
   const growth = growthReading(facts, currency);
@@ -412,18 +428,19 @@ export function FinancialsSection({ data, signals }: SectionProps) {
   const lede = [growth?.statement, cash?.statement].filter(Boolean).join(" ") || null;
 
   // Each chart's judged figure is its signal (lib/stock-signals.ts): the latest fiscal year against the one before.
-  const bars: Array<{ key: string; title: string; values: Array<number | null | undefined>; format: (value: number) => string; unit: string; signal: StockSignal | null }> = [
-    { key: "revenue", title: "Revenue", values: rows.map((row) => row.revenue), format: money, unit: currency, signal: signalOf(signals, "fin.revenue") },
-    { key: "net", title: "Net income", values: rows.map((row) => row.net_income), format: money, unit: currency, signal: signalOf(signals, "fin.net_income") },
+  const bars: Array<{ key: string; title: string; values: Array<number | null | undefined>; format: (value: number) => string; figure: (value: number) => string; unit?: string; signal: StockSignal | null }> = [
+    { key: "revenue", title: "Revenue", values: rows.map((row) => row.revenue), format: money, figure: moneyFigure, signal: signalOf(signals, "fin.revenue") },
+    { key: "net", title: "Net income", values: rows.map((row) => row.net_income), format: money, figure: moneyFigure, signal: signalOf(signals, "fin.net_income") },
     {
       key: "eps",
       title: "EPS (diluted)",
       values: rows.map((row) => row.eps_diluted),
       format: (value: number) => value.toFixed(2),
-      unit: `${currency} per share`,
+      figure: (value: number) => perShare(value, currency),
+      unit: "per share",
       signal: signalOf(signals, "fin.eps"),
     },
-    { key: "fcf", title: "Free cash flow", values: rows.map((row) => (balanceSheet ? null : row.free_cash_flow)), format: money, unit: currency, signal: null },
+    { key: "fcf", title: "Free cash flow", values: rows.map((row) => (balanceSheet ? null : row.free_cash_flow)), format: money, figure: moneyFigure, signal: null },
   ].filter((chart) => chart.values.filter(fin).length >= 2);
   const marginSignal = signalOf(signals, "fin.net_margin");
 
@@ -436,47 +453,22 @@ export function FinancialsSection({ data, signals }: SectionProps) {
     <ReportSection id="financials" lede={lede}>
       <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
         {bars.map((chart) => {
-          const latest = [...chart.values].reverse().find(fin);
+          const at = chart.values.reduce<number>((last, value, index) => (fin(value) ? index : last), -1);
+          const latest = chart.values[at];
           return (
-            <Panel
-              key={chart.key}
-              label={chart.title}
-              // The judged figure first when there is one, then the unit and the latest value as always (council,
-              // Nov 12: the currency and per-share units stay).
-              meta={
-                <span className="inline-flex flex-wrap items-center justify-end gap-x-1.5">
-                  {chart.signal?.eligible && chart.signal.display ? (
-                    <>
-                      <SignalMeta signal={chart.signal} />
-                      <span aria-hidden="true">·</span>
-                    </>
-                  ) : null}
-                  <span>{latest != null ? `${chart.unit} · latest ${chart.format(latest)}` : chart.unit}</span>
-                </span>
-              }
-            >
-              <div className="pb-3 pt-3">
+            // The currency is on the figure, the unit by the heading (council, Nov 12: the units stay).
+            <Panel key={chart.key} label={chart.title} meta={chart.unit}>
+              <div className="pb-3 pt-2">
+                <ChartLead figure={fin(latest) ? chart.figure(latest) : null} period={rows[at] ? label(rows[at]!.period) : null} signal={chart.signal} />
                 <MiniBars rows={rows.map((row, index) => ({ label: label(row.period), value: chart.values[index] }))} format={chart.format} />
               </div>
             </Panel>
           );
         })}
         {hasMargins ? (
-          <Panel
-            label="Margins"
-            meta={
-              marginSignal?.eligible && marginSignal.display ? (
-                <span className="inline-flex flex-wrap items-center justify-end gap-x-1.5">
-                  <SignalMeta signal={marginSignal} prefix="Net" />
-                  <span aria-hidden="true">·</span>
-                  <span>% of revenue</span>
-                </span>
-              ) : (
-                "% of revenue"
-              )
-            }
-          >
-            <div className="pb-3 pt-3">
+          <Panel label="Margins" meta="% of revenue">
+            <div className="pb-3 pt-2">
+              <ChartLead signal={marginSignal} prefix="Net" />
               <MiniLines
                 periods={rows.map((row) => label(row.period))}
                 format={(value) => `${value.toFixed(0)}%`}
@@ -525,11 +517,8 @@ export function ValuationSection({ data, signals }: SectionProps) {
   const compared = comparedMultiples(data);
   const anyCompared = compared.some((row) => row.against);
   const against = verdictGaps(compared);
-  const lede = valuationVerdict({
-    ...against,
-    price: stock.price,
-    target: targetMid,
-  });
+  // Against its rivals only: the gap to the target is the targets panel's own figure, said once.
+  const lede = valuationVerdict({ ...against, price: null, target: null });
   const peLive = fundamentals?.pe_ttm;
   const peNow = fin(peLive) && peLive > 0 ? peLive : null;
   const pePercentile = history && peNow != null ? multiplePercentile(history, peNow) : null;
@@ -546,10 +535,13 @@ export function ValuationSection({ data, signals }: SectionProps) {
     .sort((a, b) => a.at.localeCompare(b.at));
 
   const targetMarkers: RangeMarker[] = [];
-  if (fin(targetMid)) targetMarkers.push({ key: "mid", value: targetMid, color: "var(--oa-primary)", shape: "tick", label: "Middle target" });
-  targetMarkers.push({ key: "price", value: stock.price, color: "var(--oa-fg)", shape: "dot", label: "Price now" });
-  const trackLow = fin(targetLow) ? Math.min(targetLow, stock.price) : null;
-  const trackHigh = fin(targetHigh) ? Math.max(targetHigh, stock.price) : null;
+  // A missing, zero or negative price or target is no figure: it gets no gap, no marker and no words.
+  const priceNow = fin(stock.price) && stock.price > 0 ? stock.price : null;
+  const middle = fin(targetMid) && targetMid > 0 ? targetMid : null;
+  if (middle != null) targetMarkers.push({ key: "mid", value: middle, color: "var(--oa-primary)", shape: "tick", label: "Middle target" });
+  if (priceNow != null) targetMarkers.push({ key: "price", value: priceNow, color: "var(--oa-fg)", shape: "dot", label: "Price now" });
+  const trackLow = fin(targetLow) ? Math.min(targetLow, priceNow ?? targetLow) : null;
+  const trackHigh = fin(targetHigh) ? Math.max(targetHigh, priceNow ?? targetHigh) : null;
   const cols = "grid-cols-[minmax(0,1fr)_3.75rem_3.75rem] sm:grid-cols-[minmax(0,1fr)_3.75rem_3.75rem_6.5rem]";
 
   // The multiples sit beside the analysts' targets (or their ratings), each half the width, so the table's columns stay close.
@@ -606,21 +598,36 @@ export function ValuationSection({ data, signals }: SectionProps) {
       </Panel>
     )
   ) : null;
-  const targetsPanel = fin(targetMid) ? (
-            <Panel className="flex h-full flex-col" bodyClassName="flex flex-1 flex-col justify-center" label="Analyst price targets" meta={targetSignal?.eligible && targetSignal.verdict !== "neutral" ? <SignalMeta signal={{ ...targetSignal, period: "to the median target" }} /> : undefined}>
+  const targetGap = middle != null && priceNow != null ? wholeGap(((middle - priceNow) / priceNow) * 100) : null;
+  const targetsPanel = middle != null ? (
+            <Panel className="flex h-full flex-col" bodyClassName="flex flex-1 flex-col justify-center" label="Analyst price targets">
               <div className="py-3">
+                {/* How far the price is from the target is the point; the two prices under the track are its inputs. */}
+                {targetGap ? (
+                  <p className="mb-2 flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5 text-oa-muted-fg">
+                    {targetSignal?.eligible && targetSignal.verdict !== "neutral" ? (
+                      <SignalFigure signal={targetSignal} className="text-[22px] !font-semibold leading-8 tracking-[-0.03em]">
+                        {targetGap}
+                      </SignalFigure>
+                    ) : (
+                      <span className={`${NUM} text-[22px] font-semibold leading-8 tracking-[-0.03em] text-oa-fg`}>{targetGap}</span>
+                    )}
+                    <span>to the middle target</span>
+                  </p>
+                ) : null}
                 {trackLow != null && trackHigh != null && trackHigh > trackLow ? (
                   <RangeTrack low={trackLow} high={trackHigh} markers={targetMarkers} format={level} />
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] leading-5 text-oa-muted-fg">
-                  <span>
-                    <span aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-full bg-oa-fg" />
-                    Price <span className={`${NUM} text-oa-fg`}>{level(stock.price)}</span>
-                  </span>
+                  {priceNow != null ? (
+                    <span>
+                      <span aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-full bg-oa-fg" />
+                      Price <span className={`${NUM} text-oa-fg`}>{level(priceNow)}</span>
+                    </span>
+                  ) : null}
                   <span>
                     <span aria-hidden="true" className="mr-1.5 inline-block h-3 w-[3px] translate-y-0.5 rounded-full bg-oa-primary" />
-                    Middle target <span className={`${NUM} text-oa-fg`}>{level(targetMid)}</span>{" "}
-                    <span className={`${NUM} text-oa-muted-fg`}>({wholeGap(((targetMid - stock.price) / stock.price) * 100)})</span>
+                    Middle target <span className={`${NUM} text-oa-fg`}>{level(middle)}</span>
                   </span>
                 </div>
                 {fin(analyst?.analyst_count) && analyst.analyst_count > 0 ? (
@@ -695,7 +702,8 @@ export function ValuationSection({ data, signals }: SectionProps) {
               ].map(([name, value]) => (
                 <div key={name}>
                   <dt className="text-[12px] leading-4 text-oa-muted-fg">{name}</dt>
-                  <dd className={`${NUM} text-[15px] font-medium leading-6 text-oa-fg`}>{multiple(value)}</dd>
+                  {/* Today's multiple leads; the median, low and high are what it is read against. */}
+                  <dd className={`${NUM} leading-7 text-oa-fg ${name === "Today" ? "text-[20px] font-semibold tracking-[-0.03em]" : "text-[15px]"}`}>{multiple(value)}</dd>
                 </div>
               ))}
             </dl>
@@ -811,6 +819,7 @@ export function EarningsSection({ data }: SectionProps) {
         .sort((a, b) => CASE_ORDER[a.case] - CASE_ORDER[b.case])
         .slice(0, 3)
     : [];
+  const topOdds = Math.max(...scenarios.map((item) => item.probability_pct));
   const guide = open
     ? [
         { label: "If you own it", text: plain(open.decision_guide?.for_holders) },
@@ -857,7 +866,7 @@ export function EarningsSection({ data }: SectionProps) {
           <div className={`py-3 ${upcoming ? "border-t border-oa-border" : ""}`}>
             <p className="text-[12.5px] leading-4 text-oa-muted-fg">Last report · {fmtDate(lastDay, false)}</p>
             {headline ? (
-              <p className="mt-1 flex items-center gap-2 text-[16px] font-medium leading-6 text-oa-fg">
+              <p className="mt-1 flex items-baseline gap-2 text-pretty text-[19px] font-semibold leading-7 tracking-[-0.025em] text-oa-fg">
                 {lastRow?.surprisePct != null && Math.round(lastRow.surprisePct) !== 0 ? <ToneGlyph tone={lastRow.surprisePct > 0 ? "up" : "down"} /> : null}
                 <span>{headline}</span>
               </p>
@@ -905,7 +914,7 @@ export function EarningsSection({ data }: SectionProps) {
                 <span className="text-right">
                   {row.surprisePct != null ? <MovePct value={row.surprisePct} words={["beat", "missed"]} /> : null}
                 </span>
-                <span className="text-right">{row.movePct != null ? <MovePct value={row.movePct} /> : null}</span>
+                <span className="text-right">{row.movePct != null ? <MovePct value={row.movePct} quiet /> : null}</span>
               </div>
             ))}
           </div>
@@ -937,7 +946,8 @@ export function EarningsSection({ data }: SectionProps) {
         <div className={`grid items-stretch gap-x-10 gap-y-6 ${scenarios.length === 3 ? "md:grid-cols-3" : scenarios.length === 2 ? "md:grid-cols-2" : ""}`}>
           {scenarios.map((item) => (
             <Panel key={item.case} label={item.case === "bull" ? "Bull case" : item.case === "bear" ? "Bear case" : "Base case"} className="flex h-full flex-col" bodyClassName="flex flex-1 flex-col py-3">
-              <p className={`${NUM} text-[24px] font-medium leading-8`} style={{ color: item.case === "bull" ? TONE_COLOR.up : item.case === "bear" ? TONE_COLOR.down : "var(--oa-fg)" }}>
+              {/* The likeliest case leads; the panel's heading already says which one is good or bad. */}
+              <p className={`${NUM} leading-8 ${item.probability_pct === topOdds ? "text-[24px] font-semibold tracking-[-0.03em] text-oa-fg" : "text-[19px] font-medium text-oa-muted-fg"}`}>
                 {Math.round(item.probability_pct)}%
               </p>
               <p className="mt-1 text-pretty text-[14px] leading-5 text-oa-fg">{clipText(item.thesis, 170)}</p>
@@ -1035,10 +1045,14 @@ export function EarningsSection({ data }: SectionProps) {
   );
 }
 
-/** "▲ 5%" in green or "▼ 1.8%" in red, with the word for screen readers ("beat", "missed"; "up", "down" by default). */
-function MovePct({ value, words = ["up", "down"] }: { value: number; words?: [string, string] }) {
+/**
+ * "▲ 5%" in green or "▼ 1.8%" in red, with the word for screen readers ("beat", "missed"; "up", "down" by default).
+ * `quiet`: the second figure of a row, signed and in ink, so a green beat and a red day are not two colours side by side.
+ */
+function MovePct({ value, words = ["up", "down"], quiet = false }: { value: number; words?: [string, string]; quiet?: boolean }) {
   const up = value >= 0;
   const size = Math.abs(value);
+  if (quiet) return <span className={`${NUM} text-oa-fg`}>{size < 0.05 ? "0.0%" : signedPct(value, size >= 10 ? 0 : 1)}</span>;
   return (
     <span className={`${NUM} inline-flex items-center justify-end gap-1`} style={{ color: size < 0.05 ? TONE_COLOR.flat : up ? TONE_COLOR.up : TONE_COLOR.down }}>
       {size >= 0.05 ? <ToneGlyph tone={up ? "up" : "down"} decorative /> : null}
@@ -1082,7 +1096,7 @@ function OwnerRowBody({ name, note, chip, amount, day }: { name: string; note?: 
 function OwnerSummary({ figure, line, title, tone }: { figure: string; line?: ReactNode; title?: string; tone?: Tone | null }) {
   return (
     <div title={title} className="py-3">
-      <p className={`${NUM} flex items-center gap-1.5 text-[20px] font-medium leading-7 text-oa-fg`}>
+      <p className={`${NUM} flex items-center gap-1.5 text-[20px] font-semibold leading-7 tracking-[-0.03em] text-oa-fg`}>
         {tone && tone !== "flat" ? <ToneGlyph tone={tone} /> : null}
         {figure}
       </p>

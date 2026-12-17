@@ -11,7 +11,7 @@ import { loadLandingAgent } from "@/lib/agent-sequence-server";
 import { absoluteDay, capitalize, dayPossessive, dayWords, etDayOf, stampWords, weekdayName } from "@/lib/day-words";
 
 import { SequenceStrip } from "./agent-sequence";
-import { BAND_PAD, Band, Muted, SectionHead, fmtPrice } from "./shared";
+import { BAND_PAD, Band, Muted, SectionHead, QuietQuote, fmtPrice } from "./shared";
 
 /**
  * The agent's loop on one real case, right under the hero: what the example portfolio asked its agent, the days it
@@ -289,18 +289,23 @@ function Header({ loop }: { loop: AgentLoop }) {
     <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-oa-border py-2">
       <div className="flex min-w-0 items-center gap-2.5">
         <StockLogo ticker={loop.ticker} size={28} eager />
-        <span className="oa-mono text-[15px] font-semibold text-oa-fg">{loop.ticker}</span>
+        <span className="oa-mono text-[16px] font-semibold text-oa-fg">{loop.ticker}</span>
+        {/* Quiet: the move the agent found is the card's figure, and today's quote is only context for it. */}
         {now ? (
-          <span className="oa-mono flex min-w-0 items-baseline gap-2 text-[14px] tabular-nums" title={now.at ? `Price as of ${stampWords(now.at)}` : undefined}>
-            <span className="text-oa-fg">{fmtPrice(now.price)}</span>
-            {now.dayPct !== null ? <span className={toneOf(now.dayPct)}>{signed(now.dayPct)}</span> : null}
-            {day ? (
-              <span className="truncate text-[12.5px] text-oa-muted-fg">
-                {dayWords(day, loop.today)}
-                {time ? <span className="hidden sm:inline">, {time}</span> : null}
-              </span>
-            ) : null}
-          </span>
+          <QuietQuote
+            className="ml-2"
+            price={now.price}
+            move={now.dayPct !== null ? signed(now.dayPct) : null}
+            title={now.at ? `Price as of ${stampWords(now.at)}` : undefined}
+            day={
+              day ? (
+                <>
+                  {dayWords(day, loop.today)}
+                  {time ? <span className="hidden sm:inline">, {time}</span> : null}
+                </>
+              ) : null
+            }
+          />
         ) : null}
       </div>
       <ExampleLabel />

@@ -72,6 +72,17 @@ The rule the owner has repeated most, and is angriest about: "repeating the same
 - Charts must be readable without a legend lesson ("no clue how to make sense of these red green dots"). Plain numbers beat clever encodings.
 - Each place has one icon, used in the nav and beside its own page title.
 
+## 6b. One thing leads
+
+Owner, Dec 17, on a news row with the sentiment, price, change and "yesterday" side by side at one size: cluttered; highlight the right thing, not everything at the same size.
+
+- Every row, card and header has one lead: the figure, word or action the person came for (a finding, our call, the sentiment, the price on a quote). It gets the size, the weight and the colour.
+- The rest steps down and sits apart. A price and its move that only give context are small, neutral and set apart on their own line or side. Still show the price (rule 4), just quietly. In the app, `QuietQuote` in components/basket-agent/quiet-quote.tsx stacks the move under the price (so does the quote in components/wire/stock-news.tsx). On the landing page, `QuietQuote` in components/oa/landing/shared.tsx keeps the move beside the price and puts the date on a separate line under both.
+- One colour with a meaning per row. Never a green move beside a red call, or two coloured moves for different periods side by side.
+- A day is said once for a group only when every figure in it is from that day. Otherwise each figure keeps its own day, under the figures it dates.
+- Step down by role with size, weight and ink, never under 13px.
+- Dense comparison tables are the exception: their columns stay equal so people can compare down them.
+
 ## 7. Details first, real data only
 
 - No "read" block on any page (owner, Nov 12, replacing the old "every page opens with a read" rule): "on all the pages I see this, like a main card with some highlighter… it's super useless to me. Unless I force myself I never actually pay attention to any of this… I would rather just go into the details myself… You might have to remove it from all the places." A page opens straight on its real content: the lists, tables and cards. No headline-plus-insight-cards summary at the top, and its content is not moved into some other summary card. Where it held the page's only "as of" time, one quiet timestamp sits near the data.

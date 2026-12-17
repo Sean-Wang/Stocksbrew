@@ -1,7 +1,8 @@
 import Link from "next/link";
 import * as React from "react";
 
-import { NUM, price, signedPct, type CardQuote } from "@/components/basket-agent/parts";
+import { NUM, type CardQuote } from "@/components/basket-agent/parts";
+import { QuietQuote } from "@/components/basket-agent/quiet-quote";
 import { CARD_HOVER } from "@/components/briefing/stock-card";
 import { StockLogo } from "@/components/stock-logo";
 import { ConditionBar } from "@/components/thesis/conditions-picker";
@@ -28,11 +29,6 @@ const STATUS_FILL: Record<ThesisStatus, string> = {
   broken: "bg-signal-bearish",
   waiting: "bg-[color-mix(in_srgb,var(--oa-muted-fg)_45%,transparent)]",
 };
-
-function toneClass(value: number | null): string {
-  if (value === null || Math.abs(value) < 0.05) return "text-oa-muted-fg";
-  return value > 0 ? "text-signal-bullish" : "text-signal-bearish";
-}
 
 /* ── the thesis and its status ──────────────────────────────────────────── */
 
@@ -121,7 +117,7 @@ function LineRow({ line, scale }: { line: LineView; scale: Scale | null }) {
       <p className="flex min-w-0 items-baseline justify-between gap-3 text-[13.5px] leading-5">
         <span className="min-w-0 truncate text-oa-fg">{line.label}</span>
         {judged ? (
-          <span className={`${NUM} shrink-0 font-semibold ${line.status === "broken" ? "text-signal-bearish" : "text-signal-bullish"}`}>
+          <span className={`${NUM} shrink-0 text-[16px] font-semibold ${line.status === "broken" ? "text-signal-bearish" : "text-signal-bullish"}`}>
             {line.status === "broken" ? <span className="mr-1.5 text-[12.5px] font-medium">Broke</span> : <span className="sr-only">Holds, now </span>}
             {line.nowText}
           </span>
@@ -189,12 +185,7 @@ export function LinesCard({
             ) : null}
           </div>
         </div>
-        {quote ? (
-          <div className={`${NUM} shrink-0 text-right leading-5`}>
-            <p className="text-[14px] font-semibold text-oa-fg">{price(quote.price)}</p>
-            {quote.dayPct !== null ? <p className={`text-[12.5px] leading-4 ${toneClass(quote.dayPct)}`}>{signedPct(quote.dayPct)}</p> : null}
-          </div>
-        ) : null}
+        {quote ? <QuietQuote price={quote.price} pct={quote.dayPct} /> : null}
       </div>
       <div className="flex min-w-0 flex-col gap-3">
         {company.lines.map((line) => (

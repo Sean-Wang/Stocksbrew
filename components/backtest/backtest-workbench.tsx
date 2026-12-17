@@ -7,6 +7,7 @@ import * as React from "react";
 import { OaButton } from "@/components/oa/button";
 import { ShowMoreGrid } from "@/components/oa/kit/show-more-grid";
 import { SignedBar, barDomain } from "@/components/oa/kit/tone";
+import { QuietQuote } from "@/components/basket-agent/quiet-quote";
 import { StockLogo } from "@/components/stock-logo";
 import type { HoldingQuote } from "@/lib/backtest/quotes";
 import type { BacktestRun } from "@/lib/backtest";
@@ -57,7 +58,7 @@ function hindsightSentence(caveats: Caveat[], example: boolean): string | undefi
 }
 
 /**
- * Holdings as cards: the logo, its price and move today beside it (owner rule 4), its own return over the test big,
+ * Holdings as cards: the logo, its price and move today quiet beside it (owner rule 4), its own return over the test big,
  * and how its share of the mix moved. Equal columns that fill the row; past three rows one quiet "Show N more"
  * (a card grid never scrolls inside its box).
  */
@@ -74,13 +75,13 @@ function HoldingCards({ run, quotes }: { run: BacktestRun; quotes: Record<string
           <StockLogo ticker={only.symbol} size={20} eager />
           <span className="oa-mono">{only.symbol}</span>
         </span>
+        <span className={`oa-figure text-[22px] leading-7 ${toneOf(only.total_return)}`}>{signedPct(only.total_return, 0)}</span>
         {quote ? (
-          <span className="oa-mono flex shrink-0 items-baseline gap-1.5 text-[12.5px] tabular-nums">
-            <span className="text-oa-fg">{money(quote.price)}</span>
-            {quote.dayPct !== null ? <span className={toneOf(quote.dayPct)}>{signedPct(quote.dayPct / 100)}</span> : null}
+          <span title="Price now and today's move" className="oa-mono flex shrink-0 items-baseline gap-1.5 text-[12.5px] tabular-nums text-oa-muted-fg">
+            <span>{money(quote.price)}</span>
+            {quote.dayPct !== null ? <span>{signedPct(quote.dayPct / 100)}</span> : null}
           </span>
         ) : null}
-        <span className={`oa-figure text-[22px] leading-7 ${toneOf(only.total_return)}`}>{signedPct(only.total_return, 0)}</span>
         {only.last_price_date && only.last_price_date < run.period.end ? (
           <span className="text-[12px] text-oa-muted-fg">Last price {longDay(only.last_price_date)}</span>
         ) : null}
@@ -102,17 +103,12 @@ function HoldingCards({ run, quotes }: { run: BacktestRun; quotes: Record<string
               {/* Not a link: funds such as TLT or GLD have no stock page. */}
               <div className="oa-surface h-full border border-oa-border bg-oa-card px-3 py-3">
                 {/* The price wraps under the ticker on a narrow card rather than cutting the ticker short. */}
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1">
                   <span className="inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-medium text-oa-fg">
                     <StockLogo ticker={holding.symbol} size={20} eager />
                     <span className="oa-mono">{holding.symbol}</span>
                   </span>
-                  {quote ? (
-                    <span className="oa-mono flex shrink-0 items-baseline gap-1.5 text-[12.5px] tabular-nums">
-                      <span className="text-oa-fg">{money(quote.price)}</span>
-                      {quote.dayPct !== null ? <span className={toneOf(quote.dayPct)}>{signedPct(quote.dayPct / 100)}</span> : null}
-                    </span>
-                  ) : null}
+                  {quote ? <QuietQuote price={quote.price} pct={quote.dayPct} title="Price now and today's move" /> : null}
                 </div>
                 <p className={`oa-figure mt-2 text-[24px] leading-8 ${toneOf(holding.total_return)}`}>{signedPct(holding.total_return, 0)}</p>
                 {run.holdings.length > 1 ? <SignedBar value={holding.total_return} domain={domain} className="my-1.5 !h-1.5" /> : null}

@@ -79,7 +79,7 @@ function historyRows(events: EarningsItem[], today: string): DataRow[] {
           <span key="w" className="text-[12.5px] text-oa-muted-fg">
             {item.estimated ? "" : item.session === "unknown" ? (item.date < today ? "Not given" : "Not announced") : SHORT_SESSION[item.session]}
           </span>,
-          <span key="e" className={`${NUM} ${item.epsEstimate === null ? "text-oa-muted-fg" : "text-oa-fg"}`}>{fmtEps(item.epsEstimate) || "n/a"}</span>,
+          <span key="e" className={`${NUM} text-[13px] text-oa-muted-fg`}>{fmtEps(item.epsEstimate) || "n/a"}</span>,
           item.epsActual !== null ? (
             <span
               key="a"
@@ -113,7 +113,7 @@ function historyRows(events: EarningsItem[], today: string): DataRow[] {
           ),
           item.reaction ? (
             <span key="m" title={`${reactionBasisLabel(item.reaction, item.session)}.`} className="inline-flex items-baseline gap-1">
-              <Delta value={item.reaction.pct} />
+              <Delta value={item.reaction.pct} className="text-[15px] font-semibold" />
               {item.reaction.basis === "2d" ? <span className={`${NUM} text-[12px] text-oa-muted-fg`}>2d</span> : null}
             </span>
           ) : (
@@ -132,9 +132,10 @@ const WIDE_COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-col
 
 /**
  * Figures side by side, divided by hairlines: two to a row on a phone, all in one row from lg. An odd last figure spans
- * its phone row, so no tile sits beside an empty slot.
+ * its phone row, so no tile sits beside an empty slot. With `lead` the first figure is the one the page is for, and the
+ * rest step down from it.
  */
-function FigureGrid({ figures }: { figures: Figure[] }) {
+function FigureGrid({ figures, lead = false }: { figures: Figure[]; lead?: boolean }) {
   if (!figures.length) return null;
   const single = figures.length === 1;
   return (
@@ -145,7 +146,7 @@ function FigureGrid({ figures }: { figures: Figure[] }) {
           className={`-mb-px -mr-px min-w-0 border-b border-r border-oa-border px-4 py-3 ${!single && figures.length % 2 === 1 && index === figures.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}
         >
           <dt className="oa-caption">{figure.label}</dt>
-          <dd className={`${NUM} mt-1 text-[20px] font-semibold leading-7 tracking-[-0.03em] text-oa-fg`}>{figure.value}</dd>
+          <dd className={`${NUM} mt-1 ${!lead ? "text-[20px] font-semibold" : index === 0 ? "text-[26px] font-semibold" : "text-[18px] font-medium"} leading-7 tracking-[-0.03em] text-oa-fg`}>{figure.value}</dd>
           {figure.line ? <dd className="mt-1 text-[12.5px] leading-[18px] text-oa-muted-fg">{figure.line}</dd> : null}
         </div>
       ))}
@@ -206,7 +207,7 @@ export function EarningsStats({ detail, today }: { detail: EarningsDetail; today
   return (
     <div className="mx-2 mb-7 overflow-hidden border-y border-oa-border sm:mx-0">
       <div className="-mx-4">
-        <FigureGrid figures={figures} />
+        <FigureGrid figures={figures} lead />
       </div>
     </div>
   );

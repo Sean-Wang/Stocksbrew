@@ -108,9 +108,9 @@ function LoneLine({ thing, today }: { thing: BigThing; today: string }) {
       <StockLogo ticker={thing.ticker} size={20} eager />
       <span className="oa-mono text-[13.5px] font-semibold text-oa-fg">{thing.ticker}</span>
       <KindMark thing={thing} />
-      {thing.pct != null ? <span className={`oa-mono text-[13.5px] font-semibold tabular-nums ${toneText(thing.pct)}`}>{signedPct(thing.pct, 1)}</span> : null}
+      {thing.pct != null ? <span className={`oa-mono text-[16px] font-semibold tabular-nums ${toneText(thing.pct)}`}>{signedPct(thing.pct, 1)}</span> : null}
       {price ? <span className="text-[12.5px] tabular-nums text-oa-muted-fg"><span className="oa-mono">{price}</span>{session ? ` ${session}` : null}</span> : null}
-      {thing.line ? <span className="min-w-0 text-pretty text-[13.5px] font-medium text-oa-fg">{thing.line}</span> : null}
+      {thing.line ? <span className="min-w-0 text-pretty text-[14px] text-oa-fg">{thing.line}</span> : null}
     </Link>
   );
 }
