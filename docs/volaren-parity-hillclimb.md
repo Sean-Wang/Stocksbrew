@@ -235,7 +235,9 @@ Newest first. One entry per tick: what changed, what was verified (with screensh
   gives up, calendar events and earnings calendar write what they read and then fail the step, so ops-health still says so.
   An IPO month that comes back as an error shape no longer counts as an empty month (it could have retired that month's
   rows). curl_cffi is now in backend/requirements.txt. Verified from the VPS: IPO, dividend and earnings endpoints answer
-  in under 2 s with the patched fetcher.
+  in under 2 s with the patched fetcher. Live after 84be84bf: earnings calendar by hand, 83 days in 85 requests, 78 rows
+  written; the 07:20 hourly ran calendar events in 27 s (was 40 min, 0 failures, 41 dividend days); reset the failed
+  after-close unit, and ops-health went back to green at 07:30.
 - Quality pass (one subagent): no blocking bugs; taken from it: the give-up must fail the step, curl_cffi errors keep
   their names (Timeout vs reset), the requirement, the IPO error-shape guard. Tests: backend 1734 passed, 2 failed (the
   same 2 fail on a clean HEAD: schedule dry-run and the book-freshness email text); new tests for the fetcher and the
