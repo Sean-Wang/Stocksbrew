@@ -148,3 +148,40 @@ def test_completed_sessions_drops_the_bar_in_progress():
     dates, closes = er.completed_sessions(DATES, CLOSES, "2026-11-06")
     assert dates == DATES[:4] and closes == CLOSES[:4]
     assert er.completed_sessions(DATES, CLOSES, "2026-12-01")[0] == DATES
+
+
+class _FakeFetcher:
+    """Official and Fed sources down; Nasdaq answers every IPO month with an error shape, then gives up."""
+
+    def __init__(self, name, **_kwargs):
+        self.name = name
+        self.failures = []
+        self.gave_up = name == "nasdaq_calendar"
+
+    def get(self, _url, **_kwargs):
+        return None
+
+    def get_json(self, _url, **_kwargs):
+        return {"data": None, "status": {"rCode": 400}} if self.name == "nasdaq_calendar" else None
+
+
+def test_ipo_error_shape_never_retires_rows_and_flags_the_block(monkeypatch):
+    queried = []
+    monkeypatch.setattr(ce.DocStore, "from_env", staticmethod(lambda: object()))
+    monkeypatch.setattr(ce, "Fetcher", _FakeFetcher)
+    monkeypatch.setattr(ce, "query", lambda *a, **k: queried.append(a) or [])
+    stats = ce.run(skip_dividends=True, dry_run=True)
+    assert stats["superseded"] == 0
+    assert queried == []  # no kind read in full, so nothing was even considered for retiring
+    assert any(item.startswith("ipo ") for item in stats["failed"])
+    assert stats["nasdaq_gave_up"] is True
+
+
+def test_main_fails_the_step_when_nasdaq_gave_up(monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(ce, "run", lambda **_k: {"nasdaq_gave_up": True})
+    monkeypatch.setattr("sys.argv", ["calendar_events"])
+    with pytest.raises(SystemExit) as stopped:
+        ce.main()
+    assert stopped.value.code == 1

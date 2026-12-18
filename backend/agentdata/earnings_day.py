@@ -55,8 +55,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
-import subprocess
 from bisect import bisect_left
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -765,6 +763,8 @@ class LiveSources:
             user_agent=BROWSER_USER_AGENT,
             min_interval=0.6,
             ttl=600,
+            impersonate="chrome",
+            give_up_after=3,
             headers={"Accept": "application/json, text/plain, */*", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"},
         )
         self.yahoo = Fetcher("earnings_day_yahoo", user_agent="Mozilla/5.0", min_interval=0.3, ttl=300)
@@ -784,20 +784,8 @@ class LiveSources:
 
     def nasdaq_day(self, day: str) -> list[dict[str, Any]] | None:
         url = _NASDAQ_DAY.format(day=day)
-        rows = parse_calendar_day(self.nasdaq.get_json(url))
-        if rows is None and shutil.which("curl"):
-            # Nasdaq's CDN turns away some Python TLS stacks (seen on macOS, not on the server); curl gets through.
-            try:
-                body = subprocess.run(
-                    ["curl", "-s", "-m", "20", "-A", BROWSER_USER_AGENT, "-H", "Accept: application/json, text/plain, */*", "-H", "Origin: https://www.nasdaq.com", "-H", "Referer: https://www.nasdaq.com/", url],
-                    capture_output=True,
-                    timeout=30,
-                    check=False,
-                ).stdout
-                rows = parse_calendar_day(json.loads(body or b"null"))
-            except (OSError, ValueError, subprocess.SubprocessError):
-                rows = None
-        return rows
+        # The fetcher speaks with a browser's TLS handshake: since Dec 17 2026 Nasdaq's CDN turns away curl too.
+        return parse_calendar_day(self.nasdaq.get_json(url))
 
     def daily(self, ticker: str) -> dict[str, Any] | None:
         from . import prices

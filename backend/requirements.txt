@@ -3,6 +3,8 @@ python-dotenv
 requests
 trafilatura
 yfinance
+# Browser TLS handshake for Nasdaq's API, which turns away other clients (also pulled in by yfinance).
+curl_cffi
 beautifulsoup4
 Pillow
 anthropic>=0.40

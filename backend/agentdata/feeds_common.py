@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import sys
 import threading
 import time
 import urllib.error
@@ -45,12 +46,26 @@ def iso_now() -> str:
 # -- http ---------------------------------------------------------------------
 
 
+def _curl_cffi_requests() -> Any | None:
+    """curl_cffi's requests module (installed with yfinance), or None where it is missing."""
+    try:
+        from curl_cffi import requests as curl_requests
+    except ImportError:
+        return None
+    return curl_requests
+
+
 class Fetcher:
     """GET with a shared rate limit, retries and a file cache.
 
     ``min_interval`` is the gap between any two requests made through this
     fetcher, across threads. ``ttl`` is how long a cached body is reused;
     ``None`` means forever (for immutable documents such as a filed Form 4).
+
+    ``impersonate`` (a curl_cffi browser name such as ``"chrome"``) sends requests with a real browser's TLS
+    handshake. Since Dec 17 2026 Nasdaq's CDN stalls or resets anything else, Python and curl alike.
+    ``give_up_after`` stops asking once that many URLs in a row failed every attempt, so a source that
+    turns us away costs a few requests instead of the whole step's time limit.
     """
 
     def __init__(
@@ -63,10 +78,22 @@ class Fetcher:
         headers: dict[str, str] | None = None,
         timeout: float = 30,
         attempts: int = 4,
+        impersonate: str | None = None,
+        give_up_after: int | None = None,
     ) -> None:
         self.name = name
         self._dir = CACHE_ROOT / name
-        self._headers = {"User-Agent": user_agent, "Accept-Encoding": "identity", **(headers or {})}
+        self._impersonate = impersonate if impersonate and _curl_cffi_requests() is not None else None
+        if impersonate and not self._impersonate:
+            print(f"[fetcher] {name}: curl_cffi is missing, so no browser handshake; expect blocked requests", file=sys.stderr, flush=True)
+        if self._impersonate:
+            # curl_cffi sends the browser's own User-Agent and encodings to match its TLS handshake; a mismatched
+            # User-Agent is one more bot signal.
+            self._headers = dict(headers or {})
+        else:
+            self._headers = {"User-Agent": user_agent, "Accept-Encoding": "identity", **(headers or {})}
+        self._give_up_after = give_up_after
+        self._failed_in_a_row = 0
         self._min_interval = min_interval
         self._ttl = ttl
         self._timeout = timeout
@@ -98,22 +125,26 @@ class Fetcher:
                 self.cache_hits += 1
                 return path.read_text(encoding="utf-8", errors="replace")
 
+        if self.gave_up:
+            self.failures.append(f"{url} (skipped: {self._failed_in_a_row} failed in a row)")
+            return None
+
         last = ""
         for attempt in range(self._attempts):
             self._wait_turn()
             self.requests += 1
-            request = urllib.request.Request(url, headers=self._headers)
             try:
-                with urllib.request.urlopen(request, timeout=self._timeout) as response:
-                    body = response.read().decode("utf-8", errors="replace")
+                body = self._fetch(url)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
                 tmp.write_text(body, encoding="utf-8")
                 tmp.replace(path)
+                self._failed_in_a_row = 0
                 return body
             except urllib.error.HTTPError as error:
                 last = f"http {error.code}"
                 if error.code in (404, 410):
+                    self._failed_in_a_row = 0
                     return None
                 if error.code in (403, 429, 500, 502, 503, 504):
                     # Back off hard: a 403/429 here means we were going too fast.
@@ -125,8 +156,31 @@ class Fetcher:
                 # EDGAR response escaped this loop and failed the whole hourly filings run.
                 last = type(error).__name__
                 time.sleep(1.5 * (attempt + 1))
+        self._failed_in_a_row += 1
         self.failures.append(f"{url} ({last})")
         return None
+
+    def _fetch(self, url: str) -> str:
+        """One GET. Raises urllib's HTTPError for an error status and OSError-family errors for network trouble."""
+        if not self._impersonate:
+            request = urllib.request.Request(url, headers=self._headers)
+            with urllib.request.urlopen(request, timeout=self._timeout) as response:
+                return response.read().decode("utf-8", errors="replace")
+        curl_requests = _curl_cffi_requests()
+        try:
+            response = curl_requests.get(url, headers=self._headers, impersonate=self._impersonate, timeout=self._timeout)
+        except OSError:
+            raise  # curl_cffi's RequestException (Timeout, ConnectionError, ...) is an OSError: the retry path names it
+        except Exception as error:  # anything else curl_cffi raises still counts as a failed attempt, not a crash
+            raise ConnectionError(f"{type(error).__name__}: {error}") from error
+        if response.status_code >= 400:
+            raise urllib.error.HTTPError(url, response.status_code, response.reason or "", None, None)  # type: ignore[arg-type]
+        return response.content.decode("utf-8", errors="replace")
+
+    @property
+    def gave_up(self) -> bool:
+        """True once ``give_up_after`` URLs in a row failed, so later gets were skipped."""
+        return self._give_up_after is not None and self._failed_in_a_row >= self._give_up_after
 
     def get_json(self, url: str, **kwargs: Any) -> Any | None:
         body = self.get(url, **kwargs)

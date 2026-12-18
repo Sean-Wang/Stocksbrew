@@ -53,12 +53,22 @@ def _get_text(url: str) -> str:
 
 
 def _get_json(url: str) -> dict[str, Any]:
-    headers = _headers("application/json")
-    headers.update({
+    """Nasdaq's API, the only JSON source here."""
+    headers = {
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
         "Origin": "https://www.nasdaq.com",
         "Referer": "https://www.nasdaq.com/",
-    })
-    response = requests.get(url, headers=headers, timeout=25)
+    }
+    try:
+        from curl_cffi import requests as curl_requests
+    except ImportError:
+        curl_requests = None
+    if curl_requests is not None:
+        # Since Dec 17 2026 Nasdaq's CDN stalls or resets anything without a browser's TLS handshake.
+        response = curl_requests.get(url, headers=headers, impersonate="chrome", timeout=25)
+    else:
+        response = requests.get(url, headers={**headers, "User-Agent": USER_AGENT}, timeout=25)
     response.raise_for_status()
     payload = response.json()
     data = payload.get("data") if isinstance(payload, dict) else {}

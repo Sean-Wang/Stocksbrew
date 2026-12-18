@@ -211,6 +211,8 @@ def run(*, weeks_back: int = 4, weeks_ahead: int = 8, dry_run: bool = False) -> 
         user_agent=BROWSER_USER_AGENT,
         min_interval=0.6,
         ttl=3 * 3600,
+        impersonate="chrome",
+        give_up_after=3,
         headers={
             "Accept": "application/json, text/plain, */*",
             "Origin": "https://www.nasdaq.com",
@@ -304,6 +306,7 @@ def run(*, weeks_back: int = 4, weeks_ahead: int = 8, dry_run: bool = False) -> 
             "written": 0 if dry_run else len(writes),
             "window": f"{max(start.isoformat(), FIRST_WRITABLE_DATE)}..{end.isoformat()}",
             "requests": fetcher.requests,
+            "gave_up": fetcher.gave_up,
             "failures": fetcher.failures[:10],
         }
     )
@@ -318,6 +321,9 @@ def main() -> None:
     args = parser.parse_args()
     stats = run(weeks_back=args.weeks_back, weeks_ahead=args.weeks_ahead, dry_run=args.dry_run)
     print(f"[earnings_calendar] {stats}", flush=True)
+    if stats["gave_up"]:
+        print("[earnings_calendar] FAILED: Nasdaq refused every request (calendar not refreshed)", flush=True)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,10 @@
 
 from datetime import datetime, timezone
 
+import pytest
+
 from backend.agentdata import earnings_calendar as ec
+from backend.agentdata import feeds_common as fc
 from backend.agentdata import news_feed as nf
 from backend.agentdata import sec_filings as sf
 from backend.agentdata.feeds_common import Instrument
@@ -419,3 +422,116 @@ def test_fetcher_retries_a_cut_off_body_and_gives_up_quietly(tmp_path, monkeypat
     monkeypatch.setattr(fc.urllib.request, "urlopen", lambda *_a, **_k: Cut())
     assert fetcher.get("https://example.test/b.json") is None
     assert fetcher.failures == ["https://example.test/b.json (IncompleteRead)"]
+
+
+def test_fetcher_gives_up_on_a_source_that_keeps_failing(tmp_path, monkeypatch):
+    # Dec 17 2026: Nasdaq's CDN stalled every request, and ~45 URLs x 4 attempts ate the hourly group's 40 minutes.
+    calls: list[str] = []
+
+    def refuse(request, **_kwargs):
+        calls.append(request.full_url)
+        raise ConnectionResetError("reset")
+
+    monkeypatch.setattr(fc, "CACHE_ROOT", tmp_path)
+    monkeypatch.setattr(fc.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(fc.urllib.request, "urlopen", refuse)
+    fetcher = fc.Fetcher("t", user_agent="test", min_interval=0, attempts=2, give_up_after=2)
+    for name in "abcd":
+        assert fetcher.get(f"https://example.test/{name}") is None
+    assert len(calls) == 4  # a and b, two attempts each; c and d never asked
+    assert fetcher.failures[-1] == "https://example.test/d (skipped: 2 failed in a row)"
+
+
+def test_fetcher_missing_page_does_not_count_toward_giving_up(tmp_path, monkeypatch):
+    import urllib.error
+
+    def missing(request, **_kwargs):
+        raise urllib.error.HTTPError(request.full_url, 404, "Not Found", None, None)
+
+    monkeypatch.setattr(fc, "CACHE_ROOT", tmp_path)
+    monkeypatch.setattr(fc.urllib.request, "urlopen", missing)
+    fetcher = fc.Fetcher("t", user_agent="test", min_interval=0, give_up_after=1)
+    assert fetcher.get("https://example.test/a") is None
+    assert fetcher.get("https://example.test/b") is None
+    assert not any("skipped" in failure for failure in fetcher.failures)
+
+
+def test_fetcher_impersonates_a_browser_through_curl_cffi(tmp_path, monkeypatch):
+    seen: dict = {}
+
+    class Reply:
+        def __init__(self, status: int, body: bytes = b"") -> None:
+            self.status_code = status
+            self.reason = "Forbidden" if status == 403 else "OK"
+            self.content = body
+
+    replies = [Reply(403), Reply(200, b'{"data": 1}')]
+
+    class FakeCurl:
+        @staticmethod
+        def get(url, *, headers, impersonate, timeout):
+            seen.update(url=url, headers=headers, impersonate=impersonate, timeout=timeout)
+            return replies.pop(0)
+
+    monkeypatch.setattr(fc, "CACHE_ROOT", tmp_path)
+    monkeypatch.setattr(fc.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(fc, "_curl_cffi_requests", lambda: FakeCurl)
+    monkeypatch.setattr(fc.urllib.request, "urlopen", lambda *_a, **_k: pytest.fail("urllib must not be used"))
+    fetcher = fc.Fetcher("t", user_agent="test", min_interval=0, impersonate="chrome", headers={"Accept": "application/json"})
+    assert fetcher.get_json("https://example.test/a.json") == {"data": 1}
+    assert seen["impersonate"] == "chrome"
+    # The browser's own User-Agent goes with its TLS handshake; ours would contradict it.
+    assert seen["headers"] == {"Accept": "application/json"}
+    assert fetcher.requests == 2
+
+
+def test_fetcher_impersonation_errors_keep_their_names(tmp_path, monkeypatch):
+    class Timeout(OSError):  # curl_cffi's RequestException family subclasses OSError
+        pass
+
+    class Odd(Exception):
+        pass
+
+    errors = [Timeout("timed out"), Odd("impersonation target missing")]
+
+    class FakeCurl:
+        @staticmethod
+        def get(*_a, **_k):
+            raise errors.pop(0)
+
+    monkeypatch.setattr(fc, "CACHE_ROOT", tmp_path)
+    monkeypatch.setattr(fc.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(fc, "_curl_cffi_requests", lambda: FakeCurl)
+    fetcher = fc.Fetcher("t", user_agent="test", min_interval=0, attempts=1, impersonate="chrome")
+    assert fetcher.get("https://example.test/a") is None
+    assert fetcher.get("https://example.test/b") is None
+    # A timeout keeps its name (vs a reset); anything else curl_cffi raises is a failed attempt, not a crash.
+    assert fetcher.failures == ["https://example.test/a (Timeout)", "https://example.test/b (ConnectionError)"]
+
+
+def test_fetcher_without_curl_cffi_falls_back_to_urllib(tmp_path, monkeypatch):
+    monkeypatch.setattr(fc, "_curl_cffi_requests", lambda: None)
+    fetcher = fc.Fetcher("t", user_agent="test", impersonate="chrome")
+    assert fetcher._impersonate is None
+    assert fetcher._headers["User-Agent"] == "test"
+
+
+def test_fetcher_gave_up_resets_after_a_success(tmp_path, monkeypatch):
+    import io
+
+    replies = [ConnectionResetError("reset"), io.BytesIO(b"ok")]
+
+    def answer(*_a, **_k):
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(fc, "CACHE_ROOT", tmp_path)
+    monkeypatch.setattr(fc.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(fc.urllib.request, "urlopen", answer)
+    fetcher = fc.Fetcher("t", user_agent="test", min_interval=0, attempts=1, give_up_after=2)
+    assert fetcher.get("https://example.test/a") is None
+    assert not fetcher.gave_up
+    assert fetcher.get("https://example.test/b") == "ok"
+    assert fetcher._failed_in_a_row == 0

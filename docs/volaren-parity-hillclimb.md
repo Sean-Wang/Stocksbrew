@@ -214,6 +214,37 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-18 07:00 UTC: daily health check
+- Ops health: 295 runs, 127 ok, 28 warn, 140 red; 5 red alerts mailed (20:15, 20:35, 22:15, 00:15, 06:15) and one
+  back-to-green at 20:20. Nearly all reds are one cause (below): "Filings and insiders" (its oldest part, the calendar meta,
+  stopped at ~15:25 Dec 17) plus "Failed units" for the hourly and after-close groups. The rest: a home page 7.5 s probe at
+  17:10 (the deploy restart), two memory warns at 08:45-08:50 Dec 17 that named trace-localdb, and a few news/markets warns
+  while the frequent group sat behind the stuck lock.
+- Web: 0 restarts since yesterday's 17:10 deploy (the other 7 restarts were the day's deploys), no OOM, 618 / 708 MB. Box:
+  memory pressure avg60 0.12, 3.9 GB available, swap 0.9 GB, root 65%, sdb 62%, up 113 days, nothing over 0.85 GB (LocalDB).
+  Failed units: dnsmasq (not ours, since Aug) and tikrr-agentdata-after-close. needrestart interpscan still 0. Backup Dec 17
+  08:38 ok. Traffic: 54.6k requests, 57 slow (0.10%), 0 x 5xx, 4.0k 403/429 (meta-webindexer is the biggest crawler, 21k,
+  already in the "meta" family; KeenableBot is new, 3.3k, stock pages only, already counted as an unlisted crawler). App
+  errors: ~430 time-boxes, 6 serve read timeouts, 4 memo sentences dropped. LocalDB: one connection reset.
+- Found and fixed: since ~17:00 UTC Dec 17, Nasdaq's CDN stalls or resets every request without a real browser TLS
+  handshake (Python and plain curl alike, from the VPS and a laptop; HTTP/2 INTERNAL_ERROR or a hang). "calendar events" hit
+  its 40 min limit on every hourly run and "earnings calendar" its 15 min one after the close, and each stuck hourly run
+  held the shared lock for ~50 min, so after_close waited an hour and the frequent group lagged. The Fetcher now takes
+  `impersonate="chrome"` (curl_cffi, already installed with yfinance) for the four Nasdaq callers (calendar events, earnings
+  calendar, earnings day, stock facts), plus `give_up_after=3` so a source that turns us away costs ~7 min at most; when it
+  gives up, calendar events and earnings calendar write what they read and then fail the step, so ops-health still says so.
+  An IPO month that comes back as an error shape no longer counts as an empty month (it could have retired that month's
+  rows). curl_cffi is now in backend/requirements.txt. Verified from the VPS: IPO, dividend and earnings endpoints answer
+  in under 2 s with the patched fetcher.
+- Quality pass (one subagent): no blocking bugs; taken from it: the give-up must fail the step, curl_cffi errors keep
+  their names (Timeout vs reset), the requirement, the IPO error-shape guard. Tests: backend 1734 passed, 2 failed (the
+  same 2 fail on a clean HEAD: schedule dry-run and the book-freshness email text); new tests for the fetcher and the
+  calendar run. Lint: no new findings. Nothing visual changed, so no screenshots.
+- Seen, left: the 2 old failing backend tests above. Nasdaq's RSS feeds in backend/config/sources.json would hang the same
+  way, but nothing scheduled reads them. A source that fails two URLs, answers one and repeats never trips the give-up.
+- Open for the owner: same as yesterday: the 15 delisted/stale tickers (BK, EA, ...), restart tikrr-localdb to take the
+  Dec 13 and Dec 16 read fixes live (it has run 8 days), Reddit, the xrdp flood, the Dodo webhook, reboot for the kernel.
+
 ### 2026-12-17 07:00 UTC: daily health check
 - Ops health: 289 runs from 07:00 Dec 16 to 07:00 Dec 17, 278 ok, 9 warn, 2 red, no alert lines. Reds: 21:30, home page 9.0 s
   and stock page 10.5 s with only ~15 requests a minute, while the post-close job ran; 16:00, memory pressure 39.6% for a

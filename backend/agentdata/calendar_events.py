@@ -479,6 +479,8 @@ def run(
         user_agent=BROWSER_USER_AGENT,
         min_interval=0.6,
         ttl=3 * 3600,
+        impersonate="chrome",
+        give_up_after=3,
         headers={
             "Accept": "application/json, text/plain, */*",
             "Origin": "https://www.nasdaq.com",
@@ -537,7 +539,9 @@ def run(
     ipo_ok = True
     for month in _months_between(start, end):
         payload = nasdaq.get_json(_NASDAQ_IPO.format(month=month))
-        if payload is None:
+        # A reply without a data table (an error shape) is a failed read, not an empty month: an empty month would
+        # retire that month's rows below.
+        if not isinstance(payload, dict) or not isinstance(payload.get("data"), dict):
             failed.append(f"ipo {month}")
             ipo_ok = False
             continue
@@ -618,6 +622,7 @@ def run(
         "superseded": len(superseded),
         "written": written,
         "failed": failed,
+        "nasdaq_gave_up": nasdaq.gave_up,
         "request_failures": (official.failures + browser.failures + nasdaq.failures)[:10],
     }
 
@@ -636,6 +641,10 @@ def main() -> None:
         dry_run=args.dry_run,
     )
     print(f"[calendar_events] {stats}", flush=True)
+    if stats["nasdaq_gave_up"]:
+        # What it could read is written, but a source that turns us away must fail the step so ops-health says so.
+        print("[calendar_events] FAILED: Nasdaq refused every request (IPOs and dividends not refreshed)", flush=True)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
