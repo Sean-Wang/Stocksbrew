@@ -128,7 +128,7 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
   // "My stocks" keeps stories that name a followed company; a roundup naming others must not put them under "Your companies".
   // Under "Most talked about", the feed goes on with the next companies rather than starting the same tickers over
   // (judges, ship 53): a stock ranked above is one tap away from its own stories. Followed stocks stay, so "your
-  // companies" never loses one; their top story already listed above is left out of their card.
+  // companies" never loses one, and they keep their whole card.
   const shownAbove = reading?.buzz.flatMap((row) => (row.lead ? [row.lead] : [])) ?? [];
   const rankedAbove = new Set(reading?.buzz.map((row) => row.ticker) ?? []);
   const candidates = effective.mine ? grouped.filter((group) => group.mine) : grouped;
@@ -141,11 +141,12 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
   const rankedTone = new Map((reading?.buzz ?? []).map((row) => [row.ticker, { tones: row.tones, count: row.count }]));
   // What happened to each stock today in one plain line (lib/wire-story.ts), in place of a picked headline, while the
   // story it leads with is still in this window. A card with a line needs no headline that fits. A followed stock
-  // already ranked above shows its line there; its card keeps a headline rather than say the same words twice.
+  // ranked above says the same line in both places: under "Your companies" a headline instead read worse ("Apple and 4
+  // more stocks get analyst attention"), and that section is the owner's own view of their stocks.
   const index = storyIndex(wire.items, since, anchor + 1);
   const lineOf = (ticker: string, pct?: number | null) => storyLineFor(wire.storyLines, ticker, index, pct);
   const companies = withoutShown(next.length ? next : candidates, shownAbove)
-    .map((group) => ({ ...group, line: rankedAbove.has(group.ticker) ? null : lineOf(group.ticker) }))
+    .map((group) => ({ ...group, line: lineOf(group.ticker) }))
     .filter((group) => group.line || hasCardHeadline(group))
     .map((group) => {
       const ranked = rankedTone.get(group.ticker);
@@ -176,8 +177,11 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
     : [...companies.filter((group) => group.mine), ...companies.filter((group) => !group.mine).slice(0, shownCompanies)];
   const pricedTickers = [...visibleCompanies, ...(reading?.buzz ?? [])].map((row) => row.ticker);
   const live = streamView ? new Map() : await loadLivePrices(pricedTickers);
-  // Checked again against the live move: a line written before the stock turned the other way is hidden.
-  const pricedCompanies = withLivePrices(companies, live).map((group) => (group.line ? { ...group, line: lineOf(group.ticker, group.pct) } : group));
+  // Checked again against the live move: a line written before the stock turned the other way is hidden, and so is a
+  // card left with neither a line nor a headline that agrees with that move.
+  const pricedCompanies = withLivePrices(companies, live)
+    .map((group) => (group.line ? { ...group, line: lineOf(group.ticker, group.pct) } : group))
+    .filter((group) => group.line || hasCardHeadline(group));
   const buzz = reading ? withLivePrices(reading.buzz, live).map((row) => ({ ...row, line: lineOf(row.ticker, row.pct) })) : [];
 
   return (

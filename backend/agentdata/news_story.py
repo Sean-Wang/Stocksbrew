@@ -20,8 +20,11 @@ back to a headline rather than keep an old line beside a new move.
 
 A stock is written when it has at least two distinct stories in the window, or one and is followed by someone, or
 one and moved 4% or more. Each stock is rewritten only when its set of headlines changes, or its move changes
-direction or crosses 3%, and at most once every ``REFRESH_MINUTES``. On a busy weekday that is a few dozen small calls
-an hour; on a quiet one, a handful.
+direction or crosses 3%, and at most once every ``REFRESH_MINUTES``.
+
+Spend is capped: every call's token usage is costed and added to the day's total (US Eastern day) in the meta doc,
+and once it reaches ``DAILY_BUDGET_USD`` (``NEWS_STORY_DAILY_USD`` overrides) no more batches run until the next day.
+Followed stocks come first, so they keep fresh lines when the cap bites. The owner's target is under $5 a month.
 
 Run: ``python3 -m backend.agentdata.news_story`` (needs ``ANTHROPIC_API_KEY`` and ``anthropic``; without either it
 reports "skipped"). ``NEWS_STORY_MODEL`` overrides the model (default Claude Haiku 5.5, as the tone labeller).
@@ -48,7 +51,12 @@ META_PATH = "tm_agent_news_story_meta/US"
 METHOD = "news_story_v2"
 DEFAULT_MODEL = "claude-haiku-5-5"
 WINDOW_HOURS = 24
-REFRESH_MINUTES = 55
+REFRESH_MINUTES = 120
+DAILY_BUDGET_USD = 0.15
+# $ per million tokens in and out (prompts under 100K, which every batch is). An unknown model is costed as the
+# priciest one we would plausibly run, so the daily cap still holds if NEWS_STORY_MODEL points elsewhere.
+PRICES = {"claude-haiku-5-5": (0.10, 0.50)}  # same rates as lib/research/write.ts
+UNKNOWN_PRICE = (4.00, 20.00)
 BATCH = 10
 MAX_HEADLINES = 14
 MAX_STOCKS = 260
@@ -311,6 +319,18 @@ def agrees_with_move(line: str, pct: float | None, name: str = "") -> bool:
     return bool(match.group("up")) == (pct > 0)
 
 
+PERCENT = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s?(?:%|percent\b)", re.I)
+MOVED = re.compile(rf"\b(?:{UP}|{DOWN}|up|down|higher|lower)\b(?:\s+(?:by|about|nearly|almost|over|more than))?\s*$", re.I)
+
+
+def repeats_move(line: str, pct: float | None) -> bool:
+    """The line restates the day's move ("Darden is up 6%" beside +6.0%): the row already shows it (council, Dec 19).
+    Only a figure told as the move counts, so "lifted its dividend 6%" on a +6.2% day stays."""
+    if pct is None or abs(pct) < 1:
+        return False
+    return any(abs(float(m.group(1)) - abs(pct)) <= 0.5 and MOVED.search(line[: m.start()]) for m in PERCENT.finditer(line))
+
+
 def parse_answer(payload: Any, batch: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Ticker -> {line, cites} for the answers that pass every check."""
     by_ticker = {stock["ticker"]: stock for stock in batch}
@@ -330,6 +350,7 @@ def parse_answer(payload: Any, batch: list[dict[str, Any]]) -> dict[str, dict[st
         if (
             not check_line(line, cited)
             or not agrees_with_move(line, stock.get("pct"), stock.get("name") or "")
+            or repeats_move(line, stock.get("pct"))
             or BANNED.search(line)
             or OPENER.search(line)
             or not names_company(line, stock.get("name") or "", stock["ticker"])
@@ -340,7 +361,56 @@ def parse_answer(payload: Any, batch: list[dict[str, Any]]) -> dict[str, dict[st
     return out
 
 
-def write_batch(client: Any, model: str, batch: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+def call_cost(model: str, usage: Any) -> tuple[float, int, int]:
+    """(dollars, tokens in, tokens out) for one call's ``usage``; cache writes and reads at their usual multiples."""
+    if usage is None:
+        return 0.0, 0, 0
+    count = lambda field: int(getattr(usage, field, 0) or 0)  # noqa: E731
+    tokens_in = count("input_tokens") + count("cache_creation_input_tokens") + count("cache_read_input_tokens")
+    tokens_out = count("output_tokens")
+    billed_in = count("input_tokens") + 1.25 * count("cache_creation_input_tokens") + 0.1 * count("cache_read_input_tokens")
+    price_in, price_out = PRICES.get(model, UNKNOWN_PRICE)
+    return (billed_in * price_in + tokens_out * price_out) / 1_000_000, tokens_in, tokens_out
+
+
+class Ledger:
+    """The day's spend (US Eastern day), carried across runs in the meta doc's ``spend`` map."""
+
+    def __init__(self, saved: Any, day: str, budget: float) -> None:
+        same_day = isinstance(saved, dict) and saved.get("day") == day
+        prior = saved if same_day else {}
+        self.day = day
+        self.budget = budget
+        self.usd = float(prior.get("usd") or 0)
+        self.tokens_in = int(prior.get("input_tokens") or 0)
+        self.tokens_out = int(prior.get("output_tokens") or 0)
+        self.calls = int(prior.get("calls") or 0)
+
+    def add(self, model: str, response: Any) -> None:
+        usd, tokens_in, tokens_out = call_cost(model, getattr(response, "usage", None))
+        self.usd += usd
+        self.tokens_in += tokens_in
+        self.tokens_out += tokens_out
+        self.calls += 1
+
+    @property
+    def spent(self) -> bool:
+        return self.usd >= self.budget
+
+    def doc(self) -> dict[str, Any]:
+        return {"day": self.day, "usd": round(self.usd, 5), "budget_usd": self.budget, "input_tokens": self.tokens_in, "output_tokens": self.tokens_out, "calls": self.calls}
+
+
+def daily_budget() -> float:
+    raw = os.getenv("NEWS_STORY_DAILY_USD", "").strip()
+    try:
+        value = float(raw) if raw else DAILY_BUDGET_USD
+    except ValueError:
+        value = DAILY_BUDGET_USD
+    return max(0.0, value)
+
+
+def write_batch(client: Any, model: str, batch: list[dict[str, Any]], ledger: Ledger | None = None) -> dict[str, dict[str, Any]]:
     response = client.messages.create(
         model=model,
         max_tokens=8000,
@@ -348,6 +418,8 @@ def write_batch(client: Any, model: str, batch: list[dict[str, Any]]) -> dict[st
         messages=[{"role": "user", "content": build_prompt(batch)}],
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
     )
+    if ledger is not None:
+        ledger.add(model, response)
     if response.stop_reason == "refusal":
         return {}
     text = next((block.text for block in response.content if block.type == "text"), "")
@@ -415,7 +487,7 @@ def parse_verdicts(payload: Any, count: int) -> dict[int, tuple[bool, str]]:
     return out
 
 
-def verify_answers(client: Any, model: str, batch: list[dict[str, Any]], answers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+def verify_answers(client: Any, model: str, batch: list[dict[str, Any]], answers: dict[str, dict[str, Any]], ledger: Ledger | None = None) -> dict[str, dict[str, Any]]:
     """The answers a second, strict read finds fully supported by their cited sources; the rest are dropped."""
     rows = [(stock, answers[stock["ticker"]]) for stock in batch if stock["ticker"] in answers]
     if not rows:
@@ -427,6 +499,8 @@ def verify_answers(client: Any, model: str, batch: list[dict[str, Any]], answers
         messages=[{"role": "user", "content": build_verify_prompt(rows)}],
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": VERIFY_SCHEMA}},
     )
+    if ledger is not None:
+        ledger.add(model, response)
     if response.stop_reason == "refusal":
         return {}
     text = next((block.text for block in response.content if block.type == "text"), "")
@@ -532,30 +606,46 @@ def run(*, limit: int | None = None, dry_run: bool = False, model: str | None = 
             }
         )
 
+    meta = store.get(META_PATH) or {}
+    ledger = Ledger(meta.get("spend"), now.astimezone(ET).strftime("%Y-%m-%d"), daily_budget())
     client = anthropic.Anthropic()
-    written = dropped = failed = 0
+    written = dropped = failed = capped = 0
     samples: list[str] = []
     for start in range(0, len(todo), BATCH):
         batch = todo[start : start + BATCH]
+        if ledger.spent:
+            # The day's budget is used up: the rest wait for tomorrow (or keep their current line, which the page
+            # still drops once its stories age out or the move turns).
+            capped += len(todo) - start
+            print(f"[news_story] daily budget ${ledger.budget:.2f} reached (${ledger.usd:.4f}): {capped} stocks wait", flush=True)
+            break
         errors = (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.APIStatusError)
         try:
-            answers = verify_answers(client, model, batch, write_batch(client, model, batch))
+            answers = verify_answers(client, model, batch, write_batch(client, model, batch, ledger), ledger)
         except errors as error:
             print(f"[news_story] batch {start // BATCH + 1} failed: {type(error).__name__}", flush=True)
             failed += len(batch)
+            # The write call may have been paid for before the check call failed: counted all the same.
+            store.set(META_PATH, {"spend": ledger.doc()}, merge=True)
             continue
         # A line that failed a check or the second read gets one more try: the checks are strict and a second answer
         # usually passes. A failed retry call keeps the lines the first call already got.
         retry = [stock for stock in batch if stock["ticker"] not in answers]
-        if retry:
+        # With the day's budget gone, a stock that missed its first try is left as it was (not cleared with its hash
+        # kept), so it is asked again tomorrow even if its headlines stay the same.
+        waiting = {stock["ticker"] for stock in retry} if ledger.spent else set()
+        capped += len(waiting)
+        if retry and not ledger.spent:
             try:
-                answers.update(verify_answers(client, model, retry, write_batch(client, model, retry)))
+                answers.update(verify_answers(client, model, retry, write_batch(client, model, retry, ledger), ledger))
             except errors as error:
                 print(f"[news_story] batch {start // BATCH + 1} retry failed: {type(error).__name__}", flush=True)
         now_iso = iso_now()
         writes = []
         for stock in batch:
             answer = answers.get(stock["ticker"])
+            if stock["ticker"] in waiting:
+                continue
             if not answer:
                 dropped += 1
                 # Still nothing that passes: the stock's line is cleared (the page falls back to a headline), and the
@@ -601,6 +691,9 @@ def run(*, limit: int | None = None, dry_run: bool = False, model: str | None = 
         if writes and not dry_run:
             # Not merged: a rewrite replaces the whole doc, so no cite from an older line is left behind.
             store.set_many(writes, merge=False)
+        # Saved after every batch, so a run that dies halfway still counts what it spent; a dry run's calls cost the
+        # same, so they count too.
+        store.set(META_PATH, {"spend": ledger.doc()}, merge=True)
         lines = sum(1 for _, doc in writes if doc.get("line"))
         written += lines
         print(f"[news_story] batch {start // BATCH + 1}: {lines}/{len(batch)} written", flush=True)
@@ -609,14 +702,14 @@ def run(*, limit: int | None = None, dry_run: bool = False, model: str | None = 
         print(f"[news_story]   {sample}", flush=True)
     if not dry_run:
         if written == 0 and failed > 0:
-            store.set(META_PATH, {"skipped": f"every batch failed ({failed} stocks)", "skipped_at": iso_now()}, merge=True)
+            store.set(META_PATH, {"skipped": f"every batch failed ({failed} stocks)", "skipped_at": iso_now(), "spend": ledger.doc()}, merge=True)
         else:
             store.set(
                 META_PATH,
-                {"market": "US", "updated_at": iso_now(), "model": model, "method": METHOD, "written": written, "dropped": dropped, "failed": failed, "candidates": len(chosen), "skipped": None},
+                {"market": "US", "updated_at": iso_now(), "model": model, "method": METHOD, "written": written, "dropped": dropped, "failed": failed, "capped": capped, "candidates": len(chosen), "skipped": None, "spend": ledger.doc()},
                 merge=True,
             )
-    return {"stocks": len(stories), "candidates": len(chosen), "todo": len(todo), "written": written, "dropped": dropped, "failed": failed}
+    return {"stocks": len(stories), "candidates": len(chosen), "todo": len(todo), "written": written, "dropped": dropped, "failed": failed, "capped": capped, "spent_today_usd": round(ledger.usd, 4)}
 
 
 def main() -> None:
@@ -625,7 +718,7 @@ def main() -> None:
     parser.add_argument("--model", default=None)
     parser.add_argument("--tickers", default="", help="comma-separated: only these stocks (implies nothing about --force)")
     parser.add_argument("--force", action="store_true", help="rewrite even when the headlines did not change")
-    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="write no lines (the calls are paid for, so their spend still counts)")
     args = parser.parse_args()
     tickers = [t.strip() for t in args.tickers.split(",") if t.strip()] or None
     print(f"[news_story] {run(limit=args.limit, dry_run=args.dry_run, model=args.model, force=args.force, tickers=tickers)}", flush=True)

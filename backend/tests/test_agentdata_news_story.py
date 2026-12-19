@@ -30,12 +30,12 @@ def test_pick_tickers_keeps_covered_followed_and_big_movers():
     assert picked == ["C", "A", "E", "D"]
 
 
-def test_needs_write_only_on_change_and_at_most_hourly():
+def test_needs_write_only_on_change_and_at_most_every_refresh():
     digest = "x"
     assert ns.needs_write(None, digest, NOW)
     assert not ns.needs_write({"input_hash": "x", "written_at": (NOW - timedelta(hours=5)).isoformat()}, digest, NOW)
-    assert not ns.needs_write({"input_hash": "y", "written_at": (NOW - timedelta(minutes=20)).isoformat()}, digest, NOW)
-    assert ns.needs_write({"input_hash": "y", "written_at": (NOW - timedelta(minutes=70)).isoformat()}, digest, NOW)
+    assert not ns.needs_write({"input_hash": "y", "written_at": (NOW - timedelta(minutes=ns.REFRESH_MINUTES - 10)).isoformat()}, digest, NOW)
+    assert ns.needs_write({"input_hash": "y", "written_at": (NOW - timedelta(minutes=ns.REFRESH_MINUTES + 10)).isoformat()}, digest, NOW)
 
 
 def test_input_hash_ignores_order_and_moves_that_keep_direction_and_size():
@@ -187,3 +187,48 @@ def test_verify_answers_keeps_only_supported_lines():
     assert ns.verify_answers(_Client("not json"), "m", batch, answers) == {}
     assert ns.verify_answers(client, "m", batch, {}) == {}
 
+
+def test_repeats_move_drops_the_days_move_only():
+    assert ns.repeats_move("Darden is up 6% after raising guidance", 6.01)
+    assert ns.repeats_move("Darden jumped 5.8 % on the Uber Eats deal", 6.01)
+    assert not ns.repeats_move("Carnival raised its dividend 33%", 6.49)
+    assert not ns.repeats_move("Edison lifted its dividend 6%", 0.6)
+    assert not ns.repeats_move("Darden is up 6%", None)
+    assert not ns.repeats_move("Darden lifted its dividend 6%", 6.2)
+    assert ns.repeats_move("Darden shares rose 6 percent on the deal", 6.2)
+
+
+class _Usage:
+    def __init__(self, tokens_in, tokens_out, cache_read=0):
+        self.input_tokens = tokens_in
+        self.output_tokens = tokens_out
+        self.cache_read_input_tokens = cache_read
+        self.cache_creation_input_tokens = 0
+
+
+def test_call_cost_prices_haiku_and_costs_unknown_models_high():
+    usd, tokens_in, tokens_out = ns.call_cost("claude-haiku-5-5", _Usage(10_000, 2_000))
+    assert (tokens_in, tokens_out) == (10_000, 2_000)
+    assert abs(usd - (10_000 * 0.10 + 2_000 * 0.50) / 1e6) < 1e-12
+    assert ns.call_cost("some-new-model", _Usage(10_000, 2_000))[0] > usd * 30
+    assert ns.call_cost("claude-haiku-5-5", None) == (0.0, 0, 0)
+
+
+def test_ledger_carries_the_day_and_resets_on_a_new_one():
+    saved = {"day": "2026-12-19", "usd": 0.149, "input_tokens": 5, "output_tokens": 1, "calls": 3}
+    ledger = ns.Ledger(saved, "2026-12-19", 0.15)
+    assert not ledger.spent
+    ledger.add("claude-haiku-5-5", type("R", (), {"usage": _Usage(10_000, 2_000)})())
+    assert ledger.spent and ledger.calls == 4 and ledger.doc()["input_tokens"] == 10_005
+    fresh = ns.Ledger(saved, "2026-12-20", 0.15)
+    assert fresh.usd == 0 and fresh.calls == 0 and not fresh.spent
+    assert ns.Ledger(None, "2026-12-20", 0.15).usd == 0
+
+
+def test_daily_budget_reads_the_override(monkeypatch):
+    monkeypatch.delenv("NEWS_STORY_DAILY_USD", raising=False)
+    assert ns.daily_budget() == ns.DAILY_BUDGET_USD
+    monkeypatch.setenv("NEWS_STORY_DAILY_USD", "0.05")
+    assert ns.daily_budget() == 0.05
+    monkeypatch.setenv("NEWS_STORY_DAILY_USD", "lots")
+    assert ns.daily_budget() == ns.DAILY_BUDGET_USD

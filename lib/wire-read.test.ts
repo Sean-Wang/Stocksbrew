@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cardHeadline, countTones, fightsMove, leanOf, marketRead, newsThemes, readTheWire, rowTone, splitByTone, stockBuzz, storiesBetween, storiesNaming, toneWord, type NewsLabels } from "@/lib/wire-read";
+import { cardHeadline, countTones, fightsMove, hasCardHeadline, leanOf, marketRead, newsThemes, readTheWire, rowTone, splitByTone, stockBuzz, storiesBetween, storiesNaming, toneWord, type NewsLabels } from "@/lib/wire-read";
 import { labelFor } from "@/lib/wire-companies";
 import { parseWireFilters, type WireItem } from "@/lib/wire-shared";
 
@@ -307,7 +307,7 @@ describe("splitByTone", () => {
 });
 
 describe("headlines that fight the row's move", () => {
-  it("are told apart and only lead when nothing else can", () => {
+  it("are told apart, and a fighting one never leads", () => {
     expect(fightsMove("Palo Alto Networks stocks jump 7.41% to a record as Wells Fargo lifts target", 4.6)).toBe(true);
     expect(fightsMove("Intel Stocks Fall 4.31% as GF Securities Cuts Target", 0.48)).toBe(true);
     expect(fightsMove("Micron shares fall 6% as outlook falls short", -6.2)).toBe(false);
@@ -317,8 +317,24 @@ describe("headlines that fight the row's move", () => {
     const fight = { title: "Palo Alto Networks stocks jump 7.41% to a record" };
     const plain = { title: "Wells Fargo lifts its Palo Alto target to $540" };
     expect(cardHeadline([fight, plain], "Palo Alto Networks", 4.6)).toBe(plain);
-    expect(cardHeadline([fight], "Palo Alto Networks", 4.6)).toBe(fight);
+    expect(cardHeadline([fight], "Palo Alto Networks", 4.6)).toBeNull();
     expect(cardHeadline([fight, plain], "Palo Alto Networks")).toBe(fight);
+    const recap = { title: "Darden Restaurants Stock Is Up 6.0% after guidance raise" };
+    const event = { title: "Olive Garden partners with Uber Eats" };
+    expect(cardHeadline([recap, event], "Darden Restaurants", 6.01)).toBe(event);
+    expect(cardHeadline([recap], "Darden Restaurants", 6.01)).toBe(recap);
+    // A business figure is not the stock's move: it is neither dropped nor put last.
+    for (const [title, pct] of [
+      ["Nvidia data center revenue jumps 62% on AI demand", -3.1],
+      ["Costco December comparable sales rise 7.5%", 1.2],
+      ["Micron earnings: profit up 40% as memory prices climb", 2],
+      ["Darden raises outlook as same-store sales climb 3%", 6],
+    ] as const) {
+      expect(fightsMove(title, pct)).toBe(false);
+      expect(cardHeadline([{ title }, event], "", pct)).toEqual({ title });
+    }
+    expect(hasCardHeadline({ items: [fight], name: "Palo Alto Networks", pct: 4.6 })).toBe(false);
+    expect(hasCardHeadline({ items: [fight], name: "Palo Alto Networks" })).toBe(true);
   });
 });
 

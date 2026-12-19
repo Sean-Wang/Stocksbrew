@@ -262,10 +262,15 @@ describe("opinion headlines", () => {
       "Is Intel Stock Still Telling You The Same Thing?",
       "Prediction: $10,000 Invested in Apple Stock Today Will Be Worth This Much in 2031",
       "Should You Buy Micron Before 2027?",
+      "Apple and 4 More Stocks Get Analyst Attention",
+      "Darden Restaurants Stock Is Up 6.0% What's Changed After Guidance Raise",
+      "Darden (DRI) Q2 2027 Earnings Call Transcript",
+      "Darden Restaurants, Inc. Q2 2027 Earnings Call Summary",
+      "What Darden Restaurants (DRI) Said on Its Q2 Earnings Call",
     ]) {
       expect(isOpinionTitle(title)).toBe(true);
     }
-    for (const title of ["Micron Stock Sinks As Q1 Earnings Meet Cycle Peak Fears", "Intel Stocks Fall 4.31% as GF Securities Cuts Target", "Apple signs 3-year supply deal"]) {
+    for (const title of ["Micron Stock Sinks As Q1 Earnings Meet Cycle Peak Fears", "Intel Stocks Fall 4.31% as GF Securities Cuts Target", "Apple signs 3-year supply deal", "Darden stock rises on Uber Eats partnership"]) {
       expect(isOpinionTitle(title)).toBe(false);
     }
     const opinion = item({ tickers: ["AAPL"], title: "1 Major Red Flag for Apple Investors in 2027", publishedAt: "2026-12-19T03:00:00Z" });

@@ -205,11 +205,11 @@ export function isAwardTitle(title: string): boolean {
 /** A story about one company beats a roundup naming five; a publisher story beats a press release; an award note comes last. */
 /**
  * Headlines that are an opinion or a pitch rather than news: a question ("Is Intel stock still telling you the same
- * thing?"), a numbered list ("1 major red flag for Apple investors", "3 trending stocks"), a prediction or a "should
- * you buy". Kept and counted, but any real event about the stock is shown before them (owner, Dec 19).
+ * thing?"), a numbered list ("1 major red flag for Apple investors", "3 trending stocks"), a prediction, a "should
+ * you buy", a move recap ("Stock Is Up 6.0% What's Changed After Guidance Raise") or a call transcript. Kept and counted, but any real event about the stock is shown before them (owner, Dec 19).
  */
 const OPINION_TITLE =
-  /\?\s*$|^\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:major|big|huge|key|top|great|simple|surprising|unstoppable|magnificent|reasons?|ways?|things?|red|green|growth|dividend|ai|tech|trending|cheap|best)\s+)*(?:reasons?|ways?|things?|flags?|stocks?|signs?|risks?|lessons?|mistakes?|questions?|charts?|picks?)\b|^\s*(?:prediction|opinion|analysis|forecast)\s*:|\bshould you (?:buy|sell)\b|\b(?:is it|is now) (?:a good )?time to\b|\bif you(?:'d| had)? invested\b|\$[\d,]+ invested\b/i;
+  /\?\s*$|^\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:major|big|huge|key|top|great|simple|surprising|unstoppable|magnificent|reasons?|ways?|things?|red|green|growth|dividend|ai|tech|trending|cheap|best)\s+)*(?:reasons?|ways?|things?|flags?|stocks?|signs?|risks?|lessons?|mistakes?|questions?|charts?|picks?)\b|^\s*(?:prediction|opinion|analysis|forecast)\s*:|\bshould you (?:buy|sell)\b|\b(?:is it|is now) (?:a good )?time to\b|\bif you(?:'d| had)? invested\b|\$[\d,]+ invested\b|\band (?:\d+|one|two|three|four|five) (?:more|other) (?:stocks|companies|names)\b|^\s*(?:\d+|three|four|five|six|seven|eight|nine|ten) (?:trending |hot |top )?stocks\b|\bwhat['’]?s changed\b|\b(?:earnings |conference )?call (?:transcript|summary|highlights)\b|\bsaid on (?:its|the) .{0,20}call\b/i;
 
 export function isOpinionTitle(title: string): boolean {
   return OPINION_TITLE.test(title);

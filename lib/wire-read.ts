@@ -734,9 +734,12 @@ export function headlineClause(title: string): string | null {
   return null;
 }
 
-/** A stock move told in a headline: "jump 7.41%", "fell 4.31%", "down nearly 40%". */
+/**
+ * A stock move told in a headline, with the stock or its shares as the subject: "stocks jump 7.41%", "Shares Fall
+ * 4.31%", "stock is down nearly 40%". A business figure ("revenue jumps 62%", "sales climb 3%") is not a move.
+ */
 const TOLD_MOVE =
-  /\b(?:(jump(?:s|ed)?|ris(?:e|es|ing)|rose|soar(?:s|ed)?|surg(?:e|es|ed)|climb(?:s|ed)?|rall(?:y|ies|ied)|gain(?:s|ed)?|pop(?:s|ped)?|spik(?:e|es|ed)|up)|(fall(?:s|ing)?|fell|drop(?:s|ped)?|slid(?:e|es)?|sink(?:s)?|sank|tumbl(?:e|es|ed)|plung(?:e|es|ed)|slump(?:s|ed)?|declin(?:e|es|ed)|down|lose|loses|lost))\s+(?:by\s+|over\s+|nearly\s+|almost\s+|about\s+|more than\s+|as much as\s+)?(\d+(?:\.\d+)?)%/i;
+  /\b(?:stocks?|shares?)\s+(?:(?:is|are|was|were|has|have|had|just)\s+)*(?:(jump(?:s|ed)?|ris(?:e|es|ing)|rose|soar(?:s|ed)?|surg(?:e|es|ed)|climb(?:s|ed)?|rall(?:y|ies|ied)|gain(?:s|ed)?|pop(?:s|ped)?|spik(?:e|es|ed)|up)|(fall(?:s|ing)?|fell|drop(?:s|ped)?|slid(?:e|es)?|sink(?:s)?|sank|tumbl(?:e|es|ed)|plung(?:e|es|ed)|slump(?:s|ed)?|declin(?:e|es|ed)|down|lose|loses|lost))\s+(?:by\s+|over\s+|nearly\s+|almost\s+|about\s+|more than\s+|as much as\s+)?(\d+(?:\.\d+)?)%/i;
 
 /**
  * Whether a headline tells a move that fights the one the row shows: the other way, or more than a point off ("jump
@@ -755,12 +758,19 @@ export function fightsMove(title: string, pct: number | null | undefined): boole
 
 /**
  * The one headline a stock's news card shows, at most 15 words as the card prints it (owner rule 8): the newest whole
- * headline that fits, one whose told move fights the row's `pct` (`fightsMove`) only when nothing else does; else the shortest headline cut at a clause boundary (`headlineClause`, no ellipsis, the item
- * returned with that title); else null, and the card is not shown. The card itself opens the rest.
+ * headline that fits; else the shortest headline cut at a clause boundary (`headlineClause`, no ellipsis, the item
+ * returned with that title); else null, and the card shows no headline. One whose told move fights the row's `pct`
+ * (`fightsMove`) is never shown, and one that only restates the row's move ("Stock Is Up 6.0%") goes after any that
+ * says what happened. The card itself opens the rest.
  */
 export function cardHeadline<T extends { title: string }>(items: readonly T[], companyName = "", pct?: number | null): T | null {
-  // A headline whose move fights the row's goes last: two different moves on one row mislead (council, Dec 19).
-  const ranked = typeof pct === "number" ? [...items.filter((item) => !fightsMove(item.title, pct)), ...items.filter((item) => fightsMove(item.title, pct))] : items;
+  // Two different moves on one row mislead, and the same move twice says nothing (council, Dec 19).
+  if (typeof pct !== "number") return pickHeadline(items, companyName);
+  const kept = items.filter((item) => !fightsMove(item.title, pct));
+  return pickHeadline([...kept.filter((item) => !TOLD_MOVE.test(item.title)), ...kept.filter((item) => TOLD_MOVE.test(item.title))], companyName);
+}
+
+function pickHeadline<T extends { title: string }>(ranked: readonly T[], companyName: string): T | null {
   const titled = ranked.filter((item) => item.title.trim());
   if (titled.length === 0) return null;
   const words = (item: T) => headlineCase(item.title, companyName).split(/\s+/).filter(Boolean).length;
@@ -773,8 +783,8 @@ export function cardHeadline<T extends { title: string }>(items: readonly T[], c
   return null;
 }
 
-/** Whether a company's news card has a headline to show (`cardHeadline`), not just its ticker over an empty body. */
-export function hasCardHeadline(group: { items: readonly { title: string }[]; name?: string | null }): boolean {
-  const lead = cardHeadline(group.items, group.name ?? "");
+/** Whether a company's news card has a headline to show (`cardHeadline`, against the move it shows), not just its ticker over an empty body. */
+export function hasCardHeadline(group: { items: readonly { title: string }[]; name?: string | null; pct?: number | null }): boolean {
+  const lead = cardHeadline(group.items, group.name ?? "", group.pct);
   return Boolean(lead && headlineCase(lead.title, group.name ?? "").trim());
 }

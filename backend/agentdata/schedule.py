@@ -76,7 +76,7 @@ GROUPS: dict[str, list[tuple[str, list[str]]]] = {
         ("serving docs", ["node:scripts/run-serve-docs.ts", "--budget-minutes=8"]),
         # One plain line per stock saying what happened today, from its stored headlines (backend/agentdata/news_story.py).
         # After the serving docs, which the stock pages wait on; the News page reads these lines itself. Only stocks
-        # whose headlines changed, at most hourly each; skips itself without ANTHROPIC_API_KEY.
+        # whose headlines changed, at most every two hours each, within a daily spend cap; skips itself without ANTHROPIC_API_KEY.
         ("news story", ["backend.agentdata.news_story"]),
         ("markets", ["backend.agentdata.markets"]),
     ],

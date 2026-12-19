@@ -23,7 +23,7 @@ const TONE_COLLECTION = "tm_agent_news_tone";
 const TONE_META = { collection: "tm_agent_news_tone_meta", id: "US" };
 /** One plain line per stock about its day's news (backend/agentdata/news_story.py, lib/wire-story.ts). */
 const STORY_COLLECTION = "tm_agent_news_story";
-const STORY_FIELDS = ["ticker", "line", "cites", "written_at"];
+const STORY_FIELDS = ["ticker", "line", "cites", "pct", "written_at"];
 /** Lines written in the last day and a half; each is checked against the page's own window before it is shown. */
 const STORY_HOURS = 36;
 // Two days of headlines, so the read can compare today with the day before.
