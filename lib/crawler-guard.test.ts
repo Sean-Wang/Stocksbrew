@@ -6,7 +6,9 @@ import {
   CRAWL_RATE,
   crawlRate,
   FORGED_HINTS_RATE,
+  ANON_PAGE_RATE,
   NO_BROWSER_HEADERS_RATE,
+  SAME_ORIGIN_RATE,
   SIGNED_IN_RATE,
   VISITOR_KEYS_MAX,
   VISITOR_RATE,
@@ -16,6 +18,7 @@ import {
   isForgedReferer,
   isPageMethod,
   isRouterFetch,
+  looksLikeSession,
   takeCrawlToken,
   takeVisitorToken,
   visitorKey,
@@ -264,7 +267,7 @@ describe("visitor page rate (scrapers that pass for a browser)", () => {
     expect(store.size).toBe(0);
     // A ticker with a dot is a page.
     expect(visit("/stock/BRK.B", { key: "198.51.100.3" }, 0, store)).toBeNull();
-    expect(store.size).toBe(1);
+    expect([...store.keys()]).toEqual(["198.51.100.3", "signed-out-pages"]);
   });
 
   it("refuses page loads with a made-up Referer (an origin with no path) that no link started", () => {
@@ -377,6 +380,75 @@ describe("visitor page rate (scrapers that pass for a browser)", () => {
     const refill = Math.ceil(1000 / NO_BROWSER_HEADERS_RATE.perSecond);
     expect(visit("/news", { key: "198.51.100.55", ...bare }, refill, store)).toBeNull();
     expect(visit("/news", { key: "198.51.100.56", ...bare }, refill, store)?.status).toBe(429);
+  });
+
+  it("gives signed-out page loads another page of ours started one shared bucket, whatever the address", () => {
+    // Dec 18 14:05: a proxy fleet with full Chrome headers, a Referer of /screener and Sec-Fetch-Site: same-origin.
+    const store = new Map<string, { tokens: number; at: number }>();
+    const fleet = { referer: "https://www.stocksbrew.online/screener", secFetchSite: "same-origin" };
+    for (let i = 0; i < SAME_ORIGIN_RATE.burst; i++) {
+      expect(visit(`/stock/T${i}`, { key: `203.0.113.${i}`, ...fleet }, 0, store)).toBeNull();
+    }
+    expect(visit("/stock/IBM", { key: "198.51.100.60", ...fleet }, 0, store)?.status).toBe(429);
+    // A typed address or a link from elsewhere, a session, a router fetch or a load from this box: not in it.
+    expect(visit("/stock/IBM", { key: "198.51.100.61", secFetchSite: "none" }, 0, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: "198.51.100.62", referer: "https://www.google.com/", secFetchSite: "cross-site" }, 0, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: "198.51.100.63", ...fleet, signedIn: true }, 0, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: "198.51.100.64", ...fleet, routerRequest: true }, 0, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: null, ...fleet }, 0, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: "198.51.100.67", secFetchSite: " Same-Origin " }, 0, store)?.status).toBe(429);
+    const refill = Math.ceil(1000 / SAME_ORIGIN_RATE.perSecond);
+    expect(visit("/stock/IBM", { key: "198.51.100.65", ...fleet }, refill, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: "198.51.100.66", ...fleet }, refill, store)?.reason).toMatch(/busy/);
+  });
+
+  it("counts only addresses it has not seen, so one reader cannot empty it for everyone", () => {
+    const store = new Map<string, { tokens: number; at: number }>();
+    const tab = { referer: "https://www.stocksbrew.online/screener", secFetchSite: "same-origin" };
+    // One address opening a tab every 4 s (its own allowance) for ten minutes.
+    for (let i = 0; i < 150; i++) expect(visit(`/stock/T${i}`, { key: "198.51.100.80", ...tab }, i * 4_000, store)).toBeNull();
+    expect(store.get("same-origin")?.tokens).toBeGreaterThan(SAME_ORIGIN_RATE.burst - 4);
+    expect(visit("/stock/IBM", { key: "198.51.100.81", ...tab }, 600_000, store)).toBeNull();
+  });
+
+  it("never drops a shared bucket to make room for new addresses", () => {
+    const store = new Map<string, { tokens: number; at: number }>();
+    const fleet = { referer: "https://www.stocksbrew.online/screener", secFetchSite: "same-origin" };
+    for (let i = 0; i < SAME_ORIGIN_RATE.burst; i++) visit(`/stock/T${i}`, { key: `203.0.113.${i}` }, 0, store);
+    for (let i = 0; i < SAME_ORIGIN_RATE.burst; i++) visit(`/stock/T${i}`, { key: `203.0.114.${i}`, ...fleet }, 0, store);
+    for (let i = 0; i < VISITOR_KEYS_MAX; i++) visit("/stock/IBM", { key: `10.${i >> 8}.${i & 255}.1`, signedIn: true }, 0, store);
+    expect(store.has("same-origin")).toBe(true);
+    expect(store.has("signed-out-pages")).toBe(true);
+    expect(visit("/stock/IBM", { key: "198.51.100.82", ...fleet }, 0, store)?.status).toBe(429);
+  });
+
+  it("takes only a Firebase-shaped session cookie for a session", () => {
+    expect(looksLikeSession("eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln-_x")).toBe(true);
+    expect(looksLikeSession("x")).toBe(false);
+    expect(looksLikeSession("")).toBe(false);
+    expect(looksLikeSession(undefined)).toBe(false);
+    expect(looksLikeSession("eyJ.a.b.c")).toBe(false);
+  });
+
+  it("caps every signed-out page load on an instance together, past every other bucket", () => {
+    const store = new Map<string, { tokens: number; at: number }>();
+    for (let i = 0; i < ANON_PAGE_RATE.burst; i++) {
+      expect(visit(`/stock/T${i}`, { key: `203.0.${Math.floor(i / 200)}.${i % 200}` }, 0, store)).toBeNull();
+    }
+    const busy = visit("/stock/IBM", { key: "198.51.100.70" }, 0, store);
+    expect(busy?.status).toBe(429);
+    expect(busy?.reason).toMatch(/busy/);
+    // Signed in, the client router, a load from this box (deploy warm-up, a load test against Caddy): never in it.
+    expect(visit("/stock/IBM", { key: "198.51.100.71", signedIn: true }, 0, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: "198.51.100.72", routerRequest: true }, 0, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: null }, 0, store)).toBeNull();
+    // An address over its own allowance is refused for that and leaves the shared bucket alone.
+    const solo = new Map<string, { tokens: number; at: number }>();
+    for (let i = 0; i < VISITOR_RATE.burst + 10; i++) visit(`/stock/T${i}`, { key: "198.51.100.73" }, 0, solo);
+    expect(solo.get("signed-out-pages")?.tokens).toBe(ANON_PAGE_RATE.burst - VISITOR_RATE.burst);
+    const refill = Math.ceil(1000 / ANON_PAGE_RATE.perSecond);
+    expect(visit("/stock/IBM", { key: "198.51.100.74" }, refill, store)).toBeNull();
+    expect(visit("/stock/IBM", { key: "198.51.100.75" }, refill, store)?.status).toBe(429);
   });
 
   it("leaves self-declared crawlers to their own rules", () => {

@@ -14,7 +14,9 @@
  *   as is one from a forged browser (a User-Agent its own client hints contradict, or Lightpanda; isForgedBrowser).
  *   Page loads whose hints carry a GREASE brand Chromium would not send for that version share one bucket per instance
  *   (FORGED_HINTS_RATE), however many addresses they come from. So do those that say Chrome but send none of
- *   Chrome's own headers (NO_BROWSER_HEADERS_RATE).
+ *   Chrome's own headers (NO_BROWSER_HEADERS_RATE), and those the browser says another page of ours started
+ *   (SAME_ORIGIN_RATE). Past all that, every signed-out page load on an instance shares one last bucket
+ *   (ANON_PAGE_RATE), for the next fleet whose tell none of these knows.
  * Link previews (Slack, X, WhatsApp...) and fetches a person asked for (ChatGPT-User, Perplexity-User) are not
  * crawlers here: they are someone reading a page.
  */
@@ -187,8 +189,8 @@ export function takeCrawlToken(crawler: Crawler, now: number = Date.now(), store
  * ~27,000 uncached pages a day, up to 100 a minute each, walking every screener, news and calendar filter. A person
  * reading pages stays far under this; the client router's own requests (a tab, a sort, a prefetch) are not counted. */
 export const VISITOR_RATE = { perSecond: 0.25, burst: 30 } as const;
-/** Anyone with a session cookie: middleware cannot check the cookie, so a made-up one buys a bigger allowance, not
- * an unlimited one. */
+/** Anyone with a session cookie: middleware cannot verify the cookie, only its shape (looksLikeSession), so a made-up
+ * one buys a bigger allowance, not an unlimited one. */
 export const SIGNED_IN_RATE = { perSecond: 1, burst: 120 } as const;
 /** Page loads per second (and burst) per web instance shared by every signed-out visitor whose client hints carry the
  * wrong GREASE brand for their Chromium version (hasForgedGrease). A proxy fleet sends each page from a new address, so
@@ -203,6 +205,23 @@ const FORGED_HINTS_KEY = "forged-hints";
  * instances together serve at most ~720 an hour of these. */
 export const NO_BROWSER_HEADERS_RATE = { perSecond: 0.1, burst: 20 } as const;
 const NO_BROWSER_HEADERS_KEY = "no-browser-headers";
+/** The same for page loads the browser says another page of ours started (Sec-Fetch-Site: same-origin), counting only
+ * an address this instance has not seen before, so one busy address cannot hold it empty for everyone else. In the
+ * app a click is a client-router fetch, not a page load, so these are a link opened in a new tab, a hard navigation
+ * after a deploy, a sign-out, the few plain links and reloads (the earnings and moves breadcrumbs, the wire's search
+ * form, docs search, the screener's filter reload): 0-40 an hour across both instances. Dec 18 14:05: a proxy fleet (BR, ID, MY, PH addresses,
+ * full Chrome headers, a Referer of /screener marked same-origin) asked for ~2,300 stock pages in seven minutes, one
+ * or two from each address; every one was an uncached render, both instances ran out of heap four times between 14:05
+ * and 14:09 and pages failed or took ~18 s until 14:25. */
+export const SAME_ORIGIN_RATE = { perSecond: 0.1, burst: 30 } as const;
+const SAME_ORIGIN_KEY = "same-origin";
+/** Every signed-out page load on one instance, whatever it looks like: the backstop for a fleet with a tell none of
+ * the buckets above knows. Normal is ~6 page loads a minute across both instances (p99 45); the box held ~150 a
+ * minute of uncached pages (Dec 18 22:25, another fleet) with only slow-probe warnings and fell over at 600-800. */
+export const ANON_PAGE_RATE = { perSecond: 1, burst: 60 } as const;
+const ANON_PAGE_KEY = "signed-out-pages";
+/** The buckets every address shares: never dropped to make room, or a flood of new addresses would refill them. */
+const SHARED_KEYS: ReadonlySet<string> = new Set([FORGED_HINTS_KEY, NO_BROWSER_HEADERS_KEY, SAME_ORIGIN_KEY, ANON_PAGE_KEY]);
 /** Addresses remembered per instance; past this, idle (refilled) ones are dropped first, then the oldest. */
 export const VISITOR_KEYS_MAX = 5000;
 const visitorBuckets = new Map<string, Bucket>();
@@ -238,12 +257,14 @@ function forgetIdleVisitors(store: Map<string, Bucket>, now: number): void {
       VISITOR_RATE.burst / VISITOR_RATE.perSecond,
       FORGED_HINTS_RATE.burst / FORGED_HINTS_RATE.perSecond,
       NO_BROWSER_HEADERS_RATE.burst / NO_BROWSER_HEADERS_RATE.perSecond,
+      SAME_ORIGIN_RATE.burst / SAME_ORIGIN_RATE.perSecond,
+      ANON_PAGE_RATE.burst / ANON_PAGE_RATE.perSecond,
     ) * 1000;
   for (const [key, bucket] of store) if (now - bucket.at >= fullAfterMs) store.delete(key);
   // Still full of busy addresses: drop the least recently seen (takeVisitorToken moves each address to the end).
   for (const key of store.keys()) {
     if (store.size < VISITOR_KEYS_MAX * 0.9) break;
-    store.delete(key);
+    if (!SHARED_KEYS.has(key)) store.delete(key);
   }
 }
 
@@ -265,6 +286,16 @@ export function takeVisitorToken(
 }
 
 export type CrawlerVerdict = { status: 403 | 429; reason: string } | null;
+
+const TOO_FAST: CrawlerVerdict = { status: 429, reason: "Too many pages too fast; wait a few seconds and try again." };
+/** For a refusal from a bucket every address shares: whoever meets it is most likely not the one who emptied it. */
+const BUSY: CrawlerVerdict = { status: 429, reason: "The site is busy right now; try again in half a minute." };
+
+/** Firebase session cookies are JWTs (app/api/auth/session/route.ts). Anything else in tikrr_session is not a session,
+ * and must not buy the signed-in allowance or skip the shared buckets. */
+export function looksLikeSession(value: string | null | undefined): boolean {
+  return /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(value ?? "");
+}
 
 /** Public files the middleware also sees (images, fonts, the manifest): a page pulls several, so they are not page
  * loads. /stock/BRK.B is a page, so this goes by file type, not by any dot. */
@@ -330,7 +361,7 @@ export function crawlerVerdict(
     }
     if (!visitor.key) return null;
     if (!visitor.signedIn && hasForgedGrease(visitor.secChUa) && !takeVisitorToken(FORGED_HINTS_KEY, now, visitorStore, FORGED_HINTS_RATE)) {
-      return { status: 429, reason: "Too many pages too fast; wait a few seconds and try again." };
+      return BUSY;
     }
     if (
       !visitor.signedIn &&
@@ -338,12 +369,20 @@ export function crawlerVerdict(
       lacksBrowserHeaders(input.userAgent, visitor.secFetchSite, visitor.secChUa) &&
       !takeVisitorToken(NO_BROWSER_HEADERS_KEY, now, visitorStore, NO_BROWSER_HEADERS_RATE)
     ) {
-      return { status: 429, reason: "Too many pages too fast; wait a few seconds and try again." };
+      return BUSY;
     }
-    const allowed = visitor.signedIn
-      ? takeVisitorToken(`session ${visitor.key}`, now, visitorStore, SIGNED_IN_RATE)
-      : takeVisitorToken(visitor.key, now, visitorStore);
-    return allowed ? null : { status: 429, reason: "Too many pages too fast; wait a few seconds and try again." };
+    if (visitor.signedIn) return takeVisitorToken(`session ${visitor.key}`, now, visitorStore, SIGNED_IN_RATE) ? null : TOO_FAST;
+    const newcomer = !visitorStore.has(visitor.key);
+    if (!takeVisitorToken(visitor.key, now, visitorStore)) return TOO_FAST;
+    if (
+      newcomer &&
+      visitor.secFetchSite?.trim().toLowerCase() === "same-origin" &&
+      !takeVisitorToken(SAME_ORIGIN_KEY, now, visitorStore, SAME_ORIGIN_RATE)
+    ) {
+      return BUSY;
+    }
+    if (!takeVisitorToken(ANON_PAGE_KEY, now, visitorStore, ANON_PAGE_RATE)) return BUSY;
+    return null;
   }
   if (crawler.kind === "blocked") return { status: 403, reason: "This crawler is not allowed here (see /robots.txt)." };
   if (isFilterView(input.pathname, input.searchParams)) {

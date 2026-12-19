@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendVaryAccept, hasMarkdownVersion, preferredType } from "@/lib/accept";
-import { crawlerVerdict, isPageMethod, isRouterFetch, visitorKey } from "@/lib/crawler-guard";
+import { crawlerVerdict, isPageMethod, isRouterFetch, looksLikeSession, visitorKey } from "@/lib/crawler-guard";
 import { anonViewPath, isAnonViewPath, publicPathname } from "@/lib/anon-view";
 import { EDGE_CACHE_HEADER, edgeCacheHeaderFor, isRouterRequest } from "@/lib/edge-cache-policy";
 import { parsePairSlug } from "@/lib/seo/pair-slug";
@@ -88,7 +88,7 @@ export function middleware(request: NextRequest) {
       request.method === "GET" || request.method === "HEAD"
         ? {
             key: visitorKey(request.headers.get("cf-connecting-ip")),
-            signedIn: request.cookies.has(SESSION_COOKIE_NAME),
+            signedIn: looksLikeSession(request.cookies.get(SESSION_COOKIE_NAME)?.value),
             routerRequest: isRouterFetch(request.headers),
             referer: request.headers.get("referer"),
             secFetchSite: request.headers.get("sec-fetch-site"),

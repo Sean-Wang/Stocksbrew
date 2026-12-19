@@ -214,6 +214,47 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-19 07:00 UTC: daily health check
+- Ops health: 288 runs from 07:00 Dec 18 to 07:00 Dec 19, 264 ok, 11 warn, 13 red; one red alert mailed (14:15, "Server
+  errors, Response time") and two back-to-green (07:30, 14:30). Reds: 07:05-07:25, the tail of yesterday's Nasdaq stall
+  (fixed then); 14:05-14:25, the outage below; 21:30, home 12.8 s and stock 13.8 s for one probe while the post-close jobs
+  ran (same as Dec 16); 02:15, memory pressure 27.9% for a minute, which ops-health pinned on trace-localdb (Trace, not
+  ours). Warns: single slow stock/home probes and p95 2.5-5 s at 23:20-23:35 (a VN/US/BD proxy fleet on /insiders,
+  /calendar/earnings and /compare, ~150 page loads a minute).
+- The outage: Dec 18 14:05-14:12 a residential proxy fleet (BR, ID, MY, PH, VN addresses; full Chrome headers with
+  client hints; Sec-Fetch-Site: same-origin and a made-up Referer of /screener) asked for ~2,300 stock pages across ~540
+  tickers, 600-800 a minute, one or two from each address, so no per-address bucket filled and none of the other tells
+  matched. Every page was an uncached render, LocalDB serve reads timed out (985 in the hour), the pages fell back to the
+  heavier old reads, and both instances hit the V8 heap limit (3001 at 14:05 and 14:07, 3000 at 14:06 and 14:08). 268
+  5xx and ~2,400 requests over 5 s; clean again by 14:25.
+- Fixed: two more shared buckets per instance in lib/crawler-guard.ts. Signed-out page loads marked same-origin from an
+  address the instance has not seen share 0.1/s (burst 30): in the app a click is a client-router fetch, so these are
+  new tabs and the odd hard navigation, 0-40 an hour normally. And every signed-out page load that passed its address
+  bucket shares 1/s (burst 60), a backstop for the next fleet with a tell we don't know yet (normal is ~6 a minute
+  across both instances, p99 45). Only a JWT-shaped tikrr_session cookie counts as signed in now, so a made-up cookie
+  no longer skips all of this. Replayed the last 18 hours of the Caddy log through the old and new guard: the new one
+  refuses 2,437 of the flood's 2,696 page loads and nothing the old one let through outside it. AGENTS.md says so too
+  (a load test through Cloudflare now gets 429 within seconds).
+- Web: both instances up since the 14:08-14:09 crash restarts (2 restarts each, all four from the outage), no OOM since,
+  788 / 949 MB. Box: memory pressure 0.00 now (avg300 0.13 at 07:00), 3.8 GB available, swap 1.4 GB, root 66%, sdb 62%,
+  up 114 days, nothing over 0.85 GB. Failed units: only dnsmasq (not ours). needrestart interpscan still 0. All tikrr
+  timers ran; backup Dec 18 08:39 ok. The first scheduled "left-behind prices" run (22:30) priced 133 of 153; the 20 left
+  are the known delisted/stale tickers plus a few warrants.
+- Traffic: 51.1k requests, 2,529 slow (4.95%, 2,435 of them in the 14:00 hour; ~90 the rest of the day), 270 x 5xx
+  (268 in the outage), 1,900 x 403, 1,121 x 429. Biggest crawlers: meta (~17.8k), KeenableBot 3.6k, SERankingBacklinksBot
+  1.2k (refused), PerplexityBot 1.2k. App errors outside the outage: the usual time-boxes, 4 memo sentences dropped.
+  LocalDB: no warnings.
+- Quality pass (one subagent): no bug; taken from it: one address could hold the same-origin bucket empty (now only
+  unseen addresses count), evicting busy addresses could refill a shared bucket (shared keys are never dropped now),
+  the made-up-cookie bypass, the busy wording for every shared bucket, and the tighter backstop. Tests: crawler-guard
+  34 passed (4 new); typecheck and lint clean. Nothing visual changed (a 429 is plain text), so no screenshots.
+- Seen, left: when LocalDB serve reads time out the stock page falls back to the heavier old reads, which feeds an
+  overload instead of shedding it; worth a look if a flood ever gets past the guard again. The 21:30 post-close slow
+  probe repeats most weekdays.
+- Open for the owner: same as yesterday: the 15 delisted/stale tickers (BK, EA, ...), restart tikrr-localdb to take the
+  Dec 13 and Dec 16 read fixes live (it has run 9 days; yesterday's serve-read timeouts are what they are for), Reddit,
+  the xrdp flood, the Dodo webhook, reboot for the kernel.
+
 ### 2026-12-18 07:00 UTC: daily health check
 - Ops health: 295 runs, 127 ok, 28 warn, 140 red; 5 red alerts mailed (20:15, 20:35, 22:15, 00:15, 06:15) and one
   back-to-green at 20:20. Nearly all reds are one cause (below): "Filings and insiders" (its oldest part, the calendar meta,
