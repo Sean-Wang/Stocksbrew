@@ -74,6 +74,10 @@ GROUPS: dict[str, list[tuple[str, list[str]]]] = {
         # The stock page's serving docs (docs/serving-docs.md): the headline parts the two steps above stamped stale,
         # plus any part past its age limit. Only the stale parts are rebuilt; writes only tm_serve_stock.
         ("serving docs", ["node:scripts/run-serve-docs.ts", "--budget-minutes=8"]),
+        # One plain line per stock saying what happened today, from its stored headlines (backend/agentdata/news_story.py).
+        # After the serving docs, which the stock pages wait on; the News page reads these lines itself. Only stocks
+        # whose headlines changed, at most hourly each; skips itself without ANTHROPIC_API_KEY.
+        ("news story", ["backend.agentdata.news_story"]),
         ("markets", ["backend.agentdata.markets"]),
     ],
     "hourly": [
@@ -200,6 +204,8 @@ STEP_TIMEOUT_SECONDS: dict[tuple[str, str], int] = {
     # [full build of 779 stocks from a laptop through the tunnel, Nov 13: 3.6 min; a stale-only run, seconds]. Each
     # run stops starting stocks at its --budget-minutes; these limits leave room for the ones in flight.
     ("frequent", "serving docs"): 10 * 60,
+    # [new, Dec 19: a full first pass of ~180 stocks is ~18 calls of ~20 s; later runs only redo changed stocks]
+    ("frequent", "news story"): 8 * 60,
     ("hourly", "serving docs"): 15 * 60,
     ("after_close", "serving docs"): 25 * 60,
     # [~50 funds, two or three Yahoo requests each, ~1 min]

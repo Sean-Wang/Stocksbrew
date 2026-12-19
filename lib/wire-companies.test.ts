@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { better, groupByCompany, isAwardTitle, isBaitTitle, isForeignLanguage, marketHeadlines, namesPastYear, plainStory, titleKey, withoutShown } from "@/lib/wire-companies";
+import { better, groupByCompany, isAwardTitle, isBaitTitle, isForeignLanguage, isOpinionTitle, marketHeadlines, namesPastYear, plainExcerpt, plainStory, titleKey, withoutShown } from "@/lib/wire-companies";
 import type { WireItem } from "@/lib/wire-shared";
 
 const NOW = Date.parse("2026-11-10T12:00:00Z");
@@ -236,7 +236,7 @@ describe("award notes", () => {
 
 describe("withoutShown", () => {
   const base = { name: null, pct: null, count: 3, latestAt: "", mine: false, tones: { positive: 0, negative: 0, neutral: 0 } };
-  it("takes out the stories already shown above, by id and by title, and drops a card left empty", () => {
+  it("takes out the stories already shown above, by id and by title, drops a card left empty, and leaves followed stocks whole", () => {
     const top = item({ title: "Nvidia faces governance risks", tickers: ["NVDA"] });
     const next = item({ title: "Nvidia fallout in Taiwan", tickers: ["NVDA"] });
     const copy = item({ title: "Nvidia faces governance risks - Reuters", tickers: ["NVDA"] });
@@ -249,7 +249,35 @@ describe("withoutShown", () => {
     const out = withoutShown(groups, [top, lone]);
     expect(out.map((group) => group.ticker)).toEqual(["NVDA", "MINE"]);
     expect(out[0]!.items.map((story) => story.title)).toEqual(["Nvidia fallout in Taiwan"]);
-    expect(out[1]!.items).toEqual([]);
+    expect(out[1]!.items).toEqual([lone]);
     expect(withoutShown(groups, [])).toBe(groups);
   });
 });
+
+describe("opinion headlines", () => {
+  it("are told apart from news and shown after any real event", () => {
+    for (const title of [
+      "1 Major Red Flag for Apple Investors in 2027",
+      "3 Trending Stocks Analysts Are Watching Today, December 18",
+      "Is Intel Stock Still Telling You The Same Thing?",
+      "Prediction: $10,000 Invested in Apple Stock Today Will Be Worth This Much in 2031",
+      "Should You Buy Micron Before 2027?",
+    ]) {
+      expect(isOpinionTitle(title)).toBe(true);
+    }
+    for (const title of ["Micron Stock Sinks As Q1 Earnings Meet Cycle Peak Fears", "Intel Stocks Fall 4.31% as GF Securities Cuts Target", "Apple signs 3-year supply deal"]) {
+      expect(isOpinionTitle(title)).toBe(false);
+    }
+    const opinion = item({ tickers: ["AAPL"], title: "1 Major Red Flag for Apple Investors in 2027", publishedAt: "2026-12-19T03:00:00Z" });
+    const news = item({ tickers: ["AAPL"], title: "Apple rises on Micron memory chip supply agreement", publishedAt: "2026-12-18T22:00:00Z" });
+    expect([opinion, news].sort(better)[0]).toBe(news);
+  });
+
+  it("never tell a story by a first sentence that names nobody", () => {
+    expect(plainExcerpt({ excerpt: "It's outperforming the market this year, as usual. More text follows here.", excerptOrigin: "publisher" })).toBe("");
+    expect(plainExcerpt({ excerpt: "Apple is outperforming the market this year, as it usually does. More follows.", excerptOrigin: "publisher" })).toBe(
+      "Apple is outperforming the market this year, as it usually does.",
+    );
+  });
+});
+

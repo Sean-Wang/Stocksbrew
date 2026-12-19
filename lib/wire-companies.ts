@@ -26,6 +26,8 @@ export type CompanyGroup = {
   mine: boolean;
   /** How its labelled stories lean; all zero when none are labelled yet. */
   tones: ToneCounts;
+  /** One plain line about its day's news (lib/wire-story.ts), shown in place of a picked headline; set by the page. */
+  line?: string | null;
 };
 
 /** Headlines kept per company: enough that a card still has its next stories once the ones shown above are taken out. */
@@ -128,6 +130,8 @@ export function plainExcerpt(item: Pick<WireItem, "excerpt" | "excerptOrigin">):
   if (sentence.split(/\s+/).length < 8) return "";
   // "Why investing for the long run could reap huge rewards." is a teaser, not what happened.
   if (/^(?:why|how|what|who|when|which)\b/i.test(sentence)) return "";
+  // "It's outperforming the market this year, as usual." names nobody: out of its article it says nothing (owner, Dec 19).
+  if (/^(?:it|it['’]s|its|they|they['’]re|their|this|these|that|those|he|she|we|you|here)\b/i.test(sentence)) return "";
   if (isBaitTitle(sentence) || BOILERPLATE.test(sentence)) return "";
   return sentence;
 }
@@ -199,8 +203,25 @@ export function isAwardTitle(title: string): boolean {
 }
 
 /** A story about one company beats a roundup naming five; a publisher story beats a press release; an award note comes last. */
+/**
+ * Headlines that are an opinion or a pitch rather than news: a question ("Is Intel stock still telling you the same
+ * thing?"), a numbered list ("1 major red flag for Apple investors", "3 trending stocks"), a prediction or a "should
+ * you buy". Kept and counted, but any real event about the stock is shown before them (owner, Dec 19).
+ */
+const OPINION_TITLE =
+  /\?\s*$|^\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:major|big|huge|key|top|great|simple|surprising|unstoppable|magnificent|reasons?|ways?|things?|red|green|growth|dividend|ai|tech|trending|cheap|best)\s+)*(?:reasons?|ways?|things?|flags?|stocks?|signs?|risks?|lessons?|mistakes?|questions?|charts?|picks?)\b|^\s*(?:prediction|opinion|analysis|forecast)\s*:|\bshould you (?:buy|sell)\b|\b(?:is it|is now) (?:a good )?time to\b|\bif you(?:'d| had)? invested\b|\$[\d,]+ invested\b/i;
+
+export function isOpinionTitle(title: string): boolean {
+  return OPINION_TITLE.test(title);
+}
+
 export function storyRelevance(item: WireItem): number {
-  return storyWeight(item) - 0.2 * Math.max(0, item.tickers.length - 1) - (isAwardTitle(item.title) ? 0.8 : 0);
+  return (
+    storyWeight(item) -
+    0.2 * Math.max(0, item.tickers.length - 1) -
+    (isAwardTitle(item.title) ? 0.8 : 0) -
+    (isOpinionTitle(item.title) ? 0.6 : 0)
+  );
 }
 
 /** Sort order for headlines: the most relevant first, then the newest. */
@@ -297,7 +318,9 @@ export function groupByCompany(
  * The company cards without the stories the page already shows above them (the ranked list's top story for each stock,
  * which the read's cards quote too), so the feed carries the next stories rather than the same headlines again
  * (judges, ship 50). Matched by id and by title, since the same story can arrive from two feeds. A card left with no
- * story goes, unless the viewer follows it (its card still shows its move).
+ * story goes. A stock the viewer follows keeps every story: its card is their own view of the stock, and taking its
+ * top story out left a side story in its place (owner, Dec 19: Micron down 6% on earnings showed "why Goldman upgraded
+ * Micron").
  */
 export function withoutShown(groups: CompanyGroup[], shown: ReadonlyArray<Pick<WireItem, "id" | "title">>): CompanyGroup[] {
   if (shown.length === 0) return groups;
@@ -305,8 +328,12 @@ export function withoutShown(groups: CompanyGroup[], shown: ReadonlyArray<Pick<W
   const keys = new Set(shown.map((item) => titleKey(item.title)).filter(Boolean));
   const out: CompanyGroup[] = [];
   for (const group of groups) {
+    if (group.mine) {
+      out.push(group);
+      continue;
+    }
     const items = group.items.filter((item) => !ids.has(item.id) && !keys.has(titleKey(item.title)));
-    if (items.length === 0 && group.items.length > 0 && !group.mine) continue;
+    if (items.length === 0 && group.items.length > 0) continue;
     out.push(items.length === group.items.length ? group : { ...group, items });
   }
   return out;

@@ -272,8 +272,9 @@ describe("rowTone", () => {
     // Toned stories that are a sliver of the coverage are too few to call it mixed.
     expect(rowTone({ positive: 2, negative: 2, neutral: 1 }, 30).text).toBe("No clear lean");
     // Only a stock with fewer stories than a tone needs is "too few stories".
-    expect(rowTone({ positive: 1, negative: 0, neutral: 0 }, 2)).toEqual({ text: "Too few to say", side: "unsaid" });
-    expect(rowTone({ positive: 0, negative: 0, neutral: 0 }, 0).text).toBe("Too few to say");
+    expect(rowTone({ positive: 1, negative: 0, neutral: 0 }, 2)).toEqual({ text: "2 stories", side: "unsaid" });
+    expect(rowTone({ positive: 0, negative: 0, neutral: 0 }, 0).text).toBe("0 stories");
+    expect(rowTone({ positive: 1, negative: 0, neutral: 0 }, 1).text).toBe("1 story");
     // Every story read neutral says so (a muted word, not "too few").
     expect(rowTone({ positive: 0, negative: 0, neutral: 2 }, 2)).toEqual({ text: "Neutral", side: "neutral" });
   });

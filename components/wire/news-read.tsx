@@ -41,8 +41,10 @@ export function HeadlineLine({ item, companyName = "", className = "" }: { item:
   );
 }
 
-/** The top story about a stock, as one line in sentence case, without a trailing full stop. */
-export function buzzHighlight(row: Pick<StockBuzz, "lead" | "name">): string {
+/** What a stock's news says today: its written line, else its top story as one line in sentence case, without a trailing full stop. */
+export function buzzHighlight(row: Pick<StockBuzz, "lead" | "name" | "line">): string {
+  // The written line about the day (lib/wire-story.ts) when there is one; else the top story's headline.
+  if (row.line) return row.line;
   return row.lead ? headlineWords(row.lead.title, row.name ?? "").replace(/[.!]+$/, "") : "";
 }
 
@@ -104,7 +106,7 @@ export function TalkedAbout({ rows, filters, className = "" }: { rows: StockBuzz
             tone={toned ? <RowTone counts={row.tones} stories={row.count} /> : null}
             quote={{ price: row.price, pct: row.pct, day: priceDay ? null : row.priceDay }}
           >
-            {/* The top story, whole and in sentence case, so the row says what the talk is about. */}
+            {/* What happened, so the row says what the talk is about: the written line, else the top story whole. */}
             {highlight ? <span className="block text-pretty text-[15px] leading-[21px] text-oa-fg">{highlight}</span> : null}
           </StockNews>
         </Link>

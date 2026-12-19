@@ -5,10 +5,10 @@
  * 1. `cleanHeadline` takes off what says nothing about the story: a desk's roundup prefix ("Wall Street Wrap:",
  *    "Stock Market Today, Nov. 12:", "Market Chatter:"), a site's name on the end ("- Investing.com", "| Benzinga") and
  *    a ticker in brackets after a name ("Broadcom (AVGO)", "(NASDAQ:NVDA)").
- * 2. `cutHeadline` keeps the first clause when the whole is still too long: at a sentence end, a semicolon, a dash, a
- *    colon or a comma, and last at a link word after a figure ("AMD jumps 5.9% on …") or before a reason ("… falling
- *    today despite …"). Only a cut that leaves a whole clause of at least three words counts: never one that ends on
- *    a small word ("…the stock and"), never a comma after an opening clause ("Despite strong sales, …").
+ * 2. `cutHeadline` keeps the first clause when the whole is still too long: at a sentence end, a semicolon, a dash or
+ *    a comma. Only a cut that leaves a whole clause of at least three words counts: never one that ends on a small
+ *    word ("…the stock and"), never a comma after an opening clause ("Despite strong sales, …"), never one that drops
+ *    a reason or a turn ("… as GF Securities cuts its target", "…, but this analyst says"): those stay whole.
  * 3. Past that, a stored short title (when a feed has one) stands in; with none the headline stays whole, and the
  *    miss is logged once on the server so the rule can learn the shape.
  *
@@ -111,11 +111,11 @@ const ATTRIBUTION = /\b(?:says?|said|according to|told|tells|warns?|warned|claim
 const ABBREVIATION = /(?:^|\s)(?:[A-Za-z]|\S*[A-Za-z]\.[A-Za-z]+|inc|corp|co|ltd|plc|jr|sr|dr|mr|mrs|ms|st|vs|no|approx|est|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)$/i;
 /** A comma that carries on a list ("Nvidia, AMD and Intel…", "chips, memory and servers"), not a clause. */
 const LIST_TAIL = /^(?:(?:and|or|but|nor)\b|(?:[\w’'.&$%-]+\s+)?[\w’'.&$%-]+(?:,|\s+(?:and|or|&)\s))/i;
-/** "As much as", "as well as", "such as": "as" that does not open a reason. */
-const NOT_A_REASON = /^(?:much|many|well|long|soon|high|low|far|good|part|large|big|little|few|expected|usual|planned|likely|early|late|recently|hours|the bell|the close|the open|market close)\b/i;
-/** "As" that names a role, not a reason: "…names Brian Niccol as its new chief executive", "…step down as Apple CEO". */
-const ROLE_HEAD = /\b(?:names?|named|appoints?|appointed|hires?|hired|taps?|tapped|elects?|elected|down|serves?|served|joins?|joined|returns?|returned|stays?|stayed|remains?|remained|rated|seen|known|such|step|steps|steps in|takes over)$/i;
-const ROLE_TAIL = /^(?:(?:[Ii]ts|[Tt]he|[Aa]n?|[Nn]ew|[Nn]ext|[Ii]nterim|[Aa]cting|[Ff]ormer|[Pp]ermanent)\s+)*(?:[A-Z][\w’'.&-]*\s+){0,2}(?:CEO|CFO|COO|CTO|[Cc]hief|[Cc]hair\w*|[Pp]resident|[Hh]ead|[Dd]irector|[Ll]eader|[Bb]oss|[Pp]artner|[Aa]dvis[eo]r)\b/;
+/**
+ * A tail that turns the head around: cutting it flips the story ("Oracle stock is down nearly 40% in 2026, but this
+ * analyst says it is a top buy" is not "Oracle stock is down nearly 40%").
+ */
+const TURN = /^(?:but|yet|though|although|even so|still|however|while|whereas|and yet|so|which|because|thanks to|after|as|on)\b/i;
 const attributed = (_head: string, tail: string) => ATTRIBUTION.test(tail);
 
 /**
@@ -138,28 +138,12 @@ const CUTS: Cut[] = [
   {
     at: /,\s+/g,
     keep: (head) => head,
-    guard: (head, tail) => !LEAD_IN.test(head) && !attributed(head, tail) && !head.includes(",") && !LIST_TAIL.test(tail) && !/^[A-Z]/.test(tail),
-  },
-  // A link word after a figure: "AMD jumps 5.9% on Bank of America…" → "AMD jumps 5.9%".
-  {
-    at: /(?<=\d%|\d bps|\$\d[\d,.]*[kmbt]?)\s+(?:on|after|as|amid|following|despite|while)\s+/gi,
-    keep: (head) => head,
-    guard: (head, tail) => !attributed(head, tail) && !NOT_A_REASON.test(tail),
-  },
-  // A reason after the news: "…takes another hit as fresh probe weighs…", "…falling today despite higher revenue?".
-  {
-    at: /\s+(?:as|amid|despite|following|after|while)\s+/g,
-    keep: (head) => head,
-    // Not the second "as" of "as much as" (the head would end on "as much"), and not "as" before a role.
     guard: (head, tail) =>
-      headlineWordCount(head) >= 4 &&
-      !LEAD_IN.test(head) &&
-      !attributed(head, tail) &&
-      !NOT_A_REASON.test(tail) &&
-      !/\b(?:as|so)\s+\S+$/i.test(head) &&
-      !ROLE_HEAD.test(head) &&
-      !ROLE_TAIL.test(tail),
+      !LEAD_IN.test(head) && !attributed(head, tail) && !head.includes(",") && !LIST_TAIL.test(tail) && !/^[A-Z]/.test(tail) && !TURN.test(tail),
   },
+  // No cut before a reason ("AMD jumps 5.9% on Bank of America…", "…takes another hit as fresh probe weighs…"): the
+  // reason is what the reader came for, and "Intel stocks fall 4.31%" without "as GF Securities cuts its target" said
+  // nothing (owner, Dec 19). Such a headline stays whole.
 ];
 
 /** Whether a clause can stand as a headline: enough words, and not ending on a small word or inside open quotes. */

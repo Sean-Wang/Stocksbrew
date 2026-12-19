@@ -111,8 +111,8 @@ export function toneWord(counts: ToneCounts, stories: number = totalOf(counts)):
 /**
  * A ranked row's tone, always said once the list has a tone column (owner rule 3, judges on ship 53: a blank cell read
  * as missing data). The supported tone when there is one (`toneWord`); "Mixed" when most stories have a tone and both
- * sides have at least two with neither leading; "Neutral" when every story read is neutral; "Too few to say" when the
- * stock has fewer stories than a tone needs; and "No clear lean" otherwise (enough stories, but not enough of them lean one way to call it). Never a
+ * sides have at least two with neither leading; "Neutral" when every story read is neutral; the story count ("2 stories") when
+ * the stock has fewer stories than a tone needs; and "No clear lean" otherwise (enough stories, but not enough of them lean one way to call it). Never a
  * made-up lean.
  */
 export function rowTone(counts: ToneCounts, stories: number = totalOf(counts)): { text: string; side: "positive" | "negative" | "neutral" | "unsaid" } {
@@ -123,7 +123,8 @@ export function rowTone(counts: ToneCounts, stories: number = totalOf(counts)): 
   if (labelled >= MIN_TONED && labelled * 2 >= base && counts.positive >= 2 && counts.negative >= 2) return { text: "Mixed", side: "unsaid" };
   // Every story read is neutral: say so, quietly, rather than that there is too little to say.
   if (labelled > 0 && counts.positive === 0 && counts.negative === 0) return { text: "Neutral", side: "neutral" };
-  if (base < MIN_TONED) return { text: "Too few to say", side: "unsaid" };
+  // Too few stories to call a lean: say how many there are, which is plain fact, rather than "Too few to say".
+  if (base < MIN_TONED) return { text: base === 1 ? "1 story" : `${base} stories`, side: "unsaid" };
   return { text: "No clear lean", side: "unsaid" };
 }
 
@@ -237,6 +238,8 @@ export type StockBuzz = {
   tones: ToneCounts;
   /** The one headline to read first: one that says what happened (`plainStory`), null when every story is bait. */
   lead: WireItem | null;
+  /** One plain line about its day's news (lib/wire-story.ts), shown in place of `lead`; set by the page. */
+  line?: string | null;
   /** Recency-weighted coverage; the ranking key. */
   score: number;
   latestAt: string;
@@ -699,6 +702,9 @@ const HEADLINE_WORDS = 15;
 /** The fewest words a headline cut at a clause boundary may keep and still say something on its own. */
 const MIN_CLAUSE_WORDS = 4;
 
+/** A tail that carries the reason or turns the story around, never cut off a card's headline. */
+const TURN_TAIL = /^(?:but|yet|though|although|even so|still|however|while|whereas|so|because|thanks to|after|as|on|despite|amid)\b/i;
+
 /**
  * A long headline cut back to its first whole clause of at most `HEADLINE_WORDS` words: at a colon, semicolon, dash,
  * question mark or full stop, else a comma. The longest such clause wins; no ellipsis. Null when no clause boundary
@@ -717,6 +723,9 @@ export function headlineClause(title: string): string | null {
       // Keep a question or exclamation mark with its clause; leave a colon, dash, comma or semicolon behind.
       const end = /^[?!]/.test(match[0]) ? index + 1 : index;
       const clause = text.slice(0, end).trim().replace(/[,;:]$/, "");
+      // Never a cut that drops a reason or a turn: "Oracle stock is down nearly 40% in 2026, but this analyst says it
+      // is a top buy" is not "Oracle stock is down nearly 40% in 2026" (owner, Dec 19).
+      if (TURN_TAIL.test(text.slice(index + match[0].length))) continue;
       const words = count(clause);
       if (words >= MIN_CLAUSE_WORDS && words <= HEADLINE_WORDS) best = clause;
     }

@@ -21,8 +21,9 @@ import { WIRE_PAGE_SIZE, wireHref, type WireFilters } from "@/lib/wire-shared";
 
 /** `day`: the quote's day, unless the group heading already says it. */
 function CompanyCard({ group, day, filters }: { group: CompanyGroup; day?: string | null; filters: WireFilters }) {
-  // One headline per card, at most 15 words (owner rule 8); the card itself opens the rest.
-  const lead = cardHeadline(group.items, group.name ?? "");
+  // What happened today in one plain line (lib/wire-story.ts) when there is one; else one headline, at most 15 words
+  // (owner rule 8). The card itself opens the rest.
+  const lead = group.line ? null : cardHeadline(group.items, group.name ?? "");
   return (
     // The whole card opens the company's stories; the stock and each headline keep their own links above it.
     // No "see more" arrow repeated on every card (owner, Nov 11).
@@ -35,7 +36,11 @@ function CompanyCard({ group, day, filters }: { group: CompanyGroup; day?: strin
         tone={totalOf(group.tones) > 0 ? <RowTone counts={group.tones} stories={group.count} /> : null}
         quote={{ price: group.price, pct: group.pct, day }}
       >
-        {lead ? <HeadlineLine item={lead} companyName={group.name ?? ""} className="relative z-10" /> : null}
+        {group.line ? (
+          <p className="text-pretty text-[15px] leading-[21px] text-oa-fg">{group.line}</p>
+        ) : lead ? (
+          <HeadlineLine item={lead} companyName={group.name ?? ""} className="relative z-10" />
+        ) : null}
       </StockNews>
       <Link
         href={wireHref({ ...filters, limit: WIRE_PAGE_SIZE }, { ticker: group.ticker, theme: null })}
@@ -98,7 +103,7 @@ export function CompanyFeed({
   canShowMore,
   signedIn,
 }: {
-  /** Companies with a headline to show (`hasCardHeadline`), already filtered by the page before it picked their prices. */
+  /** Companies with a line or a headline to show (`hasCardHeadline`), already filtered by the page before it picked their prices. */
   groups: CompanyGroup[];
   filters: WireFilters;
   /** How many company cards to show before "more companies". */

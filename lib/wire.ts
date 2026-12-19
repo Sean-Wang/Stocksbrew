@@ -4,6 +4,7 @@ import { adminFirestore } from "@/lib/firebase-admin";
 import { getMarketSnapshot } from "@/lib/firestore";
 import { getNewsFeed } from "@/lib/news";
 import type { NewsLabel, NewsLabels } from "@/lib/wire-read";
+import { toStoryLine, type StoryLines } from "@/lib/wire-story";
 import { assessFreshness, classifyTopics, visibleTone, type WireFreshness, type WireItem } from "@/lib/wire-shared";
 
 /**
@@ -20,6 +21,11 @@ import { assessFreshness, classifyTopics, visibleTone, type WireFreshness, type 
 const LIVE_COLLECTION = "tm_agent_news";
 const TONE_COLLECTION = "tm_agent_news_tone";
 const TONE_META = { collection: "tm_agent_news_tone_meta", id: "US" };
+/** One plain line per stock about its day's news (backend/agentdata/news_story.py, lib/wire-story.ts). */
+const STORY_COLLECTION = "tm_agent_news_story";
+const STORY_FIELDS = ["ticker", "line", "cites", "written_at"];
+/** Lines written in the last day and a half; each is checked against the page's own window before it is shown. */
+const STORY_HOURS = 36;
 // Two days of headlines, so the read can compare today with the day before.
 const WIRE_DEPTH = 2500;
 const LABEL_HOURS = 52;
@@ -131,6 +137,30 @@ const loadLabelsCached = unstable_cache(
   { revalidate: 120 },
 );
 
+const loadStoryLinesCached = unstable_cache(
+  async (sinceIso: string): Promise<StoryLines> => {
+    const snap = await adminFirestore.collection(STORY_COLLECTION).where("written_at", ">=", sinceIso).limit(2000).select(...STORY_FIELDS).get();
+    const lines: StoryLines = {};
+    for (const doc of snap.docs) {
+      const line = toStoryLine(doc.data(), doc.id);
+      if (line) lines[line.ticker] = line;
+    }
+    return lines;
+  },
+  ["wire-story-lines-v1"],
+  { revalidate: 120 },
+);
+
+/** Story lines written since `sinceIso`; none when the read fails (the page keeps its headline picks), uncached. */
+async function loadStoryLines(sinceIso: string): Promise<StoryLines> {
+  try {
+    return await loadStoryLinesCached(sinceIso);
+  } catch (error) {
+    console.warn("[wire] story lines read failed:", error);
+    return {};
+  }
+}
+
 /** Labels for headlines since `sinceIso`; none (and no read) when the read fails, without caching the failure. */
 async function loadLabels(sinceIso: string): Promise<{ labels: NewsLabels; meta: LabelsMeta }> {
   try {
@@ -221,6 +251,8 @@ export type WireData = {
   /** Tone, scope and theme by headline id (recent headlines only). */
   labels: NewsLabels;
   labelsMeta: LabelsMeta;
+  /** One plain line per stock about its day's news, by ticker (lib/wire-story.ts); check it with `storyLineFor`. */
+  storyLines: StoryLines;
 };
 
 async function loadQuotes(): Promise<{ quotes: Record<string, WireQuote>; asOf: string | null }> {
@@ -245,7 +277,8 @@ export async function loadWire(options: { ticker?: string | null; now?: number }
   const now = options.now ?? Date.now();
   // Rounded to the hour so the cached label read is shared between requests.
   const labelSince = new Date(Math.floor((now - LABEL_HOURS * 3_600_000) / 3_600_000) * 3_600_000).toISOString();
-  const [live, quoteData, labelled] = await Promise.all([loadLive(), loadQuotes(), loadLabels(labelSince)]);
+  const storySince = new Date(Math.floor((now - STORY_HOURS * 3_600_000) / 3_600_000) * 3_600_000).toISOString();
+  const [live, quoteData, labelled, storyLines] = await Promise.all([loadLive(), loadQuotes(), loadLabels(labelSince), loadStoryLines(storySince)]);
 
   let items = live;
   let origin: WireData["origin"] = live.length ? "live" : "none";
@@ -277,5 +310,6 @@ export async function loadWire(options: { ticker?: string | null; now?: number }
     sources: sourcesByVolume(live.length ? live : items),
     labels: labelled.labels,
     labelsMeta: labelled.meta,
+    storyLines,
   };
 }

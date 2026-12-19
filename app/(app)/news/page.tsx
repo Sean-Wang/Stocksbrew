@@ -15,6 +15,7 @@ import { withHeadlineTones } from "@/lib/wire-headline-tone";
 import { withLivePrices } from "@/lib/wire-prices";
 import { loadLivePrices } from "@/lib/wire-prices-server";
 import { countTones, hasCardHeadline, readTheWire, storiesBetween, storiesNaming } from "@/lib/wire-read";
+import { storyIndex, storyLineFor } from "@/lib/wire-story";
 import {
   WIRE_TOPICS,
   filterWire,
@@ -138,8 +139,13 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
   // One stock, one tone on the page (council, Nov 12): a company also ranked in Most talked about takes that row's tone
   // and story count, so its card and its row say the same words and sit in the same column.
   const rankedTone = new Map((reading?.buzz ?? []).map((row) => [row.ticker, { tones: row.tones, count: row.count }]));
+  // What happened to each stock today in one plain line (lib/wire-story.ts), in place of a picked headline, while one of
+  // the stories it was written from is still in this window. A card with a line needs no headline that fits.
+  const index = storyIndex(wire.items, since, anchor + 1);
+  const lineOf = (ticker: string) => storyLineFor(wire.storyLines, ticker, index);
   const companies = withoutShown(next.length ? next : candidates, shownAbove)
-    .filter(hasCardHeadline)
+    .map((group) => ({ ...group, line: lineOf(group.ticker) }))
+    .filter((group) => group.line || hasCardHeadline(group))
     .map((group) => {
       const ranked = rankedTone.get(group.ticker);
       return ranked ? { ...group, ...ranked } : group;
@@ -170,7 +176,7 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
   const pricedTickers = [...visibleCompanies, ...(reading?.buzz ?? [])].map((row) => row.ticker);
   const live = streamView ? new Map() : await loadLivePrices(pricedTickers);
   const pricedCompanies = withLivePrices(companies, live);
-  const buzz = reading ? withLivePrices(reading.buzz, live) : [];
+  const buzz = reading ? withLivePrices(reading.buzz, live).map((row) => ({ ...row, line: lineOf(row.ticker) })) : [];
 
   return (
     <AppPage>
