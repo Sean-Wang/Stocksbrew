@@ -13,12 +13,15 @@ would say: what happened and, when the headlines say so, why. It writes ``tm_age
 
 Guard rails, in code rather than trust: every figure in the line must appear in a cited headline or excerpt (the move
 is printed beside the line, so it is not repeated); a word for the move must point the same way as the move; the line
-must cite at least one headline; long or empty answers are dropped. A dropped line leaves the
-page on its old headline pick.
+must name its company, cite at least one headline and keep to 15 words; banned phrases and lines about the coverage
+("Commentary pits…") are dropped. Then a second, strict model read checks every claim and every cause in the line
+against its cited sources. A line that still fails after one retry is cleared (``line: null``), so the page falls
+back to a headline rather than keep an old line beside a new move.
 
 A stock is written when it has at least two distinct stories in the window, or one and is followed by someone, or
-one and moved 4% or more. Each stock is rewritten only when its set of headlines or its move changed, and at most once
-every ``REFRESH_MINUTES``, so a run every 30 minutes costs a handful of small calls.
+one and moved 4% or more. Each stock is rewritten only when its set of headlines changes, or its move changes
+direction or crosses 3%, and at most once every ``REFRESH_MINUTES``. On a busy weekday that is a few dozen small calls
+an hour; on a quiet one, a handful.
 
 Run: ``python3 -m backend.agentdata.news_story`` (needs ``ANTHROPIC_API_KEY`` and ``anthropic``; without either it
 reports "skipped"). ``NEWS_STORY_MODEL`` overrides the model (default Claude Haiku 5.5, as the tone labeller).
@@ -42,14 +45,14 @@ SOURCE = "tm_agent_news"
 TONES = "tm_agent_news_tone"
 COLLECTION = "tm_agent_news_story"
 META_PATH = "tm_agent_news_story_meta/US"
-METHOD = "news_story_v1"
+METHOD = "news_story_v2"
 DEFAULT_MODEL = "claude-haiku-5-5"
 WINDOW_HOURS = 24
 REFRESH_MINUTES = 55
 BATCH = 10
 MAX_HEADLINES = 14
 MAX_STOCKS = 260
-MAX_WORDS = 18
+MAX_WORDS = 15
 ET = ZoneInfo("America/New_York")
 
 SYSTEM = """You write one line per stock for a stock news app, saying what happened to the company today.
@@ -70,11 +73,15 @@ For each stock you get its name, its latest daily move with the day it is for, a
 - Only this company's own news counts. A story about another company that merely names this one (its alumni, a peer,
   a supplier's results) is not news about this company.
 - Two strong points that pull different ways may share the line, joined with "but".
-- Banned: "investors weighed", "shrugged off", "amid", "concerns mount", "in focus".
+- An analyst firm's call on another company (Morgan Stanley's target on Rocket Lab) is news about that other
+  company: under the firm's own ticker, return line null unless there is news about the firm itself.
+- Only what these headlines report as new. An old quarter or event a headline looks back on is not today's news.
+- Banned: "investors weighed", "shrugged off", "amid", "concerns mount", "in focus". Never open with "Commentary",
+  "Articles", "Comparisons", "Coverage" or "Critics": say what happened, or what the company did.
 - Facts only from the headlines and excerpts. No number that is not in them.
-- Plain words, past tense for what happened, at most 18 words. No ticker symbols, no "investors are", no hype, no
-  em dashes, no quote marks, no trailing full stop. Start with the company's short name (Micron, not Micron
-  Technology Inc).
+- Plain words, past tense for what happened, at most 15 words. No ticker symbols, no "investors are", no hype, no
+  em dashes, no quote marks, no trailing full stop. Name the company, by its short name (Micron, not Micron
+  Technology Inc), ideally first.
 - cites: the numbers of the headlines your line rests on, most important first.
 - If the headlines say nothing about this company (it is only named in passing) or are all ads and notices, return
   line null.
@@ -159,9 +166,32 @@ def pick_tickers(stories: dict[str, list[dict[str, Any]]], tracked: set[str], mo
     return chosen[:MAX_STOCKS]
 
 
+def tracked_tickers(rows: Iterable[tuple[str, dict[str, Any]]]) -> set[str]:
+    """US tickers someone follows. Most ``tm_tracked_instruments`` docs carry only ``instrument_id`` ("US_AAPL"), not
+    ``ticker``, so the ticker is read from that (as backend/agentdata/extended_hours.py does)."""
+    out: set[str] = set()
+    for _path, data in rows:
+        if not isinstance(data.get("tracked_count"), (int, float)) or data["tracked_count"] <= 0:
+            continue
+        iid = str(data.get("instrument_id") or "").upper()
+        ticker = str(data.get("ticker") or (iid[3:] if iid.startswith("US_") else "")).strip().upper()
+        if ticker:
+            out.add(ticker)
+    return out
+
+
+def move_bucket(pct: float | None) -> list[int] | None:
+    """What a line can say about the move: its direction, and whether it is big. The line never prints the figure, so
+    a move drifting from +1.2% to +1.4% is no reason to write it again (and reword it on the page every hour)."""
+    if pct is None:
+        return None
+    direction = 1 if pct > 0.3 else -1 if pct < -0.3 else 0
+    return [direction, int(abs(pct) >= 3)]
+
+
 def input_hash(items: list[dict[str, Any]], pct: float | None) -> str:
     ids = sorted(str(item.get("id")) for item in items)
-    blob = json.dumps({"ids": ids, "pct": None if pct is None else round(pct, 1)})
+    blob = json.dumps({"ids": ids, "move": move_bucket(pct)})
     return hashlib.sha1(blob.encode()).hexdigest()[:16]
 
 
@@ -187,12 +217,16 @@ def build_prompt(batch: list[dict[str, Any]]) -> str:
     return "\n".join(lines).strip()
 
 
-NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+# A figure, not a label: digits stuck to letters ("Q3", "FY2027", "R2") name something, they don't measure it, so they
+# neither allow nor need a figure ("rose 3%" is not backed by "Q3").
+NUMBER = re.compile(r"(?<![A-Za-z\d.])\d+(?:[.,]\d+)*(?![A-Za-z])")
 
 
 def figures(text: str) -> set[str]:
-    """The figures in a text, normalised ("1,200" and "1200" match; "4.31" stays as is)."""
-    return {match.replace(",", "") for match in NUMBER.findall(text or "")}
+    """The figures in a text, normalised ("1,200" and "1200" match; "4.31" stays as is; a decimal the source spaced
+    out, "$63. 61 billion", is read as 63.61)."""
+    joined = re.sub(r"(\d)\. (\d)", r"\1.\2", text or "")
+    return {match.replace(",", "") for match in NUMBER.findall(joined)}
 
 
 def clean_line(raw: Any) -> str | None:
@@ -205,12 +239,12 @@ def clean_line(raw: Any) -> str | None:
     if not text:
         return None
     words = text.split()
-    if len(words) > MAX_WORDS + 4 or len(words) < 4:
+    if len(words) > MAX_WORDS + 1 or len(words) < 4:
         return None
     return text[0].upper() + text[1:]
 
 
-def check_line(line: str, cited: list[dict[str, Any]], pct: float | None) -> bool:
+def check_line(line: str, cited: list[dict[str, Any]]) -> bool:
     """Every figure in the line comes from a cited headline or excerpt. The move itself is not allowed: the card prints
     it beside the line, so a line repeating it says it twice (a headline that names it still lets it through)."""
     allowed: set[str] = set()
@@ -219,7 +253,8 @@ def check_line(line: str, cited: list[dict[str, Any]], pct: float | None) -> boo
     for figure in figures(line):
         if figure in allowed:
             continue
-        # "6%" from a move of -6.2, or "40%" from "nearly 40%": a whole-number rounding of an allowed figure.
+        # "6%" from "6.2%", or "40%" from "nearly 40%": a whole-number rounding of an allowed figure ("4.30" and
+        # "4.3" are the same figure).
         try:
             value = float(figure)
         except ValueError:
@@ -231,7 +266,7 @@ def check_line(line: str, cited: list[dict[str, Any]], pct: float | None) -> boo
 
 def _close(value: float, other: str) -> bool:
     try:
-        return abs(float(other) - value) < 0.51 and float(other) != 0 and value == round(value)
+        return float(other) == value or (abs(float(other) - value) < 0.51 and float(other) != 0 and value == round(value))
     except ValueError:
         return False
 
@@ -241,13 +276,35 @@ DOWN = r"fell|falls|slipped|slips|dropped|drops|sank|sinks|slid|slides|tumbled|t
 MOVE_WORD = re.compile(rf"\b(?:(?P<up>{UP})|(?P<down>{DOWN}))\b", re.I)
 
 
-def agrees_with_move(line: str, pct: float | None) -> bool:
+BANNED = re.compile(r"\b(?:amid|investors weighed|shrugged off|concerns mount|in focus|rose while|fell while|gained while)\b", re.I)
+# Lines about the coverage instead of the company ("Commentary pits Vanguard's funds…", "Articles question…").
+OPENER = re.compile(r"^(?:commentary|articles?|comparisons?|coverage|commentators?|critics|pundits|writers|opinion|analysis)\b", re.I)
+
+
+def names_company(line: str, name: str, ticker: str) -> bool:
+    """The line names its company: the first word of its short name ("Novo" for Novo Nordisk A/S), or the ticker."""
+    words = [w for w in re.split(r"[^\w&.'-]+", name or "") if w and w.lower() != "the"]
+    lowered = line.lower()
+    if words and re.search(rf"(?<!\w){re.escape(words[0].lower())}(?!\w)", lowered):
+        return True
+    return bool(ticker) and re.search(rf"(?<![\w]){re.escape(ticker)}(?![\w])", line) is not None
+
+
+def agrees_with_move(line: str, pct: float | None, name: str = "") -> bool:
     """The line's first word for the stock's move points the same way as the move (a 0.3% wobble either way is free)."""
     if pct is None or abs(pct) < 0.3:
         return True
     # Only a word for the move right after the company's name ("Intel slipped after…"): further in, "lost a case" or
-    # "dropped a plan" is the news, not the price.
-    head = " ".join(line.split()[:4])
+    # "dropped a plan" is the news, not the price. The name itself is skipped, so "Advanced Micro Devices fell" is
+    # read by "fell", not by "Advanced".
+    words = line.split()
+    name_words = name.split()
+    bare = lambda word: re.sub(r"(?:['’]s?|,)$", "", word.lower())  # noqa: E731 - "Devices'" and "Micron's" match the name
+    if name_words and [bare(w) for w in words[: len(name_words)]] == [bare(w) for w in name_words]:
+        words = words[len(name_words) :]
+        head = " ".join(words[:3])
+    else:
+        head = " ".join(words[:4])
     match = MOVE_WORD.search(head)
     if not match:
         return True
@@ -270,7 +327,13 @@ def parse_answer(payload: Any, batch: list[dict[str, Any]]) -> dict[str, dict[st
         cited = [stock["items"][n - 1] for n in dict.fromkeys(numbers)]
         if not line or not cited:
             continue
-        if not check_line(line, cited, stock.get("pct")) or not agrees_with_move(line, stock.get("pct")):
+        if (
+            not check_line(line, cited)
+            or not agrees_with_move(line, stock.get("pct"), stock.get("name") or "")
+            or BANNED.search(line)
+            or OPENER.search(line)
+            or not names_company(line, stock.get("name") or "", stock["ticker"])
+        ):
             print(f"[news_story] {stock['ticker']}: dropped {line!r}", flush=True)
             continue
         out[stock["ticker"]] = {"line": line, "cited": cited}
@@ -293,6 +356,92 @@ def write_batch(client: Any, model: str, batch: list[dict[str, Any]]) -> dict[st
     except json.JSONDecodeError:
         return {}
     return parse_answer(payload, batch)
+
+
+VERIFY_SYSTEM = """You check one-line news summaries against their sources before a stock app shows them.
+
+For each numbered line you get the stock it is about and the headlines and excerpts it cites. Mark supported false
+only for a real error:
+- a fact in the line (who, what, figure, role, relationship) is not in the sources;
+- the line gives a cause ("after", "on", "as", "because", "despite", "thanks to", "following") that no source gives
+  for that move or event. A headline like "Sandisk slides as Micron flags NAND weakness" does give one. Two facts
+  joined by "and" or "but" claim no cause;
+- a hedge or an attribution is dropped so a guess or a report reads as fact (an analyst's "very likely OpenAI" told
+  as "with OpenAI"; "set to build" told as "signed");
+- the line is mainly about another company.
+Paraphrase, simplification and leaving details out are fine. Do not judge whether the news is new or important.
+Otherwise supported true. Give the problem in a few words when false, else an empty string.
+
+Write nothing except the JSON."""
+
+VERIFY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"n": {"type": "integer"}, "supported": {"type": "boolean"}, "problem": {"type": "string"}},
+                "required": ["n", "supported", "problem"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["items"],
+    "additionalProperties": False,
+}
+
+
+def build_verify_prompt(rows: list[tuple[dict[str, Any], dict[str, Any]]]) -> str:
+    """``rows``: (stock, answer) pairs, numbered from 1."""
+    lines: list[str] = []
+    for n, (stock, answer) in enumerate(rows, start=1):
+        lines.append(f"## {n}. {stock['ticker']} ({stock['name']})")
+        lines.append(f"Line: {answer['line']}")
+        for item in answer["cited"]:
+            excerpt = " ".join(str(item.get("summary") or "").split())[:300]
+            lines.append(f"- {item['title'].strip()}" + (f" | {excerpt}" if excerpt else ""))
+        lines.append("")
+    return "\n".join(lines).strip()
+
+
+def parse_verdicts(payload: Any, count: int) -> dict[int, tuple[bool, str]]:
+    """Line number -> (supported, problem). A line with no verdict counts as unsupported."""
+    out: dict[int, tuple[bool, str]] = {}
+    items = payload.get("items") if isinstance(payload, dict) else None
+    for item in items if isinstance(items, list) else []:
+        if isinstance(item, dict) and isinstance(item.get("n"), int) and 1 <= item["n"] <= count and isinstance(item.get("supported"), bool):
+            out[item["n"]] = (item["supported"], str(item.get("problem") or ""))
+    return out
+
+
+def verify_answers(client: Any, model: str, batch: list[dict[str, Any]], answers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The answers a second, strict read finds fully supported by their cited sources; the rest are dropped."""
+    rows = [(stock, answers[stock["ticker"]]) for stock in batch if stock["ticker"] in answers]
+    if not rows:
+        return {}
+    response = client.messages.create(
+        model=model,
+        max_tokens=4000,
+        system=VERIFY_SYSTEM,
+        messages=[{"role": "user", "content": build_verify_prompt(rows)}],
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": VERIFY_SCHEMA}},
+    )
+    if response.stop_reason == "refusal":
+        return {}
+    text = next((block.text for block in response.content if block.type == "text"), "")
+    try:
+        verdicts = parse_verdicts(json.loads(text), len(rows))
+    except json.JSONDecodeError:
+        return {}
+    kept: dict[str, dict[str, Any]] = {}
+    for n, (stock, answer) in enumerate(rows, start=1):
+        supported, problem = verdicts.get(n, (False, "no verdict"))
+        if supported:
+            kept[stock["ticker"]] = answer
+        else:
+            print(f"[news_story] {stock['ticker']}: unsupported ({problem}) {answer['line']!r}", flush=True)
+    return kept
 
 
 def needs_write(existing: dict[str, Any] | None, digest: str, now: datetime) -> bool:
@@ -336,7 +485,7 @@ def run(*, limit: int | None = None, dry_run: bool = False, model: str | None = 
     anchor = min(now, newest) if newest else now
     stories = group_stories(recent, anchor - timedelta(hours=WINDOW_HOURS))
 
-    tracked = {str(data.get("ticker") or "").upper() for _, data in store.list("tm_tracked_instruments", limit=10000) if (data.get("tracked_count") or 0) > 0}
+    tracked = tracked_tickers(store.list("tm_tracked_instruments", limit=10000))
     quote_paths = [f"tm_latest_prices/US_{ticker}" for ticker in stories]
     quotes = store.get_many(quote_paths) if quote_paths else {}
     moves: dict[str, float | None] = {}
@@ -388,23 +537,35 @@ def run(*, limit: int | None = None, dry_run: bool = False, model: str | None = 
     samples: list[str] = []
     for start in range(0, len(todo), BATCH):
         batch = todo[start : start + BATCH]
+        errors = (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.APIStatusError)
         try:
-            answers = write_batch(client, model, batch)
-            # A line that failed a check gets one more try on its own: the checks are strict and a second answer
-            # usually passes. Still failing, the stock keeps its last line or the page's headline pick.
-            retry = [stock for stock in batch if stock["ticker"] not in answers]
-            if retry:
-                answers.update(write_batch(client, model, retry))
-        except (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.APIStatusError) as error:
+            answers = verify_answers(client, model, batch, write_batch(client, model, batch))
+        except errors as error:
             print(f"[news_story] batch {start // BATCH + 1} failed: {type(error).__name__}", flush=True)
             failed += len(batch)
             continue
+        # A line that failed a check or the second read gets one more try: the checks are strict and a second answer
+        # usually passes. A failed retry call keeps the lines the first call already got.
+        retry = [stock for stock in batch if stock["ticker"] not in answers]
+        if retry:
+            try:
+                answers.update(verify_answers(client, model, retry, write_batch(client, model, retry)))
+            except errors as error:
+                print(f"[news_story] batch {start // BATCH + 1} retry failed: {type(error).__name__}", flush=True)
         now_iso = iso_now()
         writes = []
         for stock in batch:
             answer = answers.get(stock["ticker"])
             if not answer:
                 dropped += 1
+                # Still nothing that passes: the stock's line is cleared (the page falls back to a headline), and the
+                # hash is kept so the same headlines are not asked about again every run.
+                writes.append(
+                    (
+                        f"{COLLECTION}/{stock['ticker']}",
+                        {"ticker": stock["ticker"], "line": None, "cites": [], "pct": stock.get("pct"), "input_hash": stock["digest"], "method": METHOD, "model": model, "written_at": now_iso},
+                    )
+                )
                 continue
             cites = [
                 {
@@ -440,8 +601,9 @@ def run(*, limit: int | None = None, dry_run: bool = False, model: str | None = 
         if writes and not dry_run:
             # Not merged: a rewrite replaces the whole doc, so no cite from an older line is left behind.
             store.set_many(writes, merge=False)
-        written += len(writes)
-        print(f"[news_story] batch {start // BATCH + 1}: {len(writes)}/{len(batch)} written", flush=True)
+        lines = sum(1 for _, doc in writes if doc.get("line"))
+        written += lines
+        print(f"[news_story] batch {start // BATCH + 1}: {lines}/{len(batch)} written", flush=True)
 
     for sample in samples:
         print(f"[news_story]   {sample}", flush=True)

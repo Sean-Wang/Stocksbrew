@@ -24,7 +24,8 @@ export function when(iso: string): string {
  * words, cut only at a clause boundary (lib/headline-short.ts).
  */
 export function headlineWords(title: string, companyName = ""): string {
-  return newsHeadline(title, { companyName });
+  // The News page keeps a headline's reason even past ten words (owner, Dec 19: "Intel stocks fall 4.31%" said nothing).
+  return newsHeadline(title, { companyName, keepReasons: true });
 }
 
 /**

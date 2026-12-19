@@ -16,7 +16,10 @@ export type StoryCite = { id: string; title: string };
 export type StoryLine = {
   ticker: string;
   line: string;
+  /** The headlines it was written from, most important first. */
   cites: StoryCite[];
+  /** The day move it was written against, when known: a line is hidden once the live move points the other way. */
+  pct: number | null;
   writtenAt: string;
 };
 
@@ -28,7 +31,7 @@ const MAX_WORDS = 24;
 /** A stored story doc as the page can use it, or null when it is malformed. */
 export function toStoryLine(raw: unknown, fallbackTicker = ""): StoryLine | null {
   if (!raw || typeof raw !== "object") return null;
-  const data = raw as { ticker?: unknown; line?: unknown; cites?: unknown; written_at?: unknown };
+  const data = raw as { ticker?: unknown; line?: unknown; cites?: unknown; pct?: unknown; written_at?: unknown };
   const ticker = String(data.ticker ?? fallbackTicker).trim().toUpperCase();
   const line = typeof data.line === "string" ? data.line.replace(/\s+/g, " ").trim() : "";
   if (!ticker || !line || line.split(" ").length > MAX_WORDS) return null;
@@ -39,7 +42,8 @@ export function toStoryLine(raw: unknown, fallbackTicker = ""): StoryLine | null
     })
     .filter((cite): cite is StoryCite => cite !== null);
   if (cites.length === 0) return null;
-  return { ticker, line, cites, writtenAt: typeof data.written_at === "string" ? data.written_at : "" };
+  const pct = typeof data.pct === "number" && Number.isFinite(data.pct) ? data.pct : null;
+  return { ticker, line, cites, pct, writtenAt: typeof data.written_at === "string" ? data.written_at : "" };
 }
 
 /**
@@ -62,11 +66,20 @@ export function storyIndex(items: readonly WireItem[], sinceMs: number, untilMs 
   return index;
 }
 
-/** The stock's line when one of the headlines it rests on is still in the window (`storyIndex`); null otherwise. */
-export function storyLineFor(lines: StoryLines, ticker: string, index: Map<string, Set<string>>): string | null {
+/** A move this small either way says nothing about direction: a line written at +0.2% still holds at -0.1%. */
+const FLAT = 0.3;
+
+/**
+ * The stock's line, or null: when its main headline (the first it cites) has left the window (`storyIndex`), so a
+ * line never outlives the story it leads with; or when `pct`, the move the page shows, points the other way from the
+ * move the line was written against ("Nike fell after earnings" beside a green move the next morning).
+ */
+export function storyLineFor(lines: StoryLines, ticker: string, index: Map<string, Set<string>>, pct?: number | null): string | null {
   const story = lines[ticker];
   const seen = index.get(ticker);
   if (!story || !seen) return null;
-  const current = story.cites.some((cite) => seen.has(`id:${cite.id}`) || (cite.title && seen.has(`key:${titleKey(cite.title)}`)));
-  return current ? story.line : null;
+  const lead = story.cites[0];
+  if (!lead || !(seen.has(`id:${lead.id}`) || (lead.title && seen.has(`key:${titleKey(lead.title)}`)))) return null;
+  if (typeof pct === "number" && story.pct !== null && Math.abs(pct) >= FLAT && Math.abs(story.pct) >= FLAT && Math.sign(pct) !== Math.sign(story.pct)) return null;
+  return story.line;
 }

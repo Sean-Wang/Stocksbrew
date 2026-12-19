@@ -287,7 +287,7 @@ export function stockBuzz(
     // At most 15 words, as on the company cards (`cardHeadline`): the best whole headline that fits, else the shortest
     // cut at a clause boundary, else none (the row stays, with its rank, tone and move).
     const ranked = plain.sort((a, b) => pull(b) - pull(a) || (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
-    const lead = cardHeadline(ranked, nameOf(quotes, ticker) ?? "");
+    const lead = cardHeadline(ranked, nameOf(quotes, ticker) ?? "", pctOf(quotes, ticker));
     rows.push({
       ticker,
       name: nameOf(quotes, ticker),
@@ -444,7 +444,7 @@ function rose(pct: number): string {
 /** The lead headline as a person would write it, quoted, for "the top story" lines. */
 function topStory(row: StockBuzz, lead = "The top story"): string | null {
   if (!row.lead) return null;
-  const title = newsHeadline(row.lead.title, { companyName: row.name ?? "" }).replace(/[.!]+$/, "");
+  const title = newsHeadline(row.lead.title, { companyName: row.name ?? "", keepReasons: true }).replace(/[.!]+$/, "");
   return title ? `${lead}: “${title}”.` : null;
 }
 
@@ -734,13 +734,34 @@ export function headlineClause(title: string): string | null {
   return null;
 }
 
+/** A stock move told in a headline: "jump 7.41%", "fell 4.31%", "down nearly 40%". */
+const TOLD_MOVE =
+  /\b(?:(jump(?:s|ed)?|ris(?:e|es|ing)|rose|soar(?:s|ed)?|surg(?:e|es|ed)|climb(?:s|ed)?|rall(?:y|ies|ied)|gain(?:s|ed)?|pop(?:s|ped)?|spik(?:e|es|ed)|up)|(fall(?:s|ing)?|fell|drop(?:s|ped)?|slid(?:e|es)?|sink(?:s)?|sank|tumbl(?:e|es|ed)|plung(?:e|es|ed)|slump(?:s|ed)?|declin(?:e|es|ed)|down|lose|loses|lost))\s+(?:by\s+|over\s+|nearly\s+|almost\s+|about\s+|more than\s+|as much as\s+)?(\d+(?:\.\d+)?)%/i;
+
+/**
+ * Whether a headline tells a move that fights the one the row shows: the other way, or more than a point off ("jump
+ * 7.41%" beside +4.6%, an intraday or earlier day's figure). Unknown either way is no fight.
+ */
+export function fightsMove(title: string, pct: number | null | undefined): boolean {
+  if (typeof pct !== "number" || !Number.isFinite(pct)) return false;
+  // Groups: 1 a word for up, 2 a word for down, 3 the size.
+  const told = TOLD_MOVE.exec(title);
+  if (!told) return false;
+  const size = Number(told[3]);
+  const up = Boolean(told[1]);
+  if (Math.abs(pct) >= 0.3 && up !== pct > 0) return true;
+  return Math.abs(size - Math.abs(pct)) > 1;
+}
+
 /**
  * The one headline a stock's news card shows, at most 15 words as the card prints it (owner rule 8): the newest whole
- * headline that fits; else the shortest headline cut at a clause boundary (`headlineClause`, no ellipsis, the item
+ * headline that fits, one whose told move fights the row's `pct` (`fightsMove`) only when nothing else does; else the shortest headline cut at a clause boundary (`headlineClause`, no ellipsis, the item
  * returned with that title); else null, and the card is not shown. The card itself opens the rest.
  */
-export function cardHeadline<T extends { title: string }>(items: readonly T[], companyName = ""): T | null {
-  const titled = items.filter((item) => item.title.trim());
+export function cardHeadline<T extends { title: string }>(items: readonly T[], companyName = "", pct?: number | null): T | null {
+  // A headline whose move fights the row's goes last: two different moves on one row mislead (council, Dec 19).
+  const ranked = typeof pct === "number" ? [...items.filter((item) => !fightsMove(item.title, pct)), ...items.filter((item) => fightsMove(item.title, pct))] : items;
+  const titled = ranked.filter((item) => item.title.trim());
   if (titled.length === 0) return null;
   const words = (item: T) => headlineCase(item.title, companyName).split(/\s+/).filter(Boolean).length;
   const whole = titled.find((item) => words(item) <= HEADLINE_WORDS);

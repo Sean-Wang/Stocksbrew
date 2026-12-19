@@ -5,10 +5,12 @@
  * 1. `cleanHeadline` takes off what says nothing about the story: a desk's roundup prefix ("Wall Street Wrap:",
  *    "Stock Market Today, Nov. 12:", "Market Chatter:"), a site's name on the end ("- Investing.com", "| Benzinga") and
  *    a ticker in brackets after a name ("Broadcom (AVGO)", "(NASDAQ:NVDA)").
- * 2. `cutHeadline` keeps the first clause when the whole is still too long: at a sentence end, a semicolon, a dash or
- *    a comma. Only a cut that leaves a whole clause of at least three words counts: never one that ends on a small
- *    word ("…the stock and"), never a comma after an opening clause ("Despite strong sales, …"), never one that drops
- *    a reason or a turn ("… as GF Securities cuts its target", "…, but this analyst says"): those stay whole.
+ * 2. `cutHeadline` keeps the first clause when the whole is still too long: at a sentence end, a semicolon, a dash, a
+ *    colon or a comma, and last at a link word after a figure ("AMD jumps 5.9% on …") or before a reason ("… falling
+ *    today despite …"). Only a cut that leaves a whole clause of at least three words counts: never one that ends on
+ *    a small word ("…the stock and"), never a comma after an opening clause ("Despite strong sales, …"), never a comma
+ *    before a turn ("…, but this analyst says it is a top buy"). With `keepReasons` (the News page, owner Dec 19: "the
+ *    headlines are not explanatory") the two cuts before a reason are off: such a headline stays whole.
  * 3. Past that, a stored short title (when a feed has one) stands in; with none the headline stays whole, and the
  *    miss is logged once on the server so the rule can learn the shape.
  *
@@ -115,7 +117,12 @@ const LIST_TAIL = /^(?:(?:and|or|but|nor)\b|(?:[\w’'.&$%-]+\s+)?[\w’'.&$%-]+
  * A tail that turns the head around: cutting it flips the story ("Oracle stock is down nearly 40% in 2026, but this
  * analyst says it is a top buy" is not "Oracle stock is down nearly 40%").
  */
-const TURN = /^(?:but|yet|though|although|even so|still|however|while|whereas|and yet|so|which|because|thanks to|after|as|on)\b/i;
+const TURN = /^(?:but|yet|though|although|even so|still|however|whereas|and yet)\b/i;
+/** "As much as", "as well as", "such as": "as" that does not open a reason. */
+const NOT_A_REASON = /^(?:much|many|well|long|soon|high|low|far|good|part|large|big|little|few|expected|usual|planned|likely|early|late|recently|hours|the bell|the close|the open|market close)\b/i;
+/** "As" that names a role, not a reason: "…names Brian Niccol as its new chief executive", "…step down as Apple CEO". */
+const ROLE_HEAD = /\b(?:names?|named|appoints?|appointed|hires?|hired|taps?|tapped|elects?|elected|down|serves?|served|joins?|joined|returns?|returned|stays?|stayed|remains?|remained|rated|seen|known|such|step|steps|steps in|takes over)$/i;
+const ROLE_TAIL = /^(?:(?:[Ii]ts|[Tt]he|[Aa]n?|[Nn]ew|[Nn]ext|[Ii]nterim|[Aa]cting|[Ff]ormer|[Pp]ermanent)\s+)*(?:[A-Z][\w’'.&-]*\s+){0,2}(?:CEO|CFO|COO|CTO|[Cc]hief|[Cc]hair\w*|[Pp]resident|[Hh]ead|[Dd]irector|[Ll]eader|[Bb]oss|[Pp]artner|[Aa]dvis[eo]r)\b/;
 const attributed = (_head: string, tail: string) => ATTRIBUTION.test(tail);
 
 /**
@@ -141,9 +148,30 @@ const CUTS: Cut[] = [
     guard: (head, tail) =>
       !LEAD_IN.test(head) && !attributed(head, tail) && !head.includes(",") && !LIST_TAIL.test(tail) && !/^[A-Z]/.test(tail) && !TURN.test(tail),
   },
-  // No cut before a reason ("AMD jumps 5.9% on Bank of America…", "…takes another hit as fresh probe weighs…"): the
-  // reason is what the reader came for, and "Intel stocks fall 4.31%" without "as GF Securities cuts its target" said
-  // nothing (owner, Dec 19). Such a headline stays whole.
+];
+
+/** The cuts that drop a reason, off with `keepReasons`. */
+const REASON_CUTS: Cut[] = [
+  // A link word after a figure: "AMD jumps 5.9% on Bank of America…" → "AMD jumps 5.9%".
+  {
+    at: /(?<=\d%|\d bps|\$\d[\d,.]*[kmbt]?)\s+(?:on|after|as|amid|following|despite|while)\s+/gi,
+    keep: (head) => head,
+    guard: (head, tail) => !attributed(head, tail) && !NOT_A_REASON.test(tail),
+  },
+  // A reason after the news: "…takes another hit as fresh probe weighs…", "…falling today despite higher revenue?".
+  {
+    at: /\s+(?:as|amid|despite|following|after|while)\s+/g,
+    keep: (head) => head,
+    // Not the second "as" of "as much as" (the head would end on "as much"), and not "as" before a role.
+    guard: (head, tail) =>
+      headlineWordCount(head) >= 4 &&
+      !LEAD_IN.test(head) &&
+      !attributed(head, tail) &&
+      !NOT_A_REASON.test(tail) &&
+      !/\b(?:as|so)\s+\S+$/i.test(head) &&
+      !ROLE_HEAD.test(head) &&
+      !ROLE_TAIL.test(tail),
+  },
 ];
 
 /** Whether a clause can stand as a headline: enough words, and not ending on a small word or inside open quotes. */
@@ -164,10 +192,15 @@ function standsAlone(head: string): boolean {
  * The first whole clause that fits `max` words, at the strongest boundary that gives one (the longest such clause at
  * that strength), or null when no clean cut exists.
  */
-export function cutHeadline(text: string, max = HEADLINE_MAX_WORDS): string | null {
+export type CutOptions = {
+  /** Never cut before a reason ("… as GF Securities cuts its target"): the News page, where the reason is the point. */
+  keepReasons?: boolean;
+};
+
+export function cutHeadline(text: string, max = HEADLINE_MAX_WORDS, options: CutOptions = {}): string | null {
   const value = text.trim();
   if (headlineWordCount(value) <= max) return value;
-  for (const cut of CUTS) {
+  for (const cut of options.keepReasons ? CUTS : [...CUTS, ...REASON_CUTS]) {
     let best: string | null = null;
     for (const match of value.matchAll(cut.at)) {
       const head = value.slice(0, match.index).trim();
@@ -200,15 +233,16 @@ function logMiss(text: string): void {
  * A headline at most `max` words: cut at a clause boundary (cutHeadline), else a stored short title that fits, else
  * the whole headline as it came (logged). Run it after the casing pass, on a headline already cleaned.
  */
-export function fitHeadline(text: string, options: { max?: number; shortTitle?: string | null } = {}): string {
+export function fitHeadline(text: string, options: { max?: number; shortTitle?: string | null } & CutOptions = {}): string {
   const max = options.max ?? HEADLINE_MAX_WORDS;
   const value = text.replace(/\s+/g, " ").trim();
   if (!value || headlineWordCount(value) <= max) return value;
-  const cut = cutHeadline(value, max);
+  const cut = cutHeadline(value, max, options);
   if (cut) return cut;
   const short = cleanHeadline(options.shortTitle ?? "");
   if (short && headlineWordCount(short) <= max) return short;
-  logMiss(value);
+  // A headline kept whole for its reason is meant, not a miss to learn from.
+  if (!options.keepReasons) logMiss(value);
   return value;
 }
 
@@ -261,9 +295,12 @@ function keepProductNames(source: string, shown: string): string {
  * the row's company and the page's other names kept, and a company's product names as the source wrote them), then
  * within the word budget (fitHeadline).
  */
-export function newsHeadline(text: string | null | undefined, options: { companyName?: string; names?: Iterable<string>; shortTitle?: string | null; max?: number } = {}): string {
+export function newsHeadline(
+  text: string | null | undefined,
+  options: { companyName?: string; names?: Iterable<string>; shortTitle?: string | null; max?: number } & CutOptions = {},
+): string {
   const clean = cleanHeadline(text);
   const cased = keepProductNames(clean, headlineCase(clean, options.companyName ?? "", options.names ?? []));
   const short = options.shortTitle ? cleanHeadline(options.shortTitle) : "";
-  return fitHeadline(cased, { max: options.max, shortTitle: short ? keepProductNames(short, headlineCase(short, options.companyName ?? "", options.names ?? [])) : null });
+  return fitHeadline(cased, { max: options.max, keepReasons: options.keepReasons, shortTitle: short ? keepProductNames(short, headlineCase(short, options.companyName ?? "", options.names ?? [])) : null });
 }

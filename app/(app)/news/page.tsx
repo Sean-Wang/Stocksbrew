@@ -139,12 +139,13 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
   // One stock, one tone on the page (council, Nov 12): a company also ranked in Most talked about takes that row's tone
   // and story count, so its card and its row say the same words and sit in the same column.
   const rankedTone = new Map((reading?.buzz ?? []).map((row) => [row.ticker, { tones: row.tones, count: row.count }]));
-  // What happened to each stock today in one plain line (lib/wire-story.ts), in place of a picked headline, while one of
-  // the stories it was written from is still in this window. A card with a line needs no headline that fits.
+  // What happened to each stock today in one plain line (lib/wire-story.ts), in place of a picked headline, while the
+  // story it leads with is still in this window. A card with a line needs no headline that fits. A followed stock
+  // already ranked above shows its line there; its card keeps a headline rather than say the same words twice.
   const index = storyIndex(wire.items, since, anchor + 1);
-  const lineOf = (ticker: string) => storyLineFor(wire.storyLines, ticker, index);
+  const lineOf = (ticker: string, pct?: number | null) => storyLineFor(wire.storyLines, ticker, index, pct);
   const companies = withoutShown(next.length ? next : candidates, shownAbove)
-    .map((group) => ({ ...group, line: lineOf(group.ticker) }))
+    .map((group) => ({ ...group, line: rankedAbove.has(group.ticker) ? null : lineOf(group.ticker) }))
     .filter((group) => group.line || hasCardHeadline(group))
     .map((group) => {
       const ranked = rankedTone.get(group.ticker);
@@ -175,8 +176,9 @@ export default async function NewsPage({ searchParams }: { searchParams?: Search
     : [...companies.filter((group) => group.mine), ...companies.filter((group) => !group.mine).slice(0, shownCompanies)];
   const pricedTickers = [...visibleCompanies, ...(reading?.buzz ?? [])].map((row) => row.ticker);
   const live = streamView ? new Map() : await loadLivePrices(pricedTickers);
-  const pricedCompanies = withLivePrices(companies, live);
-  const buzz = reading ? withLivePrices(reading.buzz, live).map((row) => ({ ...row, line: lineOf(row.ticker) })) : [];
+  // Checked again against the live move: a line written before the stock turned the other way is hidden.
+  const pricedCompanies = withLivePrices(companies, live).map((group) => (group.line ? { ...group, line: lineOf(group.ticker, group.pct) } : group));
+  const buzz = reading ? withLivePrices(reading.buzz, live).map((row) => ({ ...row, line: lineOf(row.ticker, row.pct) })) : [];
 
   return (
     <AppPage>

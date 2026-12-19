@@ -6,8 +6,8 @@ describe("headlines within ten words", () => {
   // Judge 91's examples, as the live site showed them on Nov 13.
   it.each([
     ["Wall Street Steady pre-bell amid Nvidia CEO departure; Asia off, Europe up", "Wall Street steady pre-bell amid Nvidia CEO departure"],
-    // Eleven words once "(AVGO)" goes: kept whole, since a cut would drop the reason after "after" (owner, Dec 19).
-    ["Broadcom (AVGO) stock gets a fresh AI opening after rival CEO exit", "Broadcom stock gets a fresh AI opening after rival CEO exit"],
+    // Eleven words once "(AVGO)" goes: the reason after "after" is cut, the news stays.
+    ["Broadcom (AVGO) stock gets a fresh AI opening after rival CEO exit", "Broadcom stock gets a fresh AI opening"],
     ["BioNTech may be the next Moderna. Even if it isn’t, the stock is a buy.", "BioNTech may be the next Moderna"],
     [
       "Wall Street Wrap: Nvidia faces downgrades as Jensen Huang’s exit rattles analysts — AMD, MP Materials, Riot Platforms Get bullish calls",
@@ -15,20 +15,18 @@ describe("headlines within ten words", () => {
     ],
     ["Is Freedom Capital markets wrong to give up on Qualcomm? Wall Street still sees $185", "Is Freedom Capital markets wrong to give up on Qualcomm?"],
     ["Musk: SpaceX makes compute “actually usable” in 2 months, 3x faster than rivals", "Musk: SpaceX makes compute “actually usable” in 2 months"],
-    ["Why is Cisco stock falling today despite higher quarterly revenue and earnings?", "Why is Cisco stock falling today despite higher quarterly revenue and earnings?"],
-    // The roundup label goes; the reason after the figure stays.
-    ["Stock market today, Nov. 12: AMD jumps 5.9% on Bank of America price target hike to $700", "AMD jumps 5.9% on Bank of America price target hike to $700"],
+    ["Why is Cisco stock falling today despite higher quarterly revenue and earnings?", "Why is Cisco stock falling today?"],
+    ["Stock market today, Nov. 12: AMD jumps 5.9% on Bank of America price target hike to $700", "AMD jumps 5.9%"],
     ["Nvidia's rivals are cashing in on Jensen Huang's exit. AMD shares have jumped 30% this week", "Nvidia's rivals are cashing in on Jensen Huang's exit"],
     ["Oracle now gets “$16 billion a year” per gigawatt, up from $10 billion", "Oracle now gets “$16 billion a year” per gigawatt"],
-    ["Super Micro (SMCI) takes another hit as fresh probe weighs on shares", "Super Micro takes another hit as fresh probe weighs on shares"],
+    ["Super Micro (SMCI) takes another hit as fresh probe weighs on shares", "Super Micro takes another hit"],
     ["Widespread Microsoft outage continues, taking down Outlook and other 365 services", "Widespread Microsoft outage continues"],
     ["Arista Networks (ANET) guides higher, is the stock overvalued following earnings?", "Arista Networks guides higher, is the stock overvalued following earnings?"],
     ["Benchmark cuts E.W. Scripps stock price target on Q2 headwinds - Investing.com", "Benchmark cuts E.W. Scripps stock price target on Q2 headwinds"],
   ])("%s", (input, expected) => {
     const out = newsHeadline(input);
     expect(out).toBe(expected);
-    // Within the budget, or whole because no cut keeps the story (a reason or a turn is never cut off).
-    if (headlineWordCount(out) > HEADLINE_MAX_WORDS) expect(cutHeadline(cleanHeadline(input))).toBeNull();
+    expect(headlineWordCount(out)).toBeLessThanOrEqual(HEADLINE_MAX_WORDS);
   });
 
   it("takes off roundup prefixes, site names and tickers in brackets, and nothing else", () => {
@@ -69,11 +67,7 @@ describe("headlines within ten words", () => {
     expect(cutHeadline("CoreWeave slides 8% — the AI cloud firm's lockup expiry looms — as insiders prepare to sell") ?? "").not.toMatch(/[—–-]$/);
     expect(cutHeadline("Starbucks names former Chipotle boss Brian Niccol as its new chief executive as turnaround push begins")).not.toBe("Starbucks names former Chipotle boss Brian Niccol");
     expect(cutHeadline("Tim Cook could step down as Apple CEO as soon as next year amid succession talks")).not.toBe("Tim Cook could step down");
-    // A reason is never cut off (owner, Dec 19): "Intel stocks fall 4.31%" without "as GF Securities cuts its target".
-    expect(cutHeadline("Oracle shares tumble 9% after hours as cloud capex balloons past every estimate")).toBeNull();
-    expect(cutHeadline("Intel stocks fall 4.31% as GF Securities cuts its target on PC weakness")).toBeNull();
-    // Nor a turn: "…, but this analyst says it is a top buy" flips the head.
-    expect(cutHeadline("Oracle stock is down nearly 40% this year, but this analyst says it is a top buy")).toBeNull();
+    expect(cutHeadline("Oracle shares tumble 9% after hours as cloud capex balloons past every estimate")).toBe("Oracle shares tumble 9% after hours");
     // "As much as" is not a reason.
     expect(cutHeadline("Apple's iPhone sales in China rise as much as 10% in the third quarter")).toBeNull();
   });
@@ -109,5 +103,16 @@ describe("headlines within ten words", () => {
 
   it("leaves a headline within the budget as it is", () => {
     expect(fitHeadline("Nvidia CEO Jensen Huang steps down")).toBe("Nvidia CEO Jensen Huang steps down");
+  });
+
+  it("keeps the reason whole on the News page, and never cuts before a turn anywhere", () => {
+    expect(newsHeadline("Stock market today, Nov. 12: AMD jumps 5.9% on Bank of America price target hike to $700", { keepReasons: true })).toBe(
+      "AMD jumps 5.9% on Bank of America price target hike to $700",
+    );
+    expect(newsHeadline("Intel Stocks Fall 4.31% as GF Securities Cuts Target on PC Weakness", { companyName: "Intel", keepReasons: true })).toMatch(/as GF Securities cuts target on PC weakness$/i);
+    expect(cutHeadline("Super Micro takes another hit as fresh probe weighs on shares", 5, { keepReasons: true })).toBeNull();
+    // Elsewhere (the briefing, stock pages) the short cut stays.
+    expect(cutHeadline("Super Micro takes another hit as fresh probe weighs on shares", 5)).toBe("Super Micro takes another hit");
+    expect(cutHeadline("Oracle stock is down nearly 40% this year, yet one analyst calls it a top buy", 8)).toBeNull();
   });
 });

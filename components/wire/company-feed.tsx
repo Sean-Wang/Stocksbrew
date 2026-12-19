@@ -23,7 +23,7 @@ import { WIRE_PAGE_SIZE, wireHref, type WireFilters } from "@/lib/wire-shared";
 function CompanyCard({ group, day, filters }: { group: CompanyGroup; day?: string | null; filters: WireFilters }) {
   // What happened today in one plain line (lib/wire-story.ts) when there is one; else one headline, at most 15 words
   // (owner rule 8). The card itself opens the rest.
-  const lead = group.line ? null : cardHeadline(group.items, group.name ?? "");
+  const lead = group.line ? null : cardHeadline(group.items, group.name ?? "", group.pct);
   return (
     // The whole card opens the company's stories; the stock and each headline keep their own links above it.
     // No "see more" arrow repeated on every card (owner, Nov 11).

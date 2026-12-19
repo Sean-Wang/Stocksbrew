@@ -38,10 +38,13 @@ def test_needs_write_only_on_change_and_at_most_hourly():
     assert ns.needs_write({"input_hash": "y", "written_at": (NOW - timedelta(minutes=70)).isoformat()}, digest, NOW)
 
 
-def test_input_hash_ignores_order_and_tiny_move_changes():
+def test_input_hash_ignores_order_and_moves_that_keep_direction_and_size():
     items = [{"id": "a"}, {"id": "b"}]
     assert ns.input_hash(items, 1.23) == ns.input_hash(list(reversed(items)), 1.21)
+    assert ns.input_hash(items, 1.2) == ns.input_hash(items, 2.4)
     assert ns.input_hash(items, 1.2) != ns.input_hash(items, -1.2)
+    assert ns.input_hash(items, 2.9) != ns.input_hash(items, 3.1)
+    assert ns.input_hash(items, 0.1) == ns.input_hash(items, -0.2)
 
 
 def test_clean_line():
@@ -54,12 +57,15 @@ def test_clean_line():
 
 def test_check_line_needs_every_figure_from_a_cited_headline():
     cited = [{"title": "Intel Stocks Fall 4.31% as GF Securities Cuts Target to $50", "summary": "Down from $80."}]
-    assert ns.check_line("GF Securities cut Intel's target to $50 from $80", cited, 0.5)
-    assert not ns.check_line("GF Securities cut Intel's target to $45", cited, 0.5)
+    assert ns.check_line("GF Securities cut Intel's target to $50 from $80", cited)
+    assert not ns.check_line("GF Securities cut Intel's target to $45", cited)
     # The move is printed beside the line: repeating it fails unless a headline names it.
-    assert not ns.check_line("Intel rose 0.5% after a target cut", cited, 0.5)
+    assert not ns.check_line("Intel rose 0.5% after a target cut", cited)
     # Rounding a cited figure to a whole number is fine.
-    assert ns.check_line("Intel fell about 4% after GF Securities cut its target", cited, -4.3)
+    assert ns.check_line("Intel fell about 4% after GF Securities cut its target", cited)
+    # A decimal the source spaced out, and a trailing zero, are the same figure.
+    assert ns.check_line("Micron posted $63.61 billion in quarterly revenue", [{"title": "Micron revenue hits $63. 61 billion"}])
+    assert ns.check_line("Acme fell 4.30% after its forecast", [{"title": "Acme falls 4.3% on forecast"}])
 
 
 def test_agrees_with_move():
@@ -70,19 +76,32 @@ def test_agrees_with_move():
     assert ns.agrees_with_move("Meta lost a UK legal challenge against Ofcom", 1.2)
     assert ns.agrees_with_move("Intel slipped a little", 0.1)
     assert ns.agrees_with_move("Intel slipped", None)
+    # The company's name is not a word for the move: "Advanced" is read past.
+    assert ns.agrees_with_move("Advanced Micro Devices fell after a downgrade", -2.0, "Advanced Micro Devices")
+    assert not ns.agrees_with_move("Advanced Micro Devices' shares fell after a downgrade", 2.0, "Advanced Micro Devices")
+
+
+def test_tracked_tickers_reads_instrument_ids():
+    rows = [
+        ("tm_tracked_instruments/US_A", {"instrument_id": "US_A", "tracked_count": 1}),
+        ("tm_tracked_instruments/US_AAPL", {"instrument_id": "US_AAPL", "ticker": "AAPL", "tracked_count": 8}),
+        ("tm_tracked_instruments/US_ZZ", {"instrument_id": "US_ZZ", "tracked_count": 0}),
+    ]
+    assert ns.tracked_tickers(rows) == {"A", "AAPL"}
 
 
 def test_parse_answer_maps_cites_and_drops_bad_lines():
     batch = [
-        {"ticker": "INTC", "pct": 0.48, "items": [{"id": "a", "title": "GF Securities cuts Intel target on PC weakness", "summary": ""}]},
-        {"ticker": "MU", "pct": -6.2, "items": [{"id": "b", "title": "Micron sinks as Q1 earnings meet peak fears", "summary": ""}]},
-        {"ticker": "AAPL", "pct": 2.8, "items": [{"id": "c", "title": "Apple signs Micron supply deal", "summary": ""}]},
+        {"ticker": "INTC", "name": "Intel", "pct": 0.48, "items": [{"id": "a", "title": "GF Securities cuts Intel target on PC weakness", "summary": ""}]},
+        {"ticker": "MU", "name": "Micron", "pct": -6.2, "items": [{"id": "b", "title": "Micron sinks as Q1 earnings meet peak fears", "summary": ""}]},
+        {"ticker": "AAPL", "name": "Apple", "pct": 2.8, "items": [{"id": "c", "title": "Apple signs Micron supply deal", "summary": ""}]},
     ]
     payload = {
         "items": [
             {"ticker": "INTC", "line": "GF Securities cut its Intel target on PC weakness", "cites": [1, 1, 9]},
             {"ticker": "MU", "line": "Micron rose after Q1 earnings", "cites": [1]},
             {"ticker": "AAPL", "line": "Apple signed a memory supply deal with Micron", "cites": []},
+            {"ticker": "INTC", "line": "Intel held up amid a target cut on PC weakness", "cites": [1]},
             {"ticker": "ZZZ", "line": "Not asked for at all here", "cites": [1]},
         ]
     }
@@ -105,3 +124,66 @@ def test_build_prompt_lists_move_and_numbered_headlines():
 def test_short_name():
     assert ns.short_name("Micron Technology, Inc.", "MU") == "Micron Technology"
     assert ns.short_name("", "MU") == "MU"
+
+
+def test_figures_ignore_labels_stuck_to_letters():
+    cited = [{"title": "Acme Q3 results beat", "summary": "Sales were $4.3 million."}]
+    assert not ns.check_line("Acme rose 3% after its results beat", cited)
+    assert ns.check_line("Acme posted Q3 results that beat forecasts", cited)
+
+
+def test_names_company_and_openers():
+    assert ns.names_company("Novo fell despite an FDA approval", "Novo Nordisk A/S", "NVO")
+    assert ns.names_company("The FDA cleared a drug from MRNA", "Moderna", "MRNA")
+    assert not ns.names_company("The FDA rejected relutrigine", "Praxis Precision Medicines", "PRAX")
+    assert ns.OPENER.search("Commentary pits Vanguard's funds against each other")
+    assert not ns.OPENER.search("Carnival posted a record annual profit")
+
+
+def test_parse_answer_drops_lines_that_skip_the_company_or_open_on_coverage():
+    batch = [
+        {"ticker": "PRAX", "name": "Praxis Precision Medicines", "pct": -5.0, "items": [{"id": "a", "title": "FDA rejects Praxis drug relutrigine", "summary": ""}]},
+        {"ticker": "VOO", "name": "Vanguard S&P 500 ETF", "pct": 0.4, "items": [{"id": "b", "title": "VOO vs VTI: which fund wins", "summary": ""}]},
+    ]
+    payload = {"items": [
+        {"ticker": "PRAX", "line": "The FDA rejected relutrigine this week", "cites": [1]},
+        {"ticker": "VOO", "line": "Commentary pits Vanguard funds against each other", "cites": [1]},
+    ]}
+    assert ns.parse_answer(payload, batch) == {}
+
+
+def test_verify_prompt_and_verdicts():
+    stock = {"ticker": "MU", "name": "Micron"}
+    answer = {"line": "Micron fell after earnings", "cited": [{"title": "Micron sinks after earnings", "summary": "Shares fell 6%."}]}
+    prompt = ns.build_verify_prompt([(stock, answer)])
+    assert "## 1. MU (Micron)" in prompt and "Line: Micron fell after earnings" in prompt and "- Micron sinks after earnings | Shares fell 6%." in prompt
+    verdicts = ns.parse_verdicts({"items": [{"n": 1, "supported": True, "problem": ""}, {"n": 5, "supported": True, "problem": ""}, {"n": 2, "supported": "yes"}]}, 2)
+    assert verdicts == {1: (True, "")}
+
+
+class _Resp:
+    def __init__(self, text):
+        self.stop_reason = "end_turn"
+        self.content = [type("B", (), {"type": "text", "text": text})()]
+
+
+class _Client:
+    def __init__(self, text):
+        self.messages = self
+        self._text = text
+
+    def create(self, **_):
+        return _Resp(self._text)
+
+
+def test_verify_answers_keeps_only_supported_lines():
+    batch = [{"ticker": "MU", "name": "Micron"}, {"ticker": "AAPL", "name": "Apple"}]
+    answers = {
+        "MU": {"line": "Micron fell after earnings", "cited": [{"title": "Micron sinks after earnings"}]},
+        "AAPL": {"line": "Apple rose after a deal", "cited": [{"title": "Apple signs deal"}]},
+    }
+    client = _Client('{"items": [{"n": 1, "supported": true, "problem": ""}, {"n": 2, "supported": false, "problem": "cause not stated"}]}')
+    assert list(ns.verify_answers(client, "m", batch, answers)) == ["MU"]
+    assert ns.verify_answers(_Client("not json"), "m", batch, answers) == {}
+    assert ns.verify_answers(client, "m", batch, {}) == {}
+
