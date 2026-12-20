@@ -214,6 +214,24 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-20 07:05 UTC: daily health check
+- All green, nothing to fix. Ops health: 288 runs from 07:00 Dec 19, 284 ok, 3 warn, 1 red, no alert mailed (last one
+  was Dec 18 14:15). Warns were single slow probes (08:15 web 3001 1.8 s, 20:45 stock page 3.0 s, 04:35 web 3000 and
+  Varnish 1.5 s). The red was 09:00, memory pressure 41.7% for one minute pinned on trace-localdb (Trace, not ours;
+  same as Dec 18 02:15), green again at 09:05.
+- Web: both instances up since yesterday's 11:56 deploy (9577bef3), 0 restarts, no OOM or heap-limit lines, 630 / 672
+  MB. Box: pressure avg60 0.22 / avg300 0.04, 4.1 GB available, swap 2.0 GB (Firecrawl's idle pages), root 62%, sdb
+  62%, up 115 days, nothing over 0.62 GB. Failed units: only dnsmasq (not ours). needrestart interpscan still 0. Every
+  tikrr service's last result success, timers on schedule (weekend: the market jobs last ran Friday); backup Dec 19
+  08:39 ok (830 MB, 7 dailies, 4 weeklies). Data health: only reddit_snapshot stale (the closed feeds, owner's call).
+- Traffic: 30.9k requests, 18 slow (0.06%), one 5xx (a 503 on /api/a at 03:00), 480 x 403, 30 x 429. Crawlers:
+  KeenableBot 3.6k, PerplexityBot 0.9k, LinkupBot 0.8k, SERankingBacklinksBot 0.7k (refused), OAI-SearchBot 0.5k.
+  The known plain-Chrome scraper (BR, Accept */*, no Sec-Fetch-Site) still reads /news?ticker&topic, /backtest?t,
+  /compare?symbols and /calendar?day (2027 days too) at ~100-200 an hour, p50 0.2-0.4 s: cheap, left alone again.
+- App errors: the usual time-boxes (portfolio-home, agent-watch), 3 serve-read timeouts, 2 aborted renders (client
+  gone), 12 memo sentences about NVDA dropped by the facts check. LocalDB: no errors.
+- No code changed, so no tests, screenshots or quality-pass subagent this time.
+
 ### 2026-12-19 07:00 UTC: daily health check
 - Ops health: 288 runs from 07:00 Dec 18 to 07:00 Dec 19, 264 ok, 11 warn, 13 red; one red alert mailed (14:15, "Server
   errors, Response time") and two back-to-green (07:30, 14:30). Reds: 07:05-07:25, the tail of yesterday's Nasdaq stall
