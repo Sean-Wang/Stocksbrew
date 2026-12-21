@@ -214,6 +214,36 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-21 07:05 UTC: daily health check
+- Ops health: 288 runs from 07:00 Dec 20, 272 ok, 14 warn, 2 red, no alert mailed. Reds: 17:40, p95 7.1 s (the
+  fleet below); 19:50, one home probe with no answer in 15 s that never reached Caddy (outside the box, green at
+  19:55). Warns: 09:50-10:00 and 17:25-18:10 (the same two bursts), 21:35-21:45 and 02:40-02:50 (PerplexityBot,
+  13-16 slow renders), p95 2.5-5 s.
+- 17:25 a LatAm residential proxy fleet (CO, AR, EC, BR, VE; full Chrome headers with client hints, Sec-Fetch-Site:
+  none, no Referer, no cookie) asked for ~420 stock pages over 172 tickers in 40 s and hung up after 2-3 s (Caddy
+  status 0). 309 LocalDB serve reads timed out 17:25-17:28 and p50 sat at ~2 s for a few minutes, but no 5xx, no
+  restart and no heap-limit line: the Dec 19 shared buckets held (Dec 18 the same shape crashed both instances).
+  Left as is. 09:48: one US Chrome address, 91 /insiders and /calendar/earnings loads in a minute, 77 over 5 s, no
+  errors.
+- Web: both instances up since Dec 19 11:56, 0 restarts, no OOM or heap-limit lines, 0.83 / 1.0 GB (peak 1.1 GB on
+  3000). Box: pressure avg60 0.34 / avg300 0.07, 3.7 GB available, swap 2.3 GB, root 63%, sdb 63%, up 116 days,
+  nothing over 0.9 GB (two next-servers on 3817/3827 are Trace and Tarat's Garden, not ours). Failed units: only
+  dnsmasq. needrestart interpscan still 0. Every tikrr unit's last result success, timers on schedule (weekend);
+  backup Dec 20 08:39.
+- Traffic: 31.3k requests, 164 over 5 s (0.5%), no 5xx, 3.2k x 403, 31 x 429. Crawlers: meta-webindexer 3.1k,
+  KeenableBot 3.6k, SERankingBacklinksBot 1.1k, LinkupBot 0.9k, PerplexityBot 0.9k, OAI-SearchBot 0.5k.
+  AhrefsSiteAudit came 03:00-05:10, 4,052 requests: 2,774 refused, but 1,241 stock/movers pages went out as Varnish
+  stale-if-error copies (up to 21 h old) because a refused foreground refresh is abandoned and vcl_synth then serves
+  the old copy. Cheap (7 ms), so the VCL stays; noted in case blocked bots getting old copies ever matters.
+- Fixed: SERankingBacklinksBot was not refused (Dec 20's "refused" was wrong): ~1,000 uncached calendar, follow and
+  stock renders a day as the generic "other" crawler. Now blocked in lib/crawler-guard.ts and named in robots.txt,
+  with AhrefsSiteAudit (Ahrefs' site audit obeys its own group, not AhrefsBot's). Tests 34/34 in
+  crawler-guard.test.ts, typecheck and lint clean; full suite 5165 pass, 14 fail only on missing Firebase creds in
+  the worktree. Quality-pass subagent: no issues; took its two nits (pin the family in the test, clearer comment).
+  No visual change, so no screenshots.
+- App errors: the 309 serve-read timeouts above, 4 portfolio-home and 1 landing-agent time-boxes, 2 agent-watch,
+  6 memo sentences dropped by the facts check. LocalDB: no errors.
+
 ### 2026-12-20 07:05 UTC: daily health check
 - All green, nothing to fix. Ops health: 288 runs from 07:00 Dec 19, 284 ok, 3 warn, 1 red, no alert mailed (last one
   was Dec 18 14:15). Warns were single slow probes (08:15 web 3001 1.8 s, 20:45 stock page 3.0 s, 04:35 web 3000 and

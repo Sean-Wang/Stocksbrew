@@ -64,6 +64,8 @@ const KNOWN: Array<[RegExp, string, CrawlerKind]> = [
   [/BLEXBot/i, "blexbot", "blocked"],
   [/serpstatbot/i, "serpstat", "blocked"],
   [/barkrowler/i, "barkrowler", "blocked"],
+  // SE Ranking's backlink crawler (Dec 20: ~1,000 uncached calendar, follow and stock renders a day).
+  [/SERanking/i, "seranking", "blocked"],
 ];
 
 /** The SEO scrapers robots.txt shuts out, by their robots.txt names. */
@@ -72,12 +74,15 @@ export const BLOCKED_ROBOTS_NAMES = [
   "MJ12bot",
   "SemrushBot",
   "AhrefsBot",
+  // Ahrefs' site audit obeys its own User-agent group, not AhrefsBot's (Dec 21: 4,000 requests in two hours).
+  "AhrefsSiteAudit",
   "DotBot",
   "DataForSeoBot",
   "PetalBot",
   "BLEXBot",
   "serpstatbot",
   "barkrowler",
+  "SERankingBacklinksBot",
 ];
 
 /** Which crawler sent this request, or null for a person (or a link preview). */

@@ -60,6 +60,7 @@ describe("crawlerOf", () => {
     expect(crawlerOf("Mozilla/5.0 (compatible; NewThingBot/2.0; +https://example.com/info)")).toEqual({ family: "other", kind: "ai" });
     expect(crawlerOf("Mozilla/5.0 (compatible; Something/1.0; +https://example.com/bot.html)")).toBeNull();
     expect(crawlerOf("Mozilla/5.0 (compatible; AhrefsSiteAudit/6.1; +http://ahrefs.com/robot/site-audit)")?.kind).toBe("blocked");
+    expect(crawlerOf("Mozilla/5.0 (compatible; SERankingBacklinksBot/1.0; +https://seranking.com/backlinks-crawler)")).toEqual({ family: "seranking", kind: "blocked" });
   });
 
   it("names the crawlers from the Nov 18 logs that leave no URL", () => {
