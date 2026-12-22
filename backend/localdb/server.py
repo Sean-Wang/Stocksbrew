@@ -554,6 +554,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=int(os.getenv("LOCALDB_PORT", "8500")))
     args = parser.parse_args()
     store = LocalDocumentStore(args.db)
+    store.hold_open()
     server = make_server(args.host, args.port, store, os.getenv("LOCALDB_API_TOKEN", ""), _env_collections())
     print(f"localdb listening on {args.host}:{args.port}", flush=True)
     # A compact read summary every 5 minutes (LOCALDB_METRICS_LOG_SECONDS, 0 = off); the full one is GET /metrics.
@@ -564,6 +565,7 @@ def main() -> None:
         pass
     finally:
         server.server_close()
+        store.release()
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -427,6 +428,78 @@ class LocalDBTest(unittest.TestCase):
             self.assertTrue(snapshot.exists)
             self.assertEqual(snapshot.to_dict(), {"directive": "buy"})
             self.assertFalse(client.document("tm_directive_history/ZZZ").get().exists)
+
+
+class LocalDocumentStoreOpenTests(unittest.TestCase):
+    def test_hold_open_keeps_wal_files_between_requests(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "documents.sqlite3"
+            wal, shm = Path(f"{db}-wal"), Path(f"{db}-shm")
+            store = LocalDocumentStore(db)
+            store.upsert("tm_test/a", {"value": 1})
+            # Without a held connection SQLite deletes them when the last one closes.
+            self.assertFalse(wal.exists())
+            self.assertFalse(shm.exists())
+
+            store.hold_open()
+            store.hold_open()  # a second call keeps the one connection
+            store.upsert("tm_test/b", {"value": 2})
+            self.assertEqual(store.get("tm_test/b")["data"], {"value": 2})
+            self.assertTrue(wal.exists())
+            self.assertTrue(shm.exists())
+
+            # A read-only reader from elsewhere (the Trace health job) sees the writes and leaves the files.
+            reader = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            self.assertEqual(reader.execute("SELECT count(*) FROM documents").fetchone()[0], 2)
+            reader.close()
+            self.assertTrue(wal.exists())
+
+            store.release()
+            store.release()
+            self.assertFalse(wal.exists())
+            self.assertEqual(store.get("tm_test/a")["data"], {"value": 1})
+
+    def test_connect_retries_a_file_that_cannot_be_opened_for_a_moment(self) -> None:
+        from backend.localdb import store as store_module
+
+        with tempfile.TemporaryDirectory() as directory:
+            store = LocalDocumentStore(Path(directory) / "documents.sqlite3")
+            real_open = store._open_connection
+            calls = {"n": 0}
+
+            def flaky() -> sqlite3.Connection:
+                calls["n"] += 1
+                if calls["n"] < 3:
+                    raise sqlite3.OperationalError("unable to open database file")
+                return real_open()
+
+            with mock.patch.object(store, "_open_connection", side_effect=flaky), mock.patch.object(
+                store_module.time, "sleep"
+            ) as sleep:
+                store.upsert("tm_test/a", {"value": 1})
+            self.assertEqual(calls["n"], 3)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], list(store_module.OPEN_RETRY_PAUSES[:2]))
+            self.assertEqual(store.get("tm_test/a")["data"], {"value": 1})
+
+            def always() -> sqlite3.Connection:
+                raise sqlite3.OperationalError("unable to open database file")
+
+            with mock.patch.object(store, "_open_connection", side_effect=always), mock.patch.object(
+                store_module.time, "sleep"
+            ) as sleep:
+                with self.assertRaises(sqlite3.OperationalError):
+                    store.get("tm_test/a")
+            self.assertEqual(sleep.call_count, len(store_module.OPEN_RETRY_PAUSES))
+
+            def locked() -> sqlite3.Connection:
+                raise sqlite3.OperationalError("database is locked")
+
+            with mock.patch.object(store, "_open_connection", side_effect=locked), mock.patch.object(
+                store_module.time, "sleep"
+            ) as sleep:
+                with self.assertRaises(sqlite3.OperationalError):
+                    store.get("tm_test/a")
+            sleep.assert_not_called()
 
 
 if __name__ == "__main__":

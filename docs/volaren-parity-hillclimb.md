@@ -214,6 +214,42 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-22 07:00 UTC: daily health check
+- Ops health: 288 runs from 07:00 Dec 21, 175 ok, 4 warn, 109 red; 3 red alerts mailed (13:40, 22:55, 04:55 "still")
+  and one back-to-green (14:20). Reds: 13:35-14:15 tikrr-agentdata-extended-hours failed; 22:55 to now
+  tikrr-agentdata-after-close failed (and "After-close data" warns from 00:30, last full run Dec 18); 07:20 Dec 21
+  swap waits 35.5% for a minute pinned on trace-localdb (Trace, not ours). Warns: single slow probes (14:20 home
+  2.5 s / stock 3.1 s, 18:55 web 3000 1.5 s, 20:05 stock 3.1 s, 21:25 p95 2.8 s).
+- Both failures were the same thing: `sqlite3.OperationalError: unable to open database file` at a connection's first
+  schema read (13:35:18 extended quotes, 22:43:57 dividend history; the after-close steps after it all ran ok), each
+  1-2 s after Trace's trace-analytics-snapshot.service started. That job runs as root (CPUQuota 15%, Nice 15) every
+  5 min and reads our documents.sqlite3 with mode=ro. Every LocalDB request and job opens and closes its own
+  connection, so SQLite keeps deleting -wal/-shm when the last one closes; root then creates them again owned by
+  root and only afterwards chowns them to ubuntu (checked on a throwaway db: the end owner is right), and a
+  throttled root process can stall in between. Anyone opening in that gap fails. Same cause as the Dec 6 LocalDB 500
+  that I put down to file descriptors then (1024 limit, 53 in use: wrong).
+- Fixed (commit below): LocalDB's `_connect` retries that one error 3 times (0.05/0.2/0.5 s), and the server holds one
+  idle connection open for its lifetime so -wal/-shm are never deleted and nobody has to create them; WAL capped at
+  64 MB after checkpoints (journal_size_limit) since it now persists. Tests: 2 new in test_localdb.py, all six LocalDB
+  suites pass. Pulled into /opt/tikrr, so jobs get the retry from their next run. The held connection needs a
+  tikrr-localdb restart, which I am only cleared for when it is unhealthy (it is healthy: /health 200 in 14 ms),
+  so left for the owner. `systemctl reset-failed` on the after-close unit to clear the red; tonight's run writes the
+  marker. Quality-pass subagent: no bugs; it reproduced the gap with a mode-000 -wal (same error, the retry gets
+  through in 0.26 s), checked the held connection never holds a read transaction or blocks a checkpoint, and that
+  a 197 MB WAL shrinks to 64 MB. Took its nits: dropped a redundant SELECT, shorter docstring, fixed the now-stale
+  WAL comment in localdb_backup.py. Noted: systemd stops the server with SIGTERM, so release() does not run there
+  (harmless, SQLite recovers the WAL on the next open). ops-health tests pass too. No visual change.
+- Web: both instances up since the Dec 21 07:14 deploy (ec63302a), 0 restarts, no OOM or heap-limit lines, 648 / 662
+  MB. Box: pressure avg60 1.46 / avg300 0.51, 3.9 GB available, swap 2.4 GB (Firecrawl), root 64%, sdb 64%, up 117
+  days, nothing over 0.65 GB. Failed units: dnsmasq (not ours) and the after-close one. needrestart interpscan still
+  0. Every other tikrr unit's last result success, all 45 timers on schedule; backup Dec 21 08:37 ok.
+- Traffic: 48.0k requests, 54 over 5 s (0.11%), no 5xx, 2.7k x 403, 727 x 429. Busiest hour 04:00 (3.9k). Crawlers:
+  KeenableBot 3.7k, ShapBot 1.3k, PerplexityBot 1.0k, LinkupBot 0.9k. The plain-Chrome scraper on /compare?symbols,
+  /backtest?t, /news?ticker&topic is mostly 403 now. No new endless URL shape.
+- App errors: the usual time-boxes (agent-watch ~270, portfolio-home ~130, landing-agent 21), 10 aborted renders, 7
+  serve-read timeouts, 8 memo sentences about NVDA dropped by the facts check. LocalDB service: no errors, 33 of
+  62.7k queries over 2 s.
+
 ### 2026-12-21 07:05 UTC: daily health check
 - Ops health: 288 runs from 07:00 Dec 20, 272 ok, 14 warn, 2 red, no alert mailed. Reds: 17:40, p95 7.1 s (the
   fleet below); 19:50, one home probe with no answer in 15 s that never reached Caddy (outside the box, green at

@@ -173,7 +173,7 @@ def source_bytes(source: Path) -> int:
     """The database plus its WAL right now: what the copy will be at most."""
     total = source.stat().st_size
     try:
-        # The server deletes the WAL when its last connection closes, so it can vanish between any two calls.
+        # SQLite deletes the WAL when the last connection closes (the server holds one while it runs), so it can be missing.
         total += source.with_name(source.name + "-wal").stat().st_size
     except FileNotFoundError:
         pass

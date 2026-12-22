@@ -6,6 +6,7 @@ import copy
 import hmac
 import json
 import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, NamedTuple
@@ -28,6 +29,11 @@ from .query import (
 
 SCHEMA_VERSION = 2
 
+# Pauses before retrying a connection that failed with "unable to open database file" (see _connect).
+OPEN_RETRY_PAUSES = (0.05, 0.2, 0.5)
+# The WAL is cut back to this size after a checkpoint resets it, so a big write does not leave it large for good.
+WAL_SIZE_LIMIT = 64 * 1024 * 1024
+
 
 class PreparedDocument(NamedTuple):
     path: str
@@ -46,20 +52,60 @@ class LocalDocumentStore:
         if self.db_path.exists() and self.db_path.is_dir():
             raise ValueError("database path must be a file")
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._holder: sqlite3.Connection | None = None
         self._initialise()
 
     def _connect(self) -> sqlite3.Connection:
+        """Open a connection, retrying briefly when SQLite cannot open the file or its -wal/-shm.
+
+        On the VPS a root reader (Trace's health job) recreates -wal/-shm when nobody holds them and
+        chowns them a moment later; an open in that gap fails. hold_open removes the gap while the
+        server runs; this retry covers jobs when it does not.
+        """
+        for pause in (*OPEN_RETRY_PAUSES, None):
+            try:
+                return self._open_connection()
+            except sqlite3.OperationalError as error:
+                if pause is None or "unable to open database file" not in str(error):
+                    raise
+                time.sleep(pause)
+        raise AssertionError("unreachable")
+
+    def _open_connection(self) -> sqlite3.Connection:
         connection = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
-        connection.row_factory = sqlite3.Row
-        # Stored JSON is ASCII with \u escapes, but json_extract unescapes a
-        # selected string, and a lone surrogate (half an emoji cut by a JS
-        # slice) comes out as bytes strict UTF-8 refuses, failing the whole
-        # read. surrogatepass gives back the same string json.loads would.
-        connection.text_factory = lambda raw: raw.decode("utf-8", "surrogatepass")
-        connection.execute("PRAGMA busy_timeout=30000")
-        connection.execute("PRAGMA foreign_keys=ON")
-        connection.execute("PRAGMA cache_size=-65536")
+        try:
+            connection.row_factory = sqlite3.Row
+            # Stored JSON is ASCII with \u escapes, but json_extract unescapes a
+            # selected string, and a lone surrogate (half an emoji cut by a JS
+            # slice) comes out as bytes strict UTF-8 refuses, failing the whole
+            # read. surrogatepass gives back the same string json.loads would.
+            connection.text_factory = lambda raw: raw.decode("utf-8", "surrogatepass")
+            connection.execute("PRAGMA busy_timeout=30000")
+            connection.execute("PRAGMA foreign_keys=ON")
+            # cache_size loads the schema, so the file and its -wal/-shm are opened here, inside the retry.
+            connection.execute("PRAGMA cache_size=-65536")
+            connection.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT}")
+        except BaseException:
+            connection.close()
+            raise
         return connection
+
+    def hold_open(self) -> None:
+        """Keep one idle connection open until release(), so -wal and -shm are never deleted.
+
+        SQLite removes them when the last connection closes, and every request opens and closes its
+        own, so without this they come and go all day and anyone opening the database in that moment
+        has to create them (see _connect). The held connection never starts a transaction, so it does
+        not stop checkpoints. For the long-running server only; jobs open and close as before.
+        """
+        if self._holder is None:
+            # _connect already loaded the schema, so -wal/-shm are open from here on.
+            self._holder = self._connect()
+
+    def release(self) -> None:
+        if self._holder is not None:
+            self._holder.close()
+            self._holder = None
 
     def _initialise(self) -> None:
         connection = self._connect()
