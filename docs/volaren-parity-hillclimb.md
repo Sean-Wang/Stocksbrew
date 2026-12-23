@@ -214,6 +214,27 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-23 07:00 UTC: daily health check
+- All green, nothing to fix. Ops health: 289 runs from 07:00 Dec 22, 99 ok, 186 warn, 4 red; one mail, the 07:15
+  back-to-green. Reds: 07:00-07:10 the failed after-close unit until yesterday's reset-failed; 16:35 swap waits 47.4%
+  for a minute pinned on trace-localdb (Trace, not ours: fourth time since Dec 18). Every warn was "After-close data"
+  still pointing at the Dec 18 run, until last night's after-close finished ok at 22:53 (green since 22:50).
+- Yesterday's fix holds: no "unable to open database file" anywhere in 24 h, every tikrr unit's last result success,
+  all 45 timers on schedule. tikrr-localdb still runs since Dec 10 (healthy, /health 200 in 2 ms), so the held
+  connection still waits on a restart by the owner; the job-side retry is live. LocalDB: no errors, 64 of 67.7k
+  queries over 2 s. After-close still logs ASPL, ABB, BLD as delisted on Yahoo (known).
+- Web: both instances up since the Dec 21 07:14 deploy, 0 restarts, no OOM or heap-limit lines, 684 / 847 MB. Box:
+  pressure avg60 0.34 / avg300 0.07, 3.8 GB available, swap 2.4 GB, root 64%, sdb 64%, up 118 days, the biggest
+  process our LocalDB at 0.88 GB. Failed units: only dnsmasq. needrestart interpscan still 0. Backup Dec 22 08:38.
+- Traffic: 44.6k requests, 19 over 5 s (0.04%), no 5xx, 575 x 403, 1,064 x 429 (940 of them one plain-Chrome Windows
+  scraper at 14:00, nothing slow). New crawler: MirendilBot (crawler.mirendil.dev), 3.3k pages, 98% Varnish misses
+  (stock, earnings, insiders, moves), peak 1.8k at 11:00. It reads as "other" AI and stayed under that 0.5/s
+  allowance on its own: no 429, p50 0.19 s, none slow. Left alone; block it if it ever pushes. A Firefox 148 Linux
+  UA probed /api/* and Firebase paths (358 x 404, 6 ms each). KeenableBot 3.6k, PerplexityBot 1.1k, ShapBot 0.7k.
+- App errors: the usual time-boxes (agent-watch ~200, portfolio-home 109, landing-agent 22), 7 aborted renders, 4
+  serve-read timeouts, 8 memo sentences dropped by the facts check. Reddit feeds still 429/404 (owner's call).
+- No code changed, so no tests, screenshots or quality-pass subagent this time.
+
 ### 2026-12-22 07:00 UTC: daily health check
 - Ops health: 288 runs from 07:00 Dec 21, 175 ok, 4 warn, 109 red; 3 red alerts mailed (13:40, 22:55, 04:55 "still")
   and one back-to-green (14:20). Reds: 13:35-14:15 tikrr-agentdata-extended-hours failed; 22:55 to now
