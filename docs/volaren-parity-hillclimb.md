@@ -214,6 +214,24 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-24 07:00 UTC: daily health check
+- All green, nothing to fix. Ops health: 288 runs from 07:00 Dec 23, 286 ok, 1 warn, 1 red, no alert mailed. Both are
+  swap waits pinned on trace-localdb (Trace, not ours: fifth time since Dec 18): 08:45 7.1%, 09:05 54.3% for a minute.
+- Web: both instances up since the Dec 21 07:14 deploy, 0 restarts, no OOM or heap-limit lines. 3000 holds 771 MB
+  anon + 126 MB swap (of its 128 MB), 3001 519 MB; 3001's MemoryCurrent read 993 MB then 570 MB a few minutes later,
+  so it is GC swing, not the old leak. Watch 3000 tomorrow; restart it if it passes ~1.1 GB. Box: pressure avg60 0.25
+  / avg300 0.05, 3.8 GB available, swap 2.5 GB, root 64%, sdb 64%, up 119 days, biggest process a Next worker at
+  0.75 GB. Failed units: only dnsmasq. needrestart interpscan still 0. Backup Dec 23 08:38 ok. Every tikrr unit's last
+  result success, all 45 timers on schedule. LocalDB: /health 200 in 2 ms, no errors; still running since Dec 10, so
+  the held connection still waits on a restart by the owner.
+- Traffic: 44.3k requests, 13 over 5 s (0.03%), no 5xx, 2.9k x 403, 264 x 429. Busiest hour 22:00 (2.8k). KeenableBot
+  3.7k, PerplexityBot 1.1k, LinkupBot 0.8k, MirendilBot ~0.9k (mostly /calendar/earnings, misses, p50 0.19 s). New:
+  CartographerBot (cartographer.so) 505 pages, 72% misses, all 200, none slow: left alone. The plain-Chrome scraper on
+  /compare?symbols and /backtest?t is still mostly 403. No new endless URL shape.
+- App errors: the usual time-boxes (agent-watch ~200, portfolio-home 115, landing-agent 16), 3 serve-read timeouts,
+  12 memo sentences dropped by the facts check (NVDA, Technology).
+- No code changed, so no tests, screenshots or quality-pass subagent this time.
+
 ### 2026-12-23 07:00 UTC: daily health check
 - All green, nothing to fix. Ops health: 289 runs from 07:00 Dec 22, 99 ok, 186 warn, 4 red; one mail, the 07:15
   back-to-green. Reds: 07:00-07:10 the failed after-close unit until yesterday's reset-failed; 16:35 swap waits 47.4%
