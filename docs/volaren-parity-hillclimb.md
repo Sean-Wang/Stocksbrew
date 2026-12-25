@@ -214,6 +214,25 @@ Missing: 13F fund following, insider (Form 4) following, strategies with backtes
 
 Newest first. One entry per tick: what changed, what was verified (with screenshot paths), what is still open.
 
+### 2026-12-25 07:00 UTC: daily health check
+- All green, nothing to fix. Ops health: 288 runs from 07:05 Dec 24, 284 ok, 4 warn, 0 red, no alert mailed. Warns:
+  08:05-08:15 response time p95 2.8-3.2 s (p50 50 ms), 15:15 one stock page in 4.0 s.
+- Web: 06:10:24 unattended upgrades took libc6 2.43-2ubuntu2.9 and needrestart restarted both instances at 06:10:45
+  (the known both-at-once round; no 5xx around it). Before that both had run 3 d 23 h with 0 restarts, no OOM or
+  heap-limit lines, peaks 1.1 GB each with the 128 MB swap cap full, so yesterday's watch on 3000 ended in that
+  restart. Now 371 / 473 MB. Box: pressure avg60 0.03 / avg300 0.00, 5.4 GB available, swap 1.7 GB, root 64%, sdb
+  64%, up 120 days, nothing over 0.5 GB. Failed units: only dnsmasq. needrestart interpscan still 0. Backup Dec 24
+  08:37 ok. Every tikrr unit's last result success, all 45 timers on schedule. LocalDB /health 200 in 2 ms, no errors.
+- Traffic: 41.4k requests, 32 over 5 s (0.08%), one 502 (04:14 POST /api/a, the client cancelled the stream), 1.9k x
+  403, 261 x 429, 147 client give-ups. Busiest hour 11:00 (3.0k). KeenableBot 3.8k, PerplexityBot 0.9k, LinkupBot
+  0.9k, CartographerBot 0.9k, Baiduspider 0.6k, Amazonbot 0.5k. Most slow ones are two bursts: PerplexityBot 7 stock
+  pages at 19:32 (5-6 s) and a Chrome 131 mobile UA opening 10 stock pages in one second at 21:38 (8-10 s); that UA
+  made 867 requests in the day and the per-address limit gave it 227 x 429, so the guard has it. No new endless URL
+  shape.
+- App errors: the usual time-boxes (agent-watch ~200, portfolio-home 114, landing-agent 15), 10 serve-read timeouts
+  (7 of them in the 19:32 and 21:38 bursts), 5 renders aborted by clients, 8 memo sentences dropped by the facts check.
+- No code changed, so no tests, screenshots or quality-pass subagent this time.
+
 ### 2026-12-24 07:00 UTC: daily health check
 - All green, nothing to fix. Ops health: 288 runs from 07:00 Dec 23, 286 ok, 1 warn, 1 red, no alert mailed. Both are
   swap waits pinned on trace-localdb (Trace, not ours: fifth time since Dec 18): 08:45 7.1%, 09:05 54.3% for a minute.
